@@ -60,16 +60,16 @@ PDF.
     - §3.2 SAD modules → packages
 
 ## Sun 13 Dec: Shared skeleton (hand-off order: `04-schedule.md`)
-- [ ] **As soon as A's `server/` skeleton is on `main`:** the database layer, following
+- [ ] **As soon as A's `backend/` skeleton is on `main`:** the database layer, following
       `database/README.md`:
-    - `server/src/data/shared/Database.ts`: a `mysql2` connection pool (Singleton)
+    - `backend/src/data/shared/Database.ts`: a `mysql2` connection pool (Singleton)
     - the runner: `npm run db:migrate`, `db:seed`, `db:reset`. It creates `schema_migrations` itself.
     - the first script, `database/migrations/<time>_shared_create_base_tables.sql`, for `users`
       (with `password_hash`), `projects`, `project_members` (role), `documents`, `notifications`
 - [ ] Seed command: one user per role (owner, company, architect, worker). Hash the passwords with
       **bcryptjs**, the same library C's login uses.
       **Done when (early afternoon):** C can log in against your seed users.
-- [ ] `server/src/business/budget/IBudgetFacade.ts`: your facade interface, typed from SAD §4.3 "I".
+- [ ] `backend/src/business/budget/IBudgetFacade.ts`: your facade interface, typed from SAD §4.3 "I".
       A's stubs implement it, so commit it early.
 - [ ] `FileStorage` interface + `LocalFileStorage` (multer → `uploads/`), plus an upload endpoint
       that stores a `Document` row.
@@ -80,14 +80,14 @@ PDF.
       `database/migrations/<time>_budget_create_tables.sql` for `phase_budgets` and `expenses` (an
       invoice is a row in `documents`).
 - [ ] Run A's and C's new scripts on your laptop too. As the database owner, flag any that break.
-- [ ] `ExpenseRepository` and `BudgetRepository` in `server/src/data/budget/`.
+- [ ] `ExpenseRepository` and `BudgetRepository` in `backend/src/data/budget/`.
 - [ ] `BudgetAlertStrategy` + `PercentageAlertStrategy` (80% / 100%).
 - [ ] `BudgetService` + `BudgetFacade`. Store amounts as **integer euro cents**.
 - [ ] `PhaseApprovedHandler`: on `PhaseApproved`, close that phase's budget.
 
 ## Tue 15 Dec: API + first pages
 - [ ] Controllers + routes: set budget, record expense, list expenses, cost summary.
-- [ ] Pages in `client/src/modules/budget/`:
+- [ ] Pages in `frontend/src/modules/budget/`:
     - budget table (planned / spent / remaining per phase)
     - expense list
     - add expense, with an invoice upload
@@ -98,7 +98,7 @@ PDF.
 - [ ] Owner's Confirm / Dispute buttons on an expense.
 - [ ] The 80% / 100% warnings become notifications.
 - [ ] The notification bell in the header, with an unread count (shared).
-- [ ] Albanian + English text in `client/src/locales/{sq,en}/budget.json`.
+- [ ] Albanian + English text in `frontend/src/locales/{sq,en}/budget.json`.
 - [ ] Run the demo story with A and C.
 
 ## Thu 17 Dec: Finish

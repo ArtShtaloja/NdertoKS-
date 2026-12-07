@@ -24,8 +24,8 @@ output for each person is listed below with its file path. Your own detailed lis
 | **Wed 9** | SAD part 1 | SAD §2 style, §3.1 package diagram, §4.1 decomposition, §4.2 R + I | SAD §1 product overview, §4.3 R + I | SAD §3.2 sequence diagram, §4.4 R + I |
 | **Thu 10** | SAD done | §4.2 S C P T R, own scenarios in §5.2 | §4.3 S C P T R, own scenarios, §5.1 utility tree, §6 mapping | §4.4 S C P T R, own scenarios, §5.3 detailed scenario, §7 rationale |
 | **Fri 11** | DDD part 1 | DDD §1.1 class diagram + DeSCRIPTR, §2.1 package list | DDD §1.2 class diagram + DeSCRIPTR | DDD §1.3 class diagram + DeSCRIPTR |
-| **Sat 12** | DDD done | §2.2 op-specs `PhaseService`, §4 State/Observer/Singleton, §6 glossary | §2.2 op-specs `BudgetService`, §4 Strategy, §3 mapping | §2.2 op-specs `TaskService`, §4 Factory, §5 rationale |
-| **Sun 13** | Shared skeleton | `server/` skeleton, `EventBus`, projects + invites API | MySQL connection, migration runner, base tables, seed users, file uploads | `client/` skeleton, i18n sq/en, login (JWT) + roles |
+| **Sat 12** | DDD done | §2.2 op-specs `PhaseService`, §4 State/Obbackend/Singleton, §6 glossary | §2.2 op-specs `BudgetService`, §4 Strategy, §3 mapping | §2.2 op-specs `TaskService`, §4 Factory, §5 rationale |
+| **Sun 13** | Shared skeleton | `backend/` skeleton, `EventBus`, projects + invites API | MySQL connection, migration runner, base tables, seed users, file uploads | `frontend/` skeleton, i18n sq/en, login (JWT) + roles |
 | **Mon 14** | Data + business | Phases tables script (first, by noon), repositories, State classes, `PhasesFacade` (with stubs) | Budget tables script, repositories, Strategy, `BudgetFacade`, close-on-approval | Tasks tables script, repository, `TaskFactory`, `TasksFacade`, event handlers |
 | **Tue 15** | API + first pages | **Real facades instead of stubs**; phase routes; pages: projects + invite, phase list, phase detail, report form | Budget routes; pages: budget table, expenses, add expense; `NotificationService` | Task routes; pages: task board, my tasks (phone), task detail + photo |
 | **Wed 16** | Integration · **feature freeze at night** | Approve/correction UI; project overview; run the demo story end to end | Confirm/dispute; 80/100% warnings; notification bell | Correction tasks; overdue flag; phone layout |
@@ -40,8 +40,8 @@ Everyone also adds their own module's Albanian and English text (Tue 15 – Wed 
 
 | Time | Who | What | Who waits for it |
 |---|---|---|---|
-| Morning | A | Bare `server/` skeleton (Express + TS + layer folders) pushed to `main` | B, C |
-| Morning | C | `client/` skeleton + i18n (no dependency, start right away) | — |
+| Morning | A | Bare `backend/` skeleton (Express + TS + layer folders) pushed to `main` | B, C |
+| Morning | C | `frontend/` skeleton + i18n (no dependency, start right away) | — |
 | Morning | A | `EventBus` (no dependency) | — |
 | Morning | A, B, C | Each commits their facade interface: `IPhasesFacade`, `IBudgetFacade`, `ITasksFacade` | A's stubs |
 | Morning | A, C | All approved libraries installed, and all three modules wired into `app.ts` and the client router/menu | everyone |

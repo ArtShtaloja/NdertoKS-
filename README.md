@@ -37,8 +37,8 @@ Each member fills in their own row and commits it from their own account.
 ## Repository structure
 
 ```
-client/     React + Vite + TypeScript (presentation)
-server/     Node.js + Express + TypeScript (presentation, business and data layers)
+frontend/   React + Vite + TypeScript (presentation)
+backend/    Node.js + Express + TypeScript (presentation, business and data layers)
 database/   MySQL migration scripts and seed data (see database/README.md)
 docs/       Conceptual model, SAD, DDD, team plan
 AGENTS.md   Rules for the AI tools the team uses (CLAUDE.md and .cursor/ point to it)

@@ -13,7 +13,7 @@ scripts, so all three local databases stay identical.
    ```
 3. **Record your version** in the table below. Run `SELECT VERSION();` in phpMyAdmin → SQL. Edit
    only your own row, and pull `main` right before you do.
-4. **Set up `server/.env`** once the server exists (Sun 13). Copy `server/.env.example` and use the
+4. **Set up `backend/.env`** once the server exists (Sun 13). Copy `backend/.env.example` and use the
    XAMPP defaults:
    `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_USER=root`, `DB_PASSWORD=` (empty), `DB_NAME=ndertoks`.
 
@@ -68,7 +68,7 @@ database/
     - Names: tables plural `snake_case`, columns `snake_case`, `id INT AUTO_INCREMENT PRIMARY KEY`.
     - Money: `INT` in cents (`amount_cents`). Statuses: `VARCHAR(30)`. Times: `DATETIME`.
 6. **After every `git pull`, run the new scripts:**
-    - From Sun 13: `npm run db:migrate` in `server/`.
+    - From Sun 13: `npm run db:migrate` in `backend/`.
     - Until then, by hand: phpMyAdmin → Import, in filename order.
 
 ## Seed data
@@ -79,7 +79,7 @@ database/
 
 ## Commands (B builds them on Sun 13)
 
-| Command (in `server/`) | What it does |
+| Command (in `backend/`) | What it does |
 |---|---|
 | `npm run db:migrate` | Runs every script in `database/migrations/` that hasn't run yet, in filename order, and records each one in `schema_migrations` |
 | `npm run db:seed` | Creates the seed users (hashing their passwords) and loads `database/seed/` |

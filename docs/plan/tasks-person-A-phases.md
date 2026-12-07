@@ -64,19 +64,19 @@ PDF.
 - [ ] §6 Glossary: Albanian and English terms.
 
 ## Sun 13 Dec: Shared skeleton (hand-off order: `04-schedule.md`)
-- [ ] **Morning, first thing:** `server/`: Express + TypeScript, with the folders
+- [ ] **Morning, first thing:** `backend/`: Express + TypeScript, with the folders
       `src/{presentation,business,data}/{phases,budget,tasks,shared}`, an error handler, config read
       from `.env`, and `.env.example`. Push it to `main` early, because B and C build on it.
       **Done when:** `npm run dev` answers `GET /api/health`.
-- [ ] Install the whole approved `server/` library list (`03-architecture.md`) in one go, so nobody
-      else needs to edit `server/package.json`.
+- [ ] Install the whole approved `backend/` library list (`03-architecture.md`) in one go, so nobody
+      else needs to edit `backend/package.json`.
 - [ ] Wire all three modules once (`AGENTS.md` §4):
-    - an empty `server/src/presentation/<module>/routes.ts` for each module, mounted in `app.ts`
-    - an empty `server/src/business/<module>/index.ts` with `registerEventHandlers(bus)`, called at
+    - an empty `backend/src/presentation/<module>/routes.ts` for each module, mounted in `app.ts`
+    - an empty `backend/src/business/<module>/index.ts` with `registerEventHandlers(bus)`, called at
       startup
-- [ ] `server/src/business/shared/EventBus.ts` (Singleton + Observer), plus one type per event in the
+- [ ] `backend/src/business/shared/EventBus.ts` (Singleton + Observer), plus one type per event in the
       catalog (`01-modules.md`).
-- [ ] `server/src/business/phases/IPhasesFacade.ts`: your facade interface, typed from SAD §4.2 "I".
+- [ ] `backend/src/business/phases/IPhasesFacade.ts`: your facade interface, typed from SAD §4.2 "I".
 - [ ] **Evening, after B's schema and C's auth guard:** the projects + invites API:
     - create a project
     - add a member by email with a role
@@ -87,8 +87,8 @@ PDF.
 - [ ] **By noon:** `database/migrations/<time>_phases_create_tables.sql` for `phases`,
       `progress_reports` and `phase_reviews`, merged to `main`. B's `expenses` and C's `tasks` have
       foreign keys to `phases`, so yours goes first. Rules: `database/README.md`.
-- [ ] The 3 repositories in `server/src/data/phases/`.
-- [ ] `PhaseState` and the 5 state classes in `server/src/business/phases/`.
+- [ ] The 3 repositories in `backend/src/data/phases/`.
+- [ ] `PhaseState` and the 5 state classes in `backend/src/business/phases/`.
 - [ ] `PhaseService` and `PhasesFacade` (implements `IPhasesFacade`). Until B and C are ready, use
       **stubs** that implement their committed `IBudgetFacade` / `ITasksFacade` and return fixed
       values.
@@ -97,13 +97,13 @@ PDF.
 - [ ] **First:** replace the stubs with the real `TasksFacade` and `BudgetFacade` (both are due Mon 14).
 - [ ] `PhaseController` + routes: create, start, add report, submit, approve, request correction,
       phase detail, project overview.
-- [ ] Pages in `client/src/modules/phases/`: phase list, phase detail, progress report form (with
+- [ ] Pages in `frontend/src/modules/phases/`: phase list, phase detail, progress report form (with
       photos through B's upload).
 - [ ] Projects page + invite form (shared).
 
 ## Wed 16 Dec: Integration (feature freeze tonight)
 - [ ] The owner's Approve / Request correction buttons; the project overview page.
-- [ ] Albanian + English text in `client/src/locales/{sq,en}/phases.json`.
+- [ ] Albanian + English text in `frontend/src/locales/{sq,en}/phases.json`.
 - [ ] Run the demo story with B and C.
       **Done when:** all 6 steps work.
 

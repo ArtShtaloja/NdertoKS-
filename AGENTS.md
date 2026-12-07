@@ -13,9 +13,9 @@ and points to it.
 
 | Person | Module | Module folders you may edit |
 |---|---|---|
-| A | Fazat & Aprovimi (`phases`) | `server/src/{presentation,business,data}/phases/`, `client/src/modules/phases/`, `client/src/locales/{sq,en}/phases.json`, `database/migrations/*_phases_*.sql` |
-| B | Buxheti & Shpenzimet (`budget`) | `server/src/{presentation,business,data}/budget/`, `client/src/modules/budget/`, `client/src/locales/{sq,en}/budget.json`, `database/migrations/*_budget_*.sql` |
-| C | Detyrat & Afatet (`tasks`) | `server/src/{presentation,business,data}/tasks/`, `client/src/modules/tasks/`, `client/src/locales/{sq,en}/tasks.json`, `database/migrations/*_tasks_*.sql` |
+| A | Fazat & Aprovimi (`phases`) | `backend/src/{presentation,business,data}/phases/`, `frontend/src/modules/phases/`, `frontend/src/locales/{sq,en}/phases.json`, `database/migrations/*_phases_*.sql` |
+| B | Buxheti & Shpenzimet (`budget`) | `backend/src/{presentation,business,data}/budget/`, `frontend/src/modules/budget/`, `frontend/src/locales/{sq,en}/budget.json`, `database/migrations/*_budget_*.sql` |
+| C | Detyrat & Afatet (`tasks`) | `backend/src/{presentation,business,data}/tasks/`, `frontend/src/modules/tasks/`, `frontend/src/locales/{sq,en}/tasks.json`, `database/migrations/*_tasks_*.sql` |
 
 Your person may also edit their shared files (section 4) and their sections of the documents (each
 section is marked `Owner: A`, `B` or `C`).
@@ -31,8 +31,8 @@ The order is fixed by the course, and the professor grades the Git history:
 | Sun 13 – Thu 17 Dec | Code that follows the DDD | code in your person's folders |
 | Fri 18 Dec | Submission | fixes only, no new features |
 
-- **Don't create or change any code before the DDD is finished on Sat 12.** That covers `server/`,
-  `client/` and the `.sql` files in `database/`. The only exception: your human says the professor
+- **Don't create or change any code before the DDD is finished on Sat 12.** That covers `backend/`,
+  `frontend/` and the `.sql` files in `database/`. The only exception: your human says the professor
   allowed an earlier start.
 - **Your person's tasks for today:** `docs/plan/tasks-person-A-phases.md`,
   `docs/plan/tasks-person-B-budget.md` or `docs/plan/tasks-person-C-tasks.md`.
@@ -60,10 +60,10 @@ If the code and the DDD disagree, stop and tell your human. Don't silently chang
 
 | Shared file or folder | Owner |
 |---|---|
-| `server/` skeleton (app setup, config, error handler, `package.json`), `EventBus` + event types | A |
+| `backend/` skeleton (app setup, config, error handler, `package.json`), `EventBus` + event types | A |
 | Projects and invites (API and page) | A |
 | `database/` (README, migration runner, seed, shared tables), file uploads (`FileStorage`), notifications | B |
-| `client/` skeleton (router, layout, API client, `package.json`), login and roles, i18n setup, `locales/*/common.json` | C |
+| `frontend/` skeleton (router, layout, API client, `package.json`), login and roles, i18n setup, `locales/*/common.json` | C |
 | `AGENTS.md`, `CLAUDE.md`, `README.md`, `CONTRIBUTING.md`, `docs/plan/` | whole team: change only when your human asks |
 
 **Exceptions: edit only your own row.**
@@ -76,14 +76,14 @@ Pull `main` right before you edit, and merge these PRs one at a time.
 own folders:
 
 - **Server (A):**
-    - `server/src/app.ts` already mounts `/api/phases`, `/api/budget` and `/api/tasks` from each
-      module's `server/src/presentation/<module>/routes.ts`.
+    - `backend/src/app.ts` already mounts `/api/phases`, `/api/budget` and `/api/tasks` from each
+      module's `backend/src/presentation/<module>/routes.ts`.
     - At startup it already calls each module's `registerEventHandlers(bus)` from
-      `server/src/business/<module>/index.ts`.
+      `backend/src/business/<module>/index.ts`.
 - **Client (C):** the router and menu already include each module's
-  `client/src/modules/<module>/routes.tsx`.
-- **Libraries:** A installs the whole approved list in `server/package.json`, and C does the same in
-  `client/package.json`. After Sun 13, nobody edits a `package.json` without the team's OK.
+  `frontend/src/modules/<module>/routes.tsx`.
+- **Libraries:** A installs the whole approved list in `backend/package.json`, and C does the same in
+  `frontend/package.json`. After Sun 13, nobody edits a `package.json` without the team's OK.
 - **Your files:** fill in your module's entry files. Never edit `app.ts`, the router or the menu.
 
 ## 5. Frozen contracts
@@ -92,7 +92,7 @@ The three modules depend on these. **Never change them on your own.** If one mus
 tell your human: the team agrees first, then the DDD changes, then the code.
 
 - Facade method names, parameters and return shapes (SAD §4 "I", then the DDD)
-    - Each owner commits their interface on Sun 13: `server/src/business/phases/IPhasesFacade.ts`
+    - Each owner commits their interface on Sun 13: `backend/src/business/phases/IPhasesFacade.ts`
       (A), `.../budget/IBudgetFacade.ts` (B), `.../tasks/ITasksFacade.ts` (C).
     - Stubs and callers use these interfaces. Never write your own copy.
 - Event names and their data (the event catalog in `docs/plan/01-modules.md`, then the SAD)
@@ -107,8 +107,8 @@ tell your human: the team agrees first, then the DDD changes, then the code.
 - **Naming:** identifiers in English. Classes in PascalCase, methods in camelCase, and each file
   named after its class (`PhaseService.ts`).
 - **Money and dates:** money as integer euro cents (`amountCents`). Dates as ISO strings in the API.
-- **UI text:** never hardcoded. It goes in `client/src/locales/sq/<module>.json` and
-  `client/src/locales/en/<module>.json`.
+- **UI text:** never hardcoded. It goes in `frontend/src/locales/sq/<module>.json` and
+  `frontend/src/locales/en/<module>.json`.
 - **Dependencies:** npm only, never yarn or pnpm. Use only the approved libraries in
   `docs/plan/03-architecture.md`, and ask your human before adding anything else.
 - **Leave other files alone:** don't reformat, rename or move files the task doesn't need.

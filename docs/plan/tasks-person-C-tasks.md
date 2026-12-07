@@ -56,16 +56,16 @@ PDF.
 - [ ] §5 Detailed design rationale.
 
 ## Sun 13 Dec: Shared skeleton (hand-off order: `04-schedule.md`)
-- [ ] **Morning (no dependency, start right away):** `client/`: Vite + React + TypeScript, React Router, a layout with menus per role, and an API
+- [ ] **Morning (no dependency, start right away):** `frontend/`: Vite + React + TypeScript, React Router, a layout with menus per role, and an API
       client.
-- [ ] Install the whole approved `client/` library list (`03-architecture.md`) in one go, so nobody
-      else needs to edit `client/package.json`.
+- [ ] Install the whole approved `frontend/` library list (`03-architecture.md`) in one go, so nobody
+      else needs to edit `frontend/package.json`.
 - [ ] Wire all three modules once (`AGENTS.md` §4): an empty
-      `client/src/modules/<module>/routes.tsx` for each module, already included in the router and
+      `frontend/src/modules/<module>/routes.tsx` for each module, already included in the router and
       the menu.
 - [ ] react-i18next with `sq` and `en`: `common.json` plus one empty file per module, and a language
       switch in the header.
-- [ ] `server/src/business/tasks/ITasksFacade.ts`: your facade interface, typed from SAD §4.4 "I".
+- [ ] `backend/src/business/tasks/ITasksFacade.ts`: your facade interface, typed from SAD §4.4 "I".
       A's stubs implement it, so commit it early.
 - [ ] **Afternoon, once B's `User` table and seed users exist:** login.
     - register / login API (JWT; compare against `password_hash` with **bcryptjs**, the same
@@ -79,7 +79,7 @@ PDF.
 - [ ] After A's phases script is on `main` (by noon): write
       `database/migrations/<time>_tasks_create_tables.sql` for `tasks` and `task_photos` (a photo is
       a row in `documents`). Rules: `database/README.md`.
-- [ ] `TaskRepository` in `server/src/data/tasks/`.
+- [ ] `TaskRepository` in `backend/src/data/tasks/`.
 - [ ] `TaskFactory` with `createNormalTask` and `createCorrectionTask`.
 - [ ] `TaskService` + `TasksFacade`. Overdue is computed from the deadline when tasks are read.
 - [ ] `CorrectionRequestedHandler` creates a correction task. `PhaseApprovedHandler` closes the phase
@@ -87,7 +87,7 @@ PDF.
 
 ## Tue 15 Dec: API + first pages
 - [ ] `TaskController` + routes: create, assign, update status, my tasks, phase summary.
-- [ ] Pages in `client/src/modules/tasks/`:
+- [ ] Pages in `frontend/src/modules/tasks/`:
     - task board per phase
     - "My tasks" for workers, built for phones first
     - task detail with photo upload (shrink the photo to under 1 MB in the browser)
@@ -95,7 +95,7 @@ PDF.
 ## Wed 16 Dec: Integration (feature freeze tonight)
 - [ ] Correction tasks are marked clearly on the board. Overdue tasks are highlighted.
 - [ ] Check the worker screens on a real phone.
-- [ ] Albanian + English text in `client/src/locales/{sq,en}/tasks.json`.
+- [ ] Albanian + English text in `frontend/src/locales/{sq,en}/tasks.json`.
 - [ ] Run the demo story with A and B.
 
 ## Thu 17 Dec: Finish

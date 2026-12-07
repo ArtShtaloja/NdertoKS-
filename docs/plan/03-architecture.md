@@ -44,7 +44,7 @@ every layer.
 
 ```
 ndertoks/
-├── client/                         # React + Vite + TypeScript (presentation)
+├── frontend/                       # React + Vite + TypeScript (presentation)
 │   └── src/
 │       ├── modules/
 │       │   ├── phases/             # A: pages + components
@@ -54,7 +54,7 @@ ndertoks/
 │       └── locales/
 │           ├── sq/                 # common.json, phases.json, budget.json, tasks.json
 │           └── en/                 # same files in English
-├── server/                         # Node.js + Express + TypeScript
+├── backend/                        # Node.js + Express + TypeScript
 │   └── src/
 │       ├── presentation/
 │       │   ├── phases/             # A: PhaseController, routes, request DTOs
@@ -106,10 +106,10 @@ The AI tools may install only these, with npm. Anything else needs the team's OK
 
 | Where | Libraries |
 |---|---|
-| `server/` | `express`, `mysql2`, `jsonwebtoken`, `bcryptjs`, `multer`, `cors`, `dotenv`, `zod` (request validation) |
-| `server/` (dev) | `typescript`, `tsx`, `vitest`, `@types/*` for the libraries above |
-| `client/` | `react`, `react-dom`, `react-router-dom`, `@mui/material`, `@emotion/react`, `@emotion/styled`, `i18next`, `react-i18next`, `browser-image-compression` |
-| `client/` (dev) | `vite`, `@vitejs/plugin-react`, `typescript` |
+| `backend/` | `express`, `mysql2`, `jsonwebtoken`, `bcryptjs`, `multer`, `cors`, `dotenv`, `zod` (request validation) |
+| `backend/` (dev) | `typescript`, `tsx`, `vitest`, `@types/*` for the libraries above |
+| `frontend/` | `react`, `react-dom`, `react-router-dom`, `@mui/material`, `@emotion/react`, `@emotion/styled`, `i18next`, `react-i18next`, `browser-image-compression` |
+| `frontend/` (dev) | `vite`, `@vitejs/plugin-react`, `typescript` |
 
 ## Design patterns
 
