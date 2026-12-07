@@ -1,0 +1,7 @@
+# Same line endings on Windows and Mac, so files don't show whole-file changes
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary

@@ -1,0 +1,25 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+
+# Secrets: commit .env.example only
+.env
+.env.*
+!.env.example
+
+# Uploaded files (photos, invoices)
+uploads/
+
+# Logs and system files
+*.log
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+
+# Personal AI files (each laptop has its own: ME.local.md, CLAUDE.local.md)
+*.local.md
+.claude/settings.local.json
