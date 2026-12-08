@@ -7,6 +7,7 @@ is in `docs/plan/03-architecture.md`.
 
 | Folder | Owner |
 |---|---|
+| `src/{presentation,business,data}/projects/` | D |
 | `src/{presentation,business,data}/phases/` | A |
 | `src/{presentation,business,data}/budget/` | B |
 | `src/{presentation,business,data}/tasks/` | C |

@@ -10,7 +10,7 @@ PDF.
 ## Mon 7 Dec: Setup
 - [ ] Accept the GitHub invite, clone, and set your Git name and email (`CONTRIBUTING.md` §1).
 - [ ] Add your row (name, GitHub username, module) to the table in `README.md` and open a PR.
-      Pull `main` right before you edit. Merge the day-1 PRs one at a time (A, then B, then C),
+      Pull `main` right before you edit. Merge the day-1 PRs one at a time (A, B, C and D),
       because the rows sit next to each other.
       **Done when:** merged into `main`, with your account shown as the author.
 - [ ] Create `ME.local.md` in the repo root (it is gitignored) with:
@@ -31,11 +31,11 @@ PDF.
     - vision
     - stakeholders: owner, company, architect, workers, municipality
     - target market: the Kosovo diaspora building at home, and small construction companies
-- [ ] §4.3 Module B: **R** (responsibilities) and **I** (the `BudgetFacade` table: Syntax / Pre / Post).
+- [ ] §4.4 Module B: **R** (responsibilities) and **I** (the `BudgetFacade` table: Syntax / Pre / Post).
       **Done when:** A has agreed `getPhaseCostSummary`.
 
 ## Thu 10 Dec: SAD done
-- [ ] §4.3 Module B: **S** (expense states, budget OPEN/CLOSED), **C**, **P**, **T** (state diagram),
+- [ ] §4.4 Module B: **S** (expense states, budget OPEN/CLOSED), **C**, **P**, **T** (state diagram),
       **R**.
 - [ ] §5.2: your 4 scenarios (correctness, security, performance, modifiability), each rated
       (importance, difficulty).
@@ -44,17 +44,17 @@ PDF.
 - [ ] Review C's SAD PR.
 
 ## Fri 11 Dec: DDD part 1 (`docs/3-ddd/DDD.md`)
-- [ ] §1.2 class diagram for Module B, covering:
+- [ ] §1.3 class diagram for Module B, covering:
     - presentation: `ExpenseController`, `BudgetController`
     - business: `BudgetFacade`, `BudgetService`, `BudgetAlertStrategy`, `PercentageAlertStrategy`,
       `PhaseApprovedHandler`
     - data: `ExpenseRepository`, `BudgetRepository`
-- [ ] §1.2 mid-level DeSCRIPTR for Module B.
+- [ ] §1.3 mid-level DeSCRIPTR for Module B.
 
 ## Sat 12 Dec: DDD done
 - [ ] §2.2 op-specs for `BudgetService`, with pre/post for at least `recordExpense`,
       `getPhaseCostSummary` and `closePhaseBudget`.
-- [ ] §4 Design patterns: §4.1 your paragraph on `BudgetFacade`, §4.4 Strategy.
+- [ ] §4 Design patterns: §4.1 your paragraph on `BudgetFacade`, §4.7 Strategy.
 - [ ] §3 Mapping:
     - §3.1 conceptual model → classes
     - §3.2 SAD modules → packages
@@ -64,12 +64,12 @@ PDF.
       `database/README.md`:
     - `backend/src/data/shared/Database.ts`: a `mysql2` connection pool (Singleton)
     - the runner: `npm run db:migrate`, `db:seed`, `db:reset`. It creates `schema_migrations` itself.
-    - the first script, `database/migrations/<time>_shared_create_base_tables.sql`, for `users`
-      (with `password_hash`), `projects`, `project_members` (role), `documents`, `notifications`
-- [ ] Seed command: one user per role (owner, company, architect, worker). Hash the passwords with
-      **bcryptjs**, the same library C's login uses.
-      **Done when (early afternoon):** C can log in against your seed users.
-- [ ] `backend/src/business/budget/IBudgetFacade.ts`: your facade interface, typed from SAD §4.3 "I".
+    - a first shared migration for `users` (with `password_hash`); after D creates the project tables,
+      add shared `documents` and `notifications` in a later migration
+- [ ] Seed command: four user accounts for the demo and hash passwords with **bcryptjs**, the same
+      library C's login uses. After D's project tables exist, add the demo project's role memberships.
+      **Done when (early afternoon):** C can log in against your seed users; D can create project tables.
+- [ ] `backend/src/business/budget/IBudgetFacade.ts`: your facade interface, typed from SAD §4.4 "I".
       A's stubs implement it, so commit it early.
 - [ ] `FileStorage` interface + `LocalFileStorage` (multer → `uploads/`), plus an upload endpoint
       that stores a `Document` row.
@@ -107,7 +107,7 @@ PDF.
     - expenses with invoices
     - tasks with photos, coordinated with A and C
 - [ ] Fix the bugs in your module.
-- [ ] Check DDD §1.2 and §2.2 against the code.
+- [ ] Check DDD §1.3 and §2.2 against the code.
 - [ ] Update your README row with the real packages and classes.
 - [ ] Evening rehearsal: present your module in 5 minutes (DeSCRIPTR, one op-spec, the Strategy
       pattern, your commits).

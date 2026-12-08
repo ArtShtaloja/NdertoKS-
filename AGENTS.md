@@ -1,24 +1,25 @@
 # AGENTS.md: Rules for Every AI Working on NdërtoKS
 
-Three students build NdërtoKS, each with their own AI tool (Claude Code, Cursor or Codex). These rules
-stop the three AIs from colliding. The plan itself lives in `docs/plan/`; this file only gives rules
+Four students build NdërtoKS, each with their own AI tool (Claude Code, Cursor or Codex). These rules
+stop the four AIs from colliding. The plan itself lives in `docs/plan/`; this file only gives rules
 and points to it.
 
 ## 1. Who you work for
 
-- Read `ME.local.md` in the repo root. It says whether you work for Person A, B or C. The file is
+- Read `ME.local.md` in the repo root. It says whether you work for Person A, B, C or D. The file is
   gitignored, so each laptop has its own.
-- If it is missing, ask the human: "Are you Person A, B or C?" Then offer to create it. **Never guess.**
+- If it is missing, ask the human: "Are you Person A, B, C or D?" Then offer to create it. **Never guess.**
   Example content: `I am Person B (Buxheti & Shpenzimet, module budget). GitHub: <username>.`
 
 | Person | Module | Module folders you may edit |
 |---|---|---|
+| D | Projekti & Anëtarësia (`projects`) | `backend/src/{presentation,business,data}/projects/`, `frontend/src/modules/projects/`, `frontend/src/locales/{sq,en}/projects.json`, `database/migrations/*_projects_*.sql` |
 | A | Fazat & Aprovimi (`phases`) | `backend/src/{presentation,business,data}/phases/`, `frontend/src/modules/phases/`, `frontend/src/locales/{sq,en}/phases.json`, `database/migrations/*_phases_*.sql` |
 | B | Buxheti & Shpenzimet (`budget`) | `backend/src/{presentation,business,data}/budget/`, `frontend/src/modules/budget/`, `frontend/src/locales/{sq,en}/budget.json`, `database/migrations/*_budget_*.sql` |
 | C | Detyrat & Afatet (`tasks`) | `backend/src/{presentation,business,data}/tasks/`, `frontend/src/modules/tasks/`, `frontend/src/locales/{sq,en}/tasks.json`, `database/migrations/*_tasks_*.sql` |
 
 Your person may also edit their shared files (section 4) and their sections of the documents (each
-section is marked `Owner: A`, `B` or `C`).
+section is marked `Owner: A`, `B`, `C` or `D`).
 
 ## 2. What to work on, and when
 
@@ -34,8 +35,7 @@ The order is fixed by the course, and the professor grades the Git history:
 - **Don't create or change any code before the DDD is finished on Sat 12.** That covers `backend/`,
   `frontend/` and the `.sql` files in `database/`. The only exception: your human says the professor
   allowed an earlier start.
-- **Your person's tasks for today:** `docs/plan/tasks-person-A-phases.md`,
-  `docs/plan/tasks-person-B-budget.md` or `docs/plan/tasks-person-C-tasks.md`.
+- **Your person's tasks for today:** the checklist for your letter in `docs/plan/tasks-person-*.md`.
 - **On Sun 13 and Mon 14, follow the hand-off order** in `docs/plan/04-schedule.md`.
 
 ## 3. Which document wins
@@ -53,7 +53,7 @@ If the code and the DDD disagree, stop and tell your human. Don't silently chang
 
 - Edit only your person's module folders, their document sections and their shared files.
 - Never edit another person's module, even to "fix" something. Tell your human what you found.
-- Call other modules only through their facades: `PhasesFacade`, `BudgetFacade`, `TasksFacade`.
+- Call other modules only through their facades: `ProjectsFacade`, `PhasesFacade`, `BudgetFacade`, `TasksFacade`.
   Never import another module's services or repositories.
 - Build only what is on the must-have list (`docs/plan/00-overview.md`, section "Scope"). Add no
   extra features.
@@ -61,9 +61,8 @@ If the code and the DDD disagree, stop and tell your human. Don't silently chang
 | Shared file or folder | Owner |
 |---|---|
 | `backend/` skeleton (app setup, config, error handler, `package.json`), `EventBus` + event types | A |
-| Projects and invites (API and page) | A |
 | `database/` (README, migration runner, seed, shared tables), file uploads (`FileStorage`), notifications | B |
-| `frontend/` skeleton (router, layout, API client, `package.json`), login and roles, i18n setup, `locales/*/common.json` | C |
+| `frontend/` skeleton (router, layout, API client, `package.json`), login/authentication, i18n setup, `locales/*/common.json` | C |
 | `AGENTS.md`, `CLAUDE.md`, `README.md`, `CONTRIBUTING.md`, `docs/plan/` | whole team: change only when your human asks |
 
 **Exceptions: edit only your own row.**
@@ -76,9 +75,9 @@ Pull `main` right before you edit, and merge these PRs one at a time.
 own folders:
 
 - **Server (A):**
-    - `backend/src/app.ts` already mounts `/api/phases`, `/api/budget` and `/api/tasks` from each
+    - `backend/src/app.ts` already mounts `/api/projects`, `/api/phases`, `/api/budget` and `/api/tasks` from each
       module's `backend/src/presentation/<module>/routes.ts`.
-    - At startup it already calls each module's `registerEventHandlers(bus)` from
+    - At startup it already calls each event-producing module's `registerEventHandlers(bus)` from
       `backend/src/business/<module>/index.ts`.
 - **Client (C):** the router and menu already include each module's
   `frontend/src/modules/<module>/routes.tsx`.
@@ -88,11 +87,11 @@ own folders:
 
 ## 5. Frozen contracts
 
-The three modules depend on these. **Never change them on your own.** If one must change, stop and
+The four modules depend on these. **Never change them on your own.** If one must change, stop and
 tell your human: the team agrees first, then the DDD changes, then the code.
 
 - Facade method names, parameters and return shapes (SAD §4 "I", then the DDD)
-    - Each owner commits their interface on Sun 13: `backend/src/business/phases/IPhasesFacade.ts`
+    - Each owner commits their interface on Sun 13: `backend/src/business/projects/IProjectsFacade.ts` (D), `backend/src/business/phases/IPhasesFacade.ts`
       (A), `.../budget/IBudgetFacade.ts` (B), `.../tasks/ITasksFacade.ts` (C).
     - Stubs and callers use these interfaces. Never write your own copy.
 - Event names and their data (the event catalog in `docs/plan/01-modules.md`, then the SAD)

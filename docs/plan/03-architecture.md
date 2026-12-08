@@ -14,13 +14,13 @@ Inside the business layer, modules talk in two ways:
 
 **Where each module sits:**
 - **In the layers:** each module is a vertical slice through all 3 layers.
-- **In the events:** Phases mainly publishes events. Budget and Tasks both publish and subscribe.
+- **In the events:** Projects publishes membership events; Phases publishes phase events; Budget and Tasks publish and subscribe.
 
 **Why this fits NdërtoKS:**
 - It is a web app with a clear UI / rules / database split.
-- Each student can own one vertical slice through all layers, exactly as rule 3.4 describes.
-- Events let Budget and Tasks react to phase changes without calling Phases, so dependencies run one
-  way.
+- Each of the four students owns one vertical slice through all layers.
+- Events let Budget and Tasks react to phase changes without calling Phases. Phases, Budget and
+  Tasks use `ProjectsFacade` for membership and role checks; Projects has no dependency on them.
 - Business rules (phase transitions, budget math) can be tested without the UI.
 - Storage can change (local disk → cloud) without touching business code.
 
@@ -47,30 +47,34 @@ ndertoks/
 ├── frontend/                       # React + Vite + TypeScript (presentation)
 │   └── src/
 │       ├── modules/
+│       │   ├── projects/           # D: pages + components
 │       │   ├── phases/             # A: pages + components
 │       │   ├── budget/             # B
 │       │   └── tasks/              # C
 │       ├── shared/                 # layout, auth context, API client, common UI
 │       └── locales/
-│           ├── sq/                 # common.json, phases.json, budget.json, tasks.json
+│           ├── sq/                 # common.json, projects.json, phases.json, budget.json, tasks.json
 │           └── en/                 # same files in English
 ├── backend/                        # Node.js + Express + TypeScript
 │   └── src/
 │       ├── presentation/
+│       │   ├── projects/           # D: ProjectController, routes, request DTOs
 │       │   ├── phases/             # A: PhaseController, routes, request DTOs
 │       │   ├── budget/             # B: ExpenseController, BudgetController
 │       │   ├── tasks/              # C: TaskController
-│       │   └── shared/             # auth, projects, documents, notifications routes
+│       │   └── shared/             # auth, documents, notifications routes
 │       ├── business/
+│       │   ├── projects/           # D: ProjectsFacade, ProjectService, invitation states
 │       │   ├── phases/             # A: PhasesFacade, PhaseService, PhaseState + subclasses
 │       │   ├── budget/             # B: BudgetFacade, BudgetService, BudgetAlertStrategy + subclasses, event handler
 │       │   ├── tasks/              # C: TasksFacade, TaskService, TaskFactory, event handlers
 │       │   └── shared/             # EventBus, event types, NotificationService, AuthService
 │       └── data/
+│           ├── projects/           # D: ProjectRepository, ProjectMemberRepository, InvitationRepository
 │           ├── phases/             # A: PhaseRepository, ProgressReportRepository, PhaseReviewRepository
 │           ├── budget/             # B: ExpenseRepository, BudgetRepository
 │           ├── tasks/              # C: TaskRepository
-│           └── shared/             # Database (mysql2 pool, singleton), UserRepository, ProjectRepository, FileStorage
+│           └── shared/             # Database (mysql2 pool, singleton), UserRepository, FileStorage
 ├── database/
 │   ├── migrations/                 # one SQL script per change, run in filename order (see database/README.md)
 │   └── seed/                       # demo data
@@ -93,7 +97,7 @@ the docs, the code and the README.
 | Language | **TypeScript** on both client and server | Classes, interfaces and access modifiers, which the OOP rule and the interface specs need |
 | Frontend | React + Vite, React Router, MUI (or another component library) | Fast forms and tables; responsive for workers' phones |
 | Backend | Node.js + Express | Small and explicit. You write the layers and patterns yourselves, so they are visible in your code. A framework like NestJS would supply them for you. |
-| Database | MySQL (MariaDB) via XAMPP, `mysql2` driver, SQL scripts in `database/` | One script per change in Git keeps all three databases identical; SQL in the repository classes keeps the data layer visible |
+| Database | MySQL (MariaDB) via XAMPP, `mysql2` driver, SQL scripts in `database/` | One script per change in Git keeps all four databases identical; SQL in the repository classes keeps the data layer visible |
 | Money | integer **euro cents** | No floating-point rounding errors |
 | Uploads | multer → local `uploads/` folder, behind a `FileStorage` interface | No cloud account needed for the demo |
 | Auth | JWT + bcryptjs | Standard and small; bcryptjs needs no build tools on Windows |
@@ -118,7 +122,7 @@ person can defend at least one in their own module:
 
 | Pattern | Where | Owner |
 |---|---|---|
-| **Facade** | `PhasesFacade`, `BudgetFacade`, `TasksFacade`: the only classes other modules may call (like `Irrigator` in AquaLush) | each, for their module |
+| **Facade** | `ProjectsFacade`, `PhasesFacade`, `BudgetFacade`, `TasksFacade`: the only classes other modules may call (like `Irrigator` in AquaLush) | each, for their module |
 | **Observer** | `EventBus`: modules publish events, others subscribe | A (shared) |
 | **Singleton** | `EventBus` and the `Database` connection pool exist once | A / B |
 | **State** | Phase lifecycle: `NotStartedState`, `InProgressState`, `AwaitingApprovalState`, … | A |
@@ -126,4 +130,4 @@ person can defend at least one in their own module:
 | **Factory** | `TaskFactory` → normal task / correction task | C |
 
 The two to present as the team's "required" patterns are **Facade** and **Observer**. They appear in
-all 3 modules.
+all 4 modules.

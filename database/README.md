@@ -1,11 +1,11 @@
 # Database: MySQL (MariaDB) via XAMPP
 
 Every change to the database is a SQL script in Git. After `git pull`, each person runs the new
-scripts, so all three local databases stay identical.
+scripts, so all four local databases stay identical.
 
 ## Setup (each person, once)
 
-1. **Install XAMPP**, the same version on all three laptops. Start **MySQL** in the XAMPP Control
+1. **Install XAMPP**, the same version on all four laptops. Start **MySQL** in the XAMPP Control
    Panel.
 2. **Create the database** in phpMyAdmin:
    ```sql
@@ -22,6 +22,7 @@ scripts, so all three local databases stay identical.
 | A | | |
 | B | | |
 | C | | |
+| D | | |
 
 XAMPP ships **MariaDB**, not Oracle MySQL. Write SQL that both accept:
 - InnoDB tables and utf8mb4
@@ -43,7 +44,7 @@ database/
    `YYYYMMDD_HHMM_<module>_<what>.sql`, e.g. `20261214_1100_phases_create_tables.sql`.
     - Use the time you write the script. Then the order is clear, and two people's AIs can't pick the
       same name.
-    - `<module>` is `phases`, `budget`, `tasks` or `shared`.
+    - `<module>` is `projects`, `phases`, `budget`, `tasks` or `shared`.
     - **When you merge, the timestamp must be later than the newest script already on `main`.** If
       someone merged a script after you wrote yours, rename yours before merging; it isn't on `main`
       yet, so that's allowed. Otherwise a fresh `db:reset` runs your script too early, for example
@@ -54,14 +55,17 @@ database/
 
    | Tables | Owner |
    |---|---|
-   | `users`, `projects`, `project_members`, `documents`, `notifications`, `schema_migrations` | B (shared) |
+   | `users`, `documents`, `notifications`, `schema_migrations` | B (shared) |
+   | `projects`, `project_members`, `project_invitations` | D (`projects` module) |
    | `phases`, `progress_reports`, `phase_reviews` | A |
    | `phase_budgets`, `expenses` | B |
    | `tasks`, `task_photos` | C |
 
    If you need a column in someone else's table, ask its owner to write the script.
 4. **Foreign keys to `phases` wait for A's script.** It must be on `main` first (Mon 14, by noon).
-   B's and C's scripts come after it.
+   D's project migration requires B's `users` table first. B's `documents` and `notifications`
+   tables that refer to projects must run after D's project migration; B's and C's phase-dependent
+   scripts come after A.
 5. **Conventions:**
     - Every table: `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`. This is needed
       for ë and ç.

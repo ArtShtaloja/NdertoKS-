@@ -30,14 +30,38 @@ and docs/plan/03-architecture.md (style, package tree, patterns).
 <!-- Owner: A -->
 
 ### 3.2 Modeli dinamik: diagram sekuence
-<!-- Owner: C. "Submit phase → request correction". It must show at least 2 modules; this one shows all 3. -->
+<!-- Owner: C. "Submit phase → request correction". Show all 4 modules, including project access checks. -->
 
 ## 4. DeSCRIPTR
 
 ### 4.1 De: sistemi ndahet në module
-<!-- Owner: A. The 3 modules, the shared parts, and a responsibilities table (like AquaLush Table B-10-2). -->
+<!-- Owner: A. The 4 modules, the shared parts, and a responsibilities table (like AquaLush Table B-10-2). -->
 
-### 4.2 Moduli A: Fazat & Aprovimi
+### 4.2 Moduli D: Projekti & Anëtarësia
+<!-- Owner: D -->
+
+#### S – Gjendjet e dukshme nga jashtë
+#### C – Bashkëpunimet
+#### R – Përgjegjësitë
+#### I – Ndërfaqja
+
+| Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
+|---|---|---|---|
+| Krijo projekt | `createProject(name, address, municipality, plannedEndDate): Project` | Thirrësi është autentikuar | Projekti krijohet; thirrësi bëhet pronar aktiv |
+| Fto anëtar | `inviteMember(projectId, email, role): Invitation` | Thirrësi është pronar; email-i i përket një përdoruesi ekzistues; roli është COMPANY, ARCHITECT ose WORKER | Ftesa merr gjendjen INVITED; publikohet `ProjectInvitationCreated` |
+| Prano ftesën | `acceptInvitation(invitationId): ProjectMember` | Thirrësi përputhet me të ftuarin; ftesa është INVITED | Ftesa pranohet; anëtari bëhet ACTIVE; publikohet `ProjectMemberAdded` për pronarin |
+| Tërhiq ftesën | `revokeInvitation(invitationId): void` | Thirrësi është pronari; ftesa është INVITED | Ftesa merr gjendjen REVOKED; i ftuari nuk fiton qasje |
+| Largo anëtarin | `removeMember(projectId, memberId): void` | Thirrësi është pronari; anëtari është aktiv dhe nuk është pronari | Anëtarësia merr gjendjen REMOVED |
+| Listo projektet | `listMyProjects(userId): Project[]` | Thirrësi është ai përdorues | Kthehen vetëm projektet ku anëtarësia është ACTIVE |
+| Listo ftesat | `listMyInvitations(userId): Invitation[]` | Thirrësi është ai përdorues | Kthehen vetëm ftesat për atë përdorues |
+| Listo anëtarët | `listProjectMembers(projectId): ProjectMember[]` | Thirrësi është anëtar aktiv i projektit | Kthehen anëtarët aktivë dhe rolet e tyre |
+| Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): void` | ID-të e projektit dhe përdoruesit janë të vlefshme | Kalon për anëtar aktiv me rol të lejuar; përndryshe refuzohet |
+
+#### P – Vetitë
+#### T – Kalimet mes gjendjeve
+#### R – Marrëdhëniet
+
+### 4.3 Moduli A: Fazat & Aprovimi
 <!-- Owner: A -->
 
 #### S – Gjendjet e dukshme nga jashtë
@@ -54,7 +78,7 @@ and docs/plan/03-architecture.md (style, package tree, patterns).
 #### T – Kalimet mes gjendjeve
 #### R – Marrëdhëniet
 
-### 4.3 Moduli B: Buxheti & Shpenzimet
+### 4.4 Moduli B: Buxheti & Shpenzimet
 <!-- Owner: B -->
 
 #### S – Gjendjet e dukshme nga jashtë
@@ -70,7 +94,7 @@ and docs/plan/03-architecture.md (style, package tree, patterns).
 #### T – Kalimet mes gjendjeve
 #### R – Marrëdhëniet
 
-### 4.4 Moduli C: Detyrat & Afatet
+### 4.5 Moduli C: Detyrat & Afatet
 <!-- Owner: C -->
 
 #### S – Gjendjet e dukshme nga jashtë
@@ -102,6 +126,9 @@ and docs/plan/03-architecture.md (style, package tree, patterns).
 
 #### Skenarët e modulit C
 <!-- Owner: C -->
+
+#### Skenarët e modulit D
+<!-- Owner: D -->
 
 ### 5.3 Një skenar në detaje
 <!-- Owner: C -->

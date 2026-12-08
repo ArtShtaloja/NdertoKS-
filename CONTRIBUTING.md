@@ -33,16 +33,17 @@ Then open a **pull request** on GitHub. Your reviewer checks it and merges it.
 
 | Author | Reviewer |
 |---|---|
-| A | C |
-| B | A |
-| C | B |
+| A | B |
+| B | C |
+| C | D |
+| D | A |
 
 **Merge with "Create a merge commit"**, not "Squash and merge". Squashing turns all your commits into
 one, which hides your continuous work.
 
 ## 3. Commit messages
 
-Use the format `<area>: <what changed>`. The area is one of `phases`, `budget`, `tasks`, `shared` or
+Use the format `<area>: <what changed>`. The area is one of `projects`, `phases`, `budget`, `tasks`, `shared` or
 `docs`.
 
 ```
@@ -61,6 +62,6 @@ docs: SAD 4.3 interface of BudgetFacade
   Never edit a script that is on `main`, and write scripts only for your own tables. After every
   `git pull`, run the new scripts.
 - **AI tools follow `AGENTS.md`.** Each person keeps a gitignored `ME.local.md` saying whether they
-  are A, B or C.
+  are A, B, C or D.
 - **Never commit** `.env`, `uploads/` or `node_modules/` (`.gitignore` already blocks them).
 - **Keep `main` working.** Anything unfinished stays on your branch.

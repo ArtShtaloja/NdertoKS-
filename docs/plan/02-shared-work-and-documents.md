@@ -9,15 +9,15 @@ commits are split and the Git history shows equal work.
 |---|---|---|
 | Backend skeleton: Express + TypeScript, the 3 layer folders, error handling, config (`.env`) | A | Sun 13 |
 | `EventBus` (Observer + Singleton) and the event type definitions | A | Sun 13. Phases publishes the most events |
-| Projects: create a project, invite members by email with a role | A | Sun 13 API, Tue 15 page. Simple CRUD, so shared |
-| Database: MySQL (XAMPP) connection class, migration runner, base tables script (users, projects, project_members, documents, notifications), seed users | B | Sun 13. Rules in `database/README.md` |
+| Database: MySQL (XAMPP) connection class, migration runner, shared tables (`users`, `documents`, `notifications`), seed users | B | Sun 13. Create `users` first; after D's project tables land, create project-linked shared tables. Rules in `database/README.md` |
 | Uploads: `FileStorage` interface + local-disk implementation, upload endpoint | B | Sun 13. Photos and invoices need it |
 | Notifications: `NotificationService`, bell icon with unread count | B | Tue 15 – Wed 16. Each module writes its own event handlers |
-| Demo seed data: one house with phases, expenses and tasks | B | Thu 17, with A and C |
-| Auth: register / login (JWT + bcryptjs), roles, route guards on server and client | C | Sun 13. Not a module by the rules, so shared |
+| Demo seed data: one house with phases, expenses and tasks | B | Thu 17, with A, C and D |
+| Auth: register / login (JWT + bcryptjs), identity middleware and client session | C | Sun 13. Project-scoped roles and authorization rules belong to D's `ProjectsFacade`; auth is shared |
 | Frontend skeleton: React + Vite + TS, routing, layout, API client | C | Sun 13 |
 | Translations: react-i18next, `sq` + `en`, one file per module | C | Sun 13 setup; each person adds their own strings |
 | PDF export of the conceptual model, SAD and DDD (if Moodle needs it) | C | Thu 17 |
+| Cross-module project-role integration and demo membership fixtures | D | Wed 16 – Thu 17; coordinate `ProjectsFacade` checks with A, B and C |
 | Final docs vs. code check, defense rehearsal | everyone | Thu 17 – Fri 18 |
 
 The shared work is about one working day per person. The starter files (README, `.gitignore`, PR
@@ -38,7 +38,6 @@ classDiagram
         name
         email
         phone
-        role : OWNER | COMPANY | ARCHITECT | WORKER
     }
     class Project {
         name
@@ -95,7 +94,7 @@ classDiagram
     }
 
     User "1" -- "*" Project : owns
-    User "*" -- "*" Project : works on
+    User "*" -- "*" Project : membership (role, status, invitedAt, joinedAt)
     Project "1" *-- "1..*" Phase : consists of
     Phase "1" -- "*" ProgressReport : has
     Phase "1" -- "*" PhaseReview : reviewed in
@@ -112,12 +111,17 @@ classDiagram
 ```
 
 Which module each class belongs to:
+- **D:** Project and the project's member/invitation lifecycle
 - **A:** Phase, ProgressReport, PhaseReview
 - **B:** Expense, Invoice, `Phase.plannedBudget`
 - **C:** Task, Photo
-- **Shared:** User, Project, Document
+- **Shared:** User, Document
 
 Contracts and plans are Documents with `category = CONTRACT / PLAN`, so they need no extra class.
+The conceptual model remains at 10 classes: project membership and invitations are attributes of the
+User–Project association, not additional classes. Module D owns these rules and the Project lifecycle.
+The four roles belong to a user's membership in a specific project, not to the global User account;
+the project owner is assigned OWNER when creating the project.
 
 ## SAD (Requirement 2)
 
@@ -127,7 +131,8 @@ Contracts and plans are Documents with `category = CONTRACT / PLAN`, so they nee
 | Architectural style: layered + event-driven, why they fit, where each module sits in each | A |
 | Static model: package diagram (see `03-architecture.md`) | A |
 | Dynamic model: sequence diagram of submit → correction (see `01-modules.md`) | C |
-| DeSCRIPTR: decomposition (De) into the 3 modules | A |
+| DeSCRIPTR: decomposition (De) into the 4 modules | A |
+| Module D: Projects & Membership, including its interface, states and properties | D |
 | DeSCRIPTR per module: States, Collaborations, Responsibilities, Interface (pre/post), Properties, Transitions, Relationships | **each for their own module** |
 | Utility tree: at least 2 scenarios per person, rated (importance, difficulty) H/M/L | each writes their own scenarios; B assembles the tree |
 | One scenario described in detail | C |
@@ -156,13 +161,17 @@ Utility
     └── Overdue flag is never out of date (M, L) .......................... C
 ```
 
+Add Person D's scenarios to the utility tree: **Usability** — the owner invites an existing member
+and assigns a role in under one minute (M, L); **Security** — a removed member loses access on their
+next request (H, M).
+
 ## DDD (Requirement 3)
 
 | DDD part | Who |
 |---|---|
 | Mid-level: class diagram + DeSCRIPTR | **each for their own module** |
-| Low-level: op-specs with pre/post for at least one class | **each**: A `PhaseService`, B `BudgetService`, C `TaskService` |
-| Low-level: package list for the whole system | A |
+| Low-level: op-specs with pre/post for at least one class | **each**: A `PhaseService`, B `BudgetService`, C `TaskService`, D `ProjectService` |
+| Low-level: package list for the whole system, including `projects` | A |
 | Mapping: conceptual model → classes, SAD modules → packages | B |
 | Detailed design rationale | C |
 | Glossary (Albanian / English terms) | A |

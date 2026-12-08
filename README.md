@@ -1,8 +1,8 @@
 # NdërtoKS
 
 A web platform for people in the diaspora to follow and manage the building of their house in
-Kosovo from abroad. It covers phases, progress photos, approval of finished work, budget against
-spending, invoices, and tasks with deadlines, all in one place.
+Kosovo from abroad. It covers project membership, phases, progress photos, approvals, budgets,
+expenses and invoices, and tasks with deadlines, all in one place.
 
 Course project: Dizajni i Sistemit të Softuerit, Kolegji UBT, 2026 · Deadline: 18 December 2026
 
@@ -12,6 +12,7 @@ Each member fills in their own row and commits it from their own account.
 
 | Anëtari (Member) | GitHub | Moduli (Module) | Paketat (Packages) | Klasat (Classes) |
 |---|---|---|---|---|
+| | | Projekti & Anëtarësia (`projects`) | | |
 | | | Fazat & Aprovimi (`phases`) | | |
 | | | Buxheti & Shpenzimet (`budget`) | | |
 | | | Detyrat & Afatet (`tasks`) | | |
@@ -20,10 +21,11 @@ Each member fills in their own row and commits it from their own account.
 
 | Part | Module letter | Member |
 |---|---|---|
-| Backend skeleton, EventBus, projects and invites | A | |
+| Backend skeleton, EventBus | A | |
 | Database (MySQL via XAMPP, migration scripts), file uploads, notifications, demo data | B | |
-| Frontend skeleton, login and roles, translations (sq/en), PDF export of the documents | C | |
-| Conceptual model, SAD and DDD shared sections | A, B, C | see `docs/plan/02-shared-work-and-documents.md` |
+| Frontend skeleton, login/authentication, translations (sq/en), PDF export of the documents | C | |
+| Cross-module project-role integration and demo membership fixtures | D | see `docs/plan/02-shared-work-and-documents.md` |
+| Conceptual model, SAD and DDD shared sections | A, B, C, D | see `docs/plan/02-shared-work-and-documents.md` |
 
 ## Documents
 

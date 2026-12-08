@@ -1,4 +1,4 @@
-# The Three Modules
+# The Four Modules
 
 Each module passes the course test:
 - It has its own domain concepts.
@@ -6,7 +6,56 @@ Each module passes the course test:
 - It provides or uses a service of another module.
 - It is not auth, a one-model CRUD or a layer.
 
-## Roles (who uses the system)
+## Module D: Projekti & Anëtarësia (Projects & Membership) · `projects`
+
+**Responsibility:**
+- Creates the building project and maintains its basic details.
+- Invites existing users by email and assigns project roles.
+- Tracks membership lifecycle (`INVITED` → `ACTIVE` → `REMOVED`) and enforces project-level access.
+- Provides project membership and role checks to the other modules through `ProjectsFacade`.
+
+**Concepts:** Project, project membership (role, status, joinedAt), invitation.
+
+**Membership states and transitions:**
+- `INVITED` → `ACTIVE` when the invited user accepts after signing in.
+- `INVITED` → `REVOKED` when the inviter cancels the invitation.
+- `ACTIVE` → `REMOVED` when the owner removes a member.
+- Only the owner can invite or remove members; each member's role is limited to the four roles in this plan.
+
+**Provided services (`ProjectsFacade`):**
+
+| Operation | Pre | Post |
+|---|---|---|
+| `createProject(name, address, municipality, plannedEndDate)` | caller authenticated | project exists; caller is OWNER and an ACTIVE member |
+| `inviteMember(projectId, email, role)` | caller is project OWNER; email belongs to a user; role is COMPANY, ARCHITECT or WORKER | invitation exists in INVITED state |
+| `acceptInvitation(invitationId)` | caller matches invitation email; state INVITED | invitation accepted; user is ACTIVE project member |
+| `revokeInvitation(invitationId)` | caller is project OWNER; state INVITED | invitation is REVOKED; invitee has no project access |
+| `removeMember(projectId, memberId)` | caller is project OWNER; member is ACTIVE and not the owner | membership becomes REMOVED |
+| `listMyProjects(userId)` | caller is that user | only projects with ACTIVE membership are returned |
+| `listMyInvitations(userId)` | caller is that user | only invitations addressed to that user are returned |
+| `listProjectMembers(projectId)` | caller is an ACTIVE project member | active members and their project roles are returned |
+| `assertProjectRole(projectId, userId, roles)` | project exists | succeeds only for an ACTIVE member with an allowed role; otherwise rejects |
+
+**Required services:**
+- `EventBus.publish` for `ProjectInvitationCreated` and `ProjectMemberAdded` notifications.
+- `NotificationService` receives invitation and membership events.
+
+**Own design pattern:** **Facade**. `ProjectsFacade` exposes project and membership rules to the other modules while hiding controllers, services and repositories.
+
+**Screens:** project list/create, member list, invite form, invitation inbox and acceptance.
+
+**Quality scenarios:**
+- **Security (H, M):** a user outside a project cannot read its data, and an active worker cannot invite members or change roles.
+- **Usability (M, L):** an owner can invite an existing user and assign a role in under one minute.
+- **Reliability (M, M):** a revoked or removed membership loses access on the next request.
+
+---
+
+## Project roles (who uses the system)
+
+Roles are assigned on each project membership, not stored globally on `User`. C authenticates the
+account; D owns membership roles; Modules A, B and C call `ProjectsFacade.assertProjectRole` before
+performing a project-scoped operation.
 
 | Role | Can do |
 |---|---|
@@ -54,6 +103,7 @@ stateDiagram-v2
 | `getProjectOverview(projectId)` | caller is a project member | every phase with status and task summary; cost summary **only for the owner and company** |
 
 **Required services:**
+- `ProjectsFacade.assertProjectRole` for project access and role authorization.
 - `TasksFacade.getPhaseTaskSummary(phaseId)`
 - `BudgetFacade.getPhaseCostSummary(phaseId)`
 - `EventBus.publish`
@@ -108,6 +158,7 @@ doesn't name it. The team-wide Facade and Observer cover the 2 required patterns
 | `getProjectBudgetSummary(projectId)` | caller is the owner or the company | totals per phase and per category |
 
 **Required services:**
+- `ProjectsFacade.assertProjectRole` for project access and role authorization.
 - subscribes to `PhaseApproved` and closes that phase's budget
 - the shared upload service (invoices)
 - `EventBus.publish`
@@ -164,6 +215,7 @@ talk" below).
 | `getPhaseTasks(phaseId)` | caller is a project member | the phase's tasks, each with an `overdue` flag computed from its deadline |
 
 **Required services:**
+- `ProjectsFacade.assertProjectRole` for project access and role authorization.
 - subscribes to `CorrectionRequested` and creates a CORRECTION task with the owner's comment
 - subscribes to `PhaseApproved` and closes that phase, so no new tasks can be added to it
 - the shared upload service (photos)
@@ -192,6 +244,7 @@ a default deadline.
 
 ```mermaid
 flowchart LR
+    D["D · Projects & Membership"]
     A["A · Phases & Approval"]
     B["B · Budget & Expenses"]
     C["C · Tasks & Deadlines"]
@@ -200,6 +253,10 @@ flowchart LR
 
     A -- "getPhaseCostSummary()" --> B
     A -- "getPhaseTaskSummary()" --> C
+    A -- "assertProjectRole()" --> D
+    B -- "assertProjectRole()" --> D
+    C -- "assertProjectRole()" --> D
+    D -- "ProjectInvitationCreated / ProjectMemberAdded" --> E
     A -- "PhaseSubmitted / PhaseApproved / CorrectionRequested" --> E
     B -- "ExpenseRecorded / BudgetThresholdReached / ExpenseDisputed" --> E
     C -- "TaskAssigned / TaskCompleted" --> E
@@ -208,14 +265,17 @@ flowchart LR
     E -- "every event → notify the right people" --> N
 ```
 
-**The rule:** only Phases calls the other modules directly, through their facades. Budget and Tasks
-learn about phases only through events. Dependencies therefore run one way, with no cycles. This is
-a strong point for the SAD rationale.
+**The rule:** modules call another module only through its facade. Phases calls Budget and Tasks for
+summaries; all domain modules call Projects for membership and role checks. Budget and Tasks learn
+about phase changes only through events. Projects never calls another domain module, so dependencies
+stay explicit and avoid cycles.
 
 **Event catalog** (the shared contract; agree on it before coding):
 
 | Event | Published by | Data | Who listens → what happens |
 |---|---|---|---|
+| `ProjectInvitationCreated` | D | projectId, invitationId, inviteeId, role | Notifications tell the invitee |
+| `ProjectMemberAdded` | D | projectId, ownerId, userId, role | Notifications tell the owner that the invitation was accepted |
 | `PhaseSubmitted` | A | phaseId, projectId | Notifications → tell the owner and architect |
 | `PhaseApproved` | A | phaseId, projectId, ownerId | B → close the phase budget · C → close the phase for new tasks · Notifications → tell the company |
 | `CorrectionRequested` | A | phaseId, projectId, comment | C → create a correction task · Notifications → tell the company |
@@ -233,16 +293,30 @@ A `TaskOverdue` event (sent by an hourly job) is on the cut list. Overdue is sho
 sequenceDiagram
     actor Company
     actor Owner
+    participant D as Projects (D)
     participant A as Phases (A)
     participant C as Tasks (C)
     participant B as Budget (B)
     participant Bus as EventBus
+    participant N as Notifications (shared)
 
+    Owner->>D: createProject(...)
+    D-->>Owner: projectId
+    Owner->>D: inviteMember(projectId, email, role)
+    D->>Bus: publish(ProjectInvitationCreated)
+    Bus->>N: notify invitee
+    Company->>D: acceptInvitation(invitationId)
+    D->>Bus: publish(ProjectMemberAdded)
+    Bus->>N: notify owner
     Company->>A: submitForApproval(phaseId)
+    A->>D: assertProjectRole(projectId, companyId, COMPANY)
+    D-->>A: authorized
     A->>C: getPhaseTaskSummary(phaseId)
     C-->>A: {total, done, open: 0, overdue}
     A->>Bus: publish(PhaseSubmitted)
     Owner->>A: getPhaseDetail(phaseId)
+    A->>D: assertProjectRole(projectId, ownerId, OWNER)
+    D-->>A: authorized
     A->>B: getPhaseCostSummary(phaseId)
     B-->>A: {planned, spent, remaining, status}
     A-->>Owner: photos, reports, tasks, costs
@@ -252,4 +326,4 @@ sequenceDiagram
     C->>C: TaskFactory.createCorrectionTask(event)
 ```
 
-All 3 modules interact in this one diagram. The course asks for at least 2.
+All four modules interact in this one diagram. The course asks for at least 2.

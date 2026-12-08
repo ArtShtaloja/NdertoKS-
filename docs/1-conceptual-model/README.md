@@ -23,8 +23,10 @@ Each person writes the sections marked with their letter and commits them from t
 #### User
 <!-- Owner: C. Attributes, meaning, associations with multiplicity. -->
 
+### Moduli D: Projekti & Anëtarësia
+
 #### Project
-<!-- Owner: A -->
+<!-- Owner: D. Include membership roles/status and invitation lifecycle on the User–Project association and its multiplicity. -->
 
 #### Document (abstrakte)
 <!-- Owner: B. Include the inheritance: Photo and Invoice are kinds of Document. -->
