@@ -325,19 +325,135 @@ Detajet e secilit modul (gjendjet, ndërfaqja, vetitë dhe kalimet) janë në se
 ### 4.3 Moduli A: Fazat & Aprovimi
 <!-- Owner: A -->
 
+Moduli i Fazave e ndan ndërtimin në faza, regjistron përparimin e punës dhe drejton aprovimin: kompania
+e dorëzon një fazë të përfunduar, dhe pronari e aprovon ose kërkon korrigjim.
+
 #### S – Gjendjet e dukshme nga jashtë
+
+Çdo fazë është gjithmonë në njërën nga pesë gjendjet. Përdoruesit dhe modulet e tjera e shohin
+gjendjen, por vetëm moduli A e ndryshon.
+
+| Gjendja | Kuptimi | Çka mund të bëhet |
+|---|---|---|
+| `NOT_STARTED` | Faza është planifikuar, por puna nuk ka filluar. | Kompania e fillon fazën. |
+| `IN_PROGRESS` | Puna po bëhet. | Kompania shton raporte progresi me foto. Kur faza nuk ka detyra të hapura, kompania e dorëzon për aprovim. |
+| `AWAITING_APPROVAL` | Kompania e ka dorëzuar fazën; pritet vendimi i pronarit. | Pronari e aprovon ose kërkon korrigjim. Nuk shtohen raporte. |
+| `CORRECTION_REQUESTED` | Pronari ka kërkuar korrigjim me koment. | Kompania e korrigjon punën, shton raporte dhe e dorëzon sërish. |
+| `APPROVED` | Pronari e ka pranuar fazën. Gjendje përfundimtare. | Faza vetëm lexohet. Buxheti i saj mbyllet dhe nuk merr detyra të reja. |
+
+Fazat janë të pavarura nga njëra-tjetra: **disa faza mund të jenë njëkohësisht në punë**. P.sh.
+kompania mund t'i fillojë Muret ndërsa Themelet presin aprovimin e pronarit.
+
 #### C – Bashkëpunimet
+
+Kush bën çka dhe kur, në rrjedhën kryesore të një faze:
+
+| # | Kur | Kush | Çka ndodh |
+|---|---|---|---|
+| 1 | Kompania krijon ose fillon një fazë | A → D | A kontrollon me `ProjectsFacade.assertProjectRole()` që thirrësi është kompania e projektit. |
+| 2 | Kompania shton raport progresi | Kompania, A | Fotot ngarkohen më parë përmes shërbimit të përbashkët të ngarkimit. A e ruan raportin me fotot e tij. |
+| 3 | Kompania e dorëzon fazën | A → C, A → `EventBus` | A pyet `TasksFacade.getPhaseTaskSummary()`. Nëse faza nuk ka detyra të hapura, faza kalon në `AWAITING_APPROVAL` dhe A publikon `PhaseSubmitted`. Njoftimet i tregojnë pronarit dhe arkitektit. |
+| 4 | Pronari e hap fazën | A → B, A → C | A merr kostot nga `BudgetFacade.getPhaseCostSummary()` dhe detyrat nga C, dhe i jep pronarit në një vend fotot, raportet, kostot dhe detyrat. |
+| 5 | Pronari kërkon korrigjim | A → `EventBus` → C | A ruan vendimin dhe publikon `CorrectionRequested`. C krijon vetë një detyrë korrigjuese me komentin e pronarit. Njoftimet i tregojnë kompanisë. |
+| 6 | Pronari e aprovon fazën | A → `EventBus` → B, C | A ruan vendimin dhe publikon `PhaseApproved`. B e mbyll buxhetin e fazës, C e mbyll fazën për detyra të reja. Njoftimet i tregojnë kompanisë. |
+
 #### R – Përgjegjësitë
+
+**Të dhënat që mban moduli:**
+
+| Koncepti | Të dhënat |
+|---|---|
+| `Phase` | projekti, emri, renditja, gjendja, data e planifikuar e fillimit dhe e mbarimit |
+| `ProgressReport` | faza, data, përshkrimi, fotot |
+| `PhaseReview` | faza, vendimi (APPROVED ose CORRECTION_REQUESTED), komenti, kush vendosi dhe kur |
+
+**Sjellja:**
+- Krijon fazat e projektit dhe e ndjek secilën nëpër gjendjet e saj.
+- Lejon vetëm kalimet e përshkruara te **T**; çdo veprim tjetër refuzohet.
+- Lejon dorëzimin vetëm kur faza nuk ka detyra të hapura (pyet modulin C).
+- Ruan çdo vendim të pronarit si `PhaseReview`. Vendimet nuk fshihen dhe nuk ndryshohen.
+- Publikon `PhaseSubmitted`, `PhaseApproved` dhe `CorrectionRequested`, që modulet e tjera të
+  reagojnë.
+- I jep pronarit pamjen e plotë të një faze dhe të gjithë projektit, duke mbledhur të dhëna nga B
+  dhe C.
+
 #### I – Ndërfaqja
-<!-- Services provided: one row per operation. Then a list of services required. -->
+
+**Shërbimet e ofruara** (`PhasesFacade`). "Thirrësi" është përdoruesi i kyçur. Çdo shërbim e
+kontrollon rolin e tij me `ProjectsFacade.assertProjectRole()`.
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| | | | |
+| Krijo fazë | `createPhase(projectId, name, order, plannedStart, plannedEnd): Phase` | Thirrësi është kompania e projektit; emri nuk është bosh; `plannedStart` ≤ `plannedEnd` | Faza ekziston në gjendjen `NOT_STARTED` |
+| Fillo fazën | `startPhase(phaseId): Phase` | Thirrësi është kompania e projektit; faza është `NOT_STARTED` | Faza është `IN_PROGRESS`. Fazat e tjera nuk preken. |
+| Shto raport progresi | `addProgressReport(phaseId, description, photoIds): ProgressReport` | Thirrësi është kompania e projektit; faza është `IN_PROGRESS` ose `CORRECTION_REQUESTED`; përshkrimi nuk është bosh; fotot janë ngarkuar në këtë projekt | Raporti ruhet me datën e sotme dhe fotot |
+| Dorëzo për aprovim | `submitForApproval(phaseId): Phase` | Thirrësi është kompania e projektit; faza është `IN_PROGRESS` ose `CORRECTION_REQUESTED`; `TasksFacade.getPhaseTaskSummary(phaseId)` kthen 0 detyra të hapura | Faza është `AWAITING_APPROVAL`; publikohet `PhaseSubmitted` |
+| Aprovo fazën | `approvePhase(phaseId, comment?): PhaseReview` | Thirrësi është pronari i projektit; faza është `AWAITING_APPROVAL` | Faza është `APPROVED`; vendimi ruhet me komentin, pronarin dhe kohën; publikohet `PhaseApproved` |
+| Kërko korrigjim | `requestCorrection(phaseId, comment): PhaseReview` | Thirrësi është pronari i projektit; faza është `AWAITING_APPROVAL`; komenti nuk është bosh | Faza është `CORRECTION_REQUESTED`; vendimi ruhet; publikohet `CorrectionRequested` me komentin |
+| Detajet e fazës | `getPhaseDetail(phaseId): PhaseDetail` | Thirrësi është anëtar aktiv i projektit | Kthehen faza, raportet me foto, vendimet dhe përmbledhja e detyrave. Kostot kthehen vetëm për pronarin dhe kompaninë. Asgjë nuk ndryshon. |
+| Pamja e projektit | `getProjectOverview(projectId): ProjectOverview` | Thirrësi është anëtar aktiv i projektit | Kthehen të gjitha fazat me gjendjen dhe përmbledhjen e detyrave. Kostot kthehen vetëm për pronarin dhe kompaninë. Asgjë nuk ndryshon. |
+
+**Shërbimet e kërkuara:**
+
+| Shërbimi | Nga | Për çka përdoret |
+|---|---|---|
+| `ProjectsFacade.assertProjectRole(projectId, userId, roles)` | D | Kontrolli i qasjes dhe i rolit para çdo shërbimi |
+| `TasksFacade.getPhaseTaskSummary(phaseId)` | C | Kontrolli "0 detyra të hapura" para dorëzimit; përmbledhja e detyrave në detaje |
+| `BudgetFacade.getPhaseCostSummary(phaseId)` | B | Kostot në detajet e fazës dhe në pamjen e projektit |
+| `EventBus.publish(event)` | e përbashkët | Publikimi i `PhaseSubmitted`, `PhaseApproved` dhe `CorrectionRequested` |
+| Shërbimi i ngarkimit të skedarëve | e përbashkët (B) | Fotot e raporteve ngarkohen para raportit; raporti ruan vetëm lidhjen me to |
 
 #### P – Vetitë
+
+| Vetia | Çka garanton moduli |
+|---|---|
+| **Siguria** | Vetëm pronari e aprovon fazën ose kërkon korrigjim. Vetëm kompania krijon, fillon, raporton dhe dorëzon. Arkitekti dhe punëtori vetëm lexojnë. Çdo shërbim e kontrollon rolin te moduli D. |
+| **Besueshmëria** | Ndryshimi i gjendjes dhe ruajtja e vendimit ndodhin së bashku, në një transaksion të databazës. Ngjarja publikohet vetëm pasi ndryshimi është ruajtur. Një fazë nuk mund të dalë kurrë jashtë kalimeve te **T**. |
+| **Gjurmueshmëria** | Çdo vendim i pronarit ruhet me autorin, kohën dhe komentin, dhe nuk fshihet. Historia e korrigjimeve të një faze mund të lexohet e plotë. |
+| **Performanca** | Faqja e detajeve të fazës hapet për më pak se 2 sekonda në telefon (lidhje 4G), për një fazë me deri në 30 foto. |
+| **Përdorshmëria** | Pronari jashtë vendit e sheh fazën e dorëzuar dhe e aprovon nga telefoni për më pak se 2 minuta. |
+| **Modifikueshmëria** | Çdo gjendje është klasë e veçantë (modeli State). Një gjendje e re, p.sh. nënshkrimi i arkitektit para pronarit, shtohet me një klasë të re pa ndryshuar të tjerat. |
+
 #### T – Kalimet mes gjendjeve
+
+```mermaid
+stateDiagram-v2
+    [*] --> NOT_STARTED: createPhase (kompania)
+    NOT_STARTED --> IN_PROGRESS: startPhase (kompania)
+    IN_PROGRESS --> AWAITING_APPROVAL: submitForApproval (kompania, 0 detyra të hapura)
+    AWAITING_APPROVAL --> APPROVED: approvePhase (pronari)
+    AWAITING_APPROVAL --> CORRECTION_REQUESTED: requestCorrection (pronari, koment)
+    CORRECTION_REQUESTED --> AWAITING_APPROVAL: submitForApproval (kompania, 0 detyra të hapura)
+    APPROVED --> [*]
+```
+
+| Nga | Veprimi | Kushti | Në | Efekti |
+|---|---|---|---|---|
+| — | `createPhase` | thirrësi është kompania | `NOT_STARTED` | — |
+| `NOT_STARTED` | `startPhase` | thirrësi është kompania | `IN_PROGRESS` | — |
+| `IN_PROGRESS` | `submitForApproval` | thirrësi është kompania; 0 detyra të hapura | `AWAITING_APPROVAL` | publikohet `PhaseSubmitted` |
+| `AWAITING_APPROVAL` | `approvePhase` | thirrësi është pronari | `APPROVED` | ruhet vendimi; publikohet `PhaseApproved` |
+| `AWAITING_APPROVAL` | `requestCorrection` | thirrësi është pronari; komenti nuk është bosh | `CORRECTION_REQUESTED` | ruhet vendimi; publikohet `CorrectionRequested` |
+| `CORRECTION_REQUESTED` | `submitForApproval` | thirrësi është kompania; 0 detyra të hapura | `AWAITING_APPROVAL` | publikohet `PhaseSubmitted` |
+
+Çdo veprim që nuk është në tabelë refuzohet, p.sh. `approvePhase` kur faza është `IN_PROGRESS`.
+Kur pronari kërkon korrigjim, moduli C krijon një detyrë korrigjuese. Kompania nuk mund ta dorëzojë
+fazën sërish derisa ajo detyrë të kryhet, sepse rregulli "0 detyra të hapura" vlen edhe për të.
+
 #### R – Marrëdhëniet
+
+- **Përdor:**
+  - D (`ProjectsFacade`) për qasjen dhe rolet;
+  - C (`TasksFacade`) për përmbledhjen e detyrave;
+  - B (`BudgetFacade`) për kostot;
+  - pjesët e përbashkëta: `EventBus` dhe shërbimin e ngarkimit.
+- **Përdoret nga:**
+  - shtresa e prezantimit (`PhaseController` dhe faqet `frontend/src/modules/phases`);
+  - B dhe C, vetëm përmes ngjarjeve. Ato nuk e thërrasin A drejtpërdrejt.
+- **Varësitë:** A varet vetëm nga ndërfaqet e fasadave të B, C dhe D (`IBudgetFacade`,
+  `ITasksFacade`, `IProjectsFacade`), jo nga klasat e tyre të brendshme. Asnjë modul nuk e thërret
+  A drejtpërdrejt. Prandaj ndryshimet brenda A nuk i prekin modulet e tjera, për sa kohë ngjarjet
+  mbeten të njëjta.
 
 ### 4.4 Moduli B: Buxheti & Shpenzimet
 <!-- Owner: B -->
@@ -381,6 +497,33 @@ Detajet e secilit modul (gjendjet, ndërfaqja, vetitë dhe kalimet) janë në se
 
 #### Skenarët e modulit A
 <!-- Owner: A -->
+
+**A-1 · Përdorshmëria (H, M): aprovimi nga telefoni.** Pronari, që jeton jashtë vendit
+(**burimi**), merr njoftimin se kompania e ka dorëzuar fazën Themelet për aprovim (**stimuli**). Ai
+e hap NdërtoKS-in në telefon, me lidhje 4G (**mjedisi**). Sistemi i tregon në një ekran fotot e
+fundit, raportet, kostot e fazës kundrejt buxhetit dhe gjendjen e detyrave, me butonat "Aprovo" dhe
+"Kërko korrigjim" (**përgjigjja**). Pronari e merr vendimin për më pak se 2 minuta nga hapja e
+njoftimit, pa pasur nevojë për kompjuter (**masa**).
+*Rëndësia H:* ky është qëllimi kryesor i produktit për pronarin jashtë vendit. *Vështirësia M:* të
+dhënat vijnë nga tre module dhe duhet të shfaqen shpejt në një ekran të vogël.
+
+**A-2 · Siguria (H, L): vetëm pronari vendos.** Kompania ose një punëtor (**burimi**) provon ta
+aprovojë një fazë, ose pronari provon ta aprovojë një fazë që ende është në punë (**stimuli**), gjatë
+punës normale të sistemit (**mjedisi**). Sistemi e refuzon kërkesën, nuk e ndryshon gjendjen e fazës
+dhe nuk publikon asnjë ngjarje (**përgjigjja**). Të gjitha kërkesat e tilla refuzohen (100%). Çdo
+vendim i pranuar ruhet me autorin, kohën dhe komentin, dhe asnjë vendim nuk mund të fshihet
+(**masa**).
+*Rëndësia H:* aprovimi e mbyll buxhetin dhe detyrat e fazës, prandaj një aprovim i gabuar ka kosto
+reale. *Vështirësia L:* kontrolli bëhet në dy vende të qarta: `ProjectsFacade.assertProjectRole()`
+dhe klasat e gjendjeve.
+
+**A-3 · Modifikueshmëria (M, M): nënshkrimi i arkitektit.** Pronarët kërkojnë që arkitekti ta
+nënshkruajë fazën para se ta aprovojë pronari (**burimi** dhe **stimuli**), kur sistemi është tashmë
+në përdorim (**mjedisi**). Zhvilluesi shton një gjendje të re, p.sh. `AWAITING_ARCHITECT`, si klasë
+të re gjendjeje, dhe e ndryshon vetëm kalimin pas dorëzimit (**përgjigjja**). Ndryshimi kryhet për
+2 ditë pune. Modulet B, C dhe D nuk ndryshohen fare (**masa**).
+*Rëndësia M:* kërkesë e mundshme, por jo e nevojshme për versionin e parë. *Vështirësia M:* varet nga
+një zbatim i pastër i modelit State.
 
 #### Skenarët e modulit B
 <!-- Owner: B -->
