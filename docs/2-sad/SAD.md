@@ -509,7 +509,8 @@ ose 100%.
 |---|---|---|
 | Pronari cakton planin për fazën | B → D përmes `ProjectsFacade.assertProjectRole` | Verifikohet se thirrësi është pronari i projektit para ruajtjes së shumës. |
 | Kompania regjistron shpenzim | B → D dhe B → `EventBus` | Verifikohet roli COMPANY; ruhet shpenzimi, lidhet fatura nëse është dhënë dhe publikohet `ExpenseRecorded`. Nëse kapërcehet pragu, publikohet `BudgetThresholdReached`. |
-| Pronari shqyrton shpenzimin | B → D | Verifikohet roli OWNER; shpenzimi kalon në `CONFIRMED` ose `DISPUTED`. Kundërshtimi kërkon arsye. |
+| Pronari shqyrton shpenzimin | B → D dhe B → `EventBus` | Verifikohet roli OWNER; shpenzimi kalon në `CONFIRMED` ose `DISPUTED`. Kundërshtimi kërkon arsye dhe publikon `ExpenseDisputed`. |
+| Kompania korrigjon shpenzimin e kundërshtuar | B → D dhe B → `EventBus` | Verifikohet roli COMPANY; përditësohen të dhënat e shpenzimit dhe ai kthehet në `RECORDED`. Publikohet `ExpenseRecorded` dhe, nëse kalohet prag, `BudgetThresholdReached`. |
 | Pronari ose kompania hap përmbledhjen e fazës | A → `BudgetFacade.getPhaseCostSummary` → B | A merr planin, totalin e shpenzuar, shumën e mbetur dhe treguesin e buxhetit; qasja në kostot e fazës lejohet vetëm për OWNER dhe COMPANY. |
 | Pronari ose kompania hap pasqyrën e projektit | kërkuesi → B | Kthehen totalet sipas fazës dhe kategorisë, vetëm për OWNER ose COMPANY. |
 | Faza aprovohet | A → `EventBus` → B | Trajtuesi i `PhaseApproved` e mbyll buxhetin e fazës; pas mbylljes nuk regjistrohen shpenzime të reja. |
@@ -530,7 +531,8 @@ nuk e menaxhon vetë ruajtjen e skedarit. Buxheti nuk e thërret drejtpërdrejt 
 **Sjellja:**
 - Cakton buxhetin e fazës dhe regjistron shpenzimet vetëm sipas roleve dhe gjendjes së buxhetit.
 - Llogarit shumën e shpenzuar nga shpenzimet e fazës, shumën e mbetur dhe raportin ndaj planit.
-- Publikon `ExpenseRecorded` dhe `BudgetThresholdReached` kur regjistrimi shkakton kalim pragu.
+- Publikon `ExpenseRecorded` dhe `BudgetThresholdReached` kur regjistrimi shkakton kalim pragu; publikon `ExpenseDisputed` kur pronari kundërshton një shpenzim.
+- I kthen shpenzimet e kundërshtuara në `RECORDED` kur kompania i korrigjon.
 - Lejon pronarin të konfirmojë ose kundërshtojë shpenzimin; arsyeja e kundërshtimit ruhet.
 - Reagon ndaj `PhaseApproved` duke e mbyllur buxhetin përkatës.
 - Shërben përmbledhjen e kostos për modulin A dhe pasqyrën e buxhetit për përdoruesit e autorizuar.
@@ -546,10 +548,12 @@ kontrollojnë rolin përmes `ProjectsFacade.assertProjectRole()`.
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Cakto buxhetin e fazës | `setPhaseBudget(phaseId, amountCents): PhaseBudget` | Thirrësi është pronari i projektit; `amountCents > 0`; buxheti është `OPEN` | Shuma e planifikuar ruhet në cent euro. |
+| Cakto buxhetin e fazës | `setPhaseBudget(phaseId, amountCents): PhaseBudget` | Thirrësi është pronari i projektit; faza ekziston dhe nuk është aprovuar; `amountCents > 0`; nëse buxheti ekziston, është `OPEN` | Në thirrjen e parë krijohet buxheti `OPEN`; në thirrjet pasuese përditësohet shuma e planifikuar. |
 | Regjistro shpenzim | `recordExpense(phaseId, amountCents, category, date, description, invoiceId?): Expense` | Thirrësi është kompania; `amountCents > 0`; kategoria dhe përshkrimi nuk janë bosh; buxheti është `OPEN`; fatura, nëse jepet, është ngarkuar | Shpenzimi ruhet në `RECORDED`; publikohet `ExpenseRecorded`; publikohet `BudgetThresholdReached` nëse kalohet pragu 80% ose 100%. |
 | Konfirmo shpenzimin | `confirmExpense(expenseId): Expense` | Thirrësi është pronari; shpenzimi është `RECORDED` | Shpenzimi kalon në `CONFIRMED`. |
-| Kundërshto shpenzimin | `disputeExpense(expenseId, reason): Expense` | Thirrësi është pronari; shpenzimi është `RECORDED`; arsyeja nuk është bosh | Shpenzimi kalon në `DISPUTED`; arsyeja ruhet. |
+| Kundërshto shpenzimin | `disputeExpense(expenseId, reason): Expense` | Thirrësi është pronari; shpenzimi është `RECORDED`; arsyeja nuk është bosh | Shpenzimi kalon në `DISPUTED`; arsyeja ruhet dhe publikohet `ExpenseDisputed`. |
+| Korrigjo shpenzimin | `correctExpense(expenseId, amountCents, category, date, description, invoiceId?): Expense` | Thirrësi është kompania; shpenzimi është `DISPUTED`; buxheti është `OPEN`; `amountCents > 0`; kategoria dhe përshkrimi nuk janë bosh; fatura, nëse jepet, është ngarkuar | Përditësohen të dhënat dhe shpenzimi kthehet në `RECORDED`; publikohet `ExpenseRecorded` dhe `BudgetThresholdReached` nëse kalohet pragu 80% ose 100%. |
+| Listo shpenzimet | `listExpenses(projectId): Expense[]` | Thirrësi është pronari ose kompania e projektit | Kthehen shpenzimet e projektit; të dhënat nuk ndryshohen. |
 | Merr përmbledhjen e kostos së fazës | `getPhaseCostSummary(phaseId): PhaseCostSummary` | Faza ekziston; kërkuesi është pronari ose kompania e projektit | Kthehet `{planned, spent, remaining, status}`; të gjitha shumat janë cent euro. Të dhënat nuk ndryshohen. |
 | Merr përmbledhjen e buxhetit të projektit | `getProjectBudgetSummary(projectId): ProjectBudgetSummary` | Thirrësi është pronari ose kompania e projektit | Kthehen totalet sipas fazës dhe kategorisë; të dhënat nuk ndryshohen. |
 
@@ -558,7 +562,7 @@ kontrollojnë rolin përmes `ProjectsFacade.assertProjectRole()`.
 | Shërbimi | Nga | Përdorimi |
 |---|---|---|
 | `ProjectsFacade.assertProjectRole(projectId, userId, roles)` | D | Kontrolli i qasjes dhe i rolit para veprimeve dhe leximit të kostove. |
-| `EventBus.publish(event)` / abonimi në ngjarje | e përbashkët / A | Publikimi i `ExpenseRecorded`, `BudgetThresholdReached`; marrja e `PhaseApproved` për mbylljen e buxhetit. |
+| `EventBus.publish(event)` / abonimi në ngjarje | e përbashkët / A | Publikimi i `ExpenseRecorded`, `ExpenseDisputed`, `BudgetThresholdReached`; marrja e `PhaseApproved` për mbylljen e buxhetit. |
 | `FileStorage` / shërbimi i ngarkimit | e përbashkët (B) | Ngarkimi i faturës dhe marrja e identifikuesit të dokumentit para regjistrimit të shpenzimit. |
 
 #### P – Vetitë
@@ -579,7 +583,7 @@ stateDiagram-v2
         [*] --> RECORDED: recordExpense (kompania)
         RECORDED --> CONFIRMED: confirmExpense (pronari)
         RECORDED --> DISPUTED: disputeExpense (pronari, arsye)
-        DISPUTED --> RECORDED: kompania e korrigjon dhe e regjistron përsëri
+        DISPUTED --> RECORDED: correctExpense (kompania)
         CONFIRMED --> [*]
     }
     state "Gjendja e buxhetit të fazës" as PhaseBudget {
@@ -594,7 +598,7 @@ stateDiagram-v2
 | `Expense` | — | `recordExpense`; kompania, buxheti `OPEN`, shuma pozitive | `RECORDED` | Ruhet shpenzimi; llogaritet pragu i ri dhe publikohen ngjarjet përkatëse. |
 | `Expense` | `RECORDED` | `confirmExpense`; pronari | `CONFIRMED` | Ruhet vendimi i pronarit. |
 | `Expense` | `RECORDED` | `disputeExpense`; pronari dhe arsye jo bosh | `DISPUTED` | Ruhet vendimi dhe arsyeja. |
-| `Expense` | `DISPUTED` | Kompania e korrigjon dhe e regjistron sërish | `RECORDED` | Shpenzimi i korrigjuar paraqitet për shqyrtim të ri. |
+| `Expense` | `DISPUTED` | `correctExpense`; kompania, buxheti `OPEN`, shuma pozitive | `RECORDED` | Përditësohen të dhënat; publikohet `ExpenseRecorded`; njoftohet pronari dhe llogaritet pragu i ri i buxhetit. |
 | Buxheti i fazës | — | Caktohet shuma pozitive | `OPEN` | Faza mund të marrë shpenzime. |
 | Buxheti i fazës | `OPEN` | Merret `PhaseApproved` | `CLOSED` | Nuk pranohen më shpenzime të reja në fazë. |
 
@@ -608,7 +612,7 @@ ndryshimi i totalit mund ta ndryshojë treguesin pa ndryshuar gjendjen `OPEN`/`C
   të përbashkët për faturat.
 - **Përdoret nga:** A, vetëm përmes `BudgetFacade.getPhaseCostSummary()`; shtresa e prezantimit
   përmes `BudgetController` dhe `ExpenseController`.
-- **Ngjarjet:** merr `PhaseApproved` nga A; publikon `ExpenseRecorded` dhe
+- **Ngjarjet:** merr `PhaseApproved` nga A; publikon `ExpenseRecorded`, `ExpenseDisputed` dhe
   `BudgetThresholdReached` për `EventBus` dhe njoftimet.
 - **Varësitë:** moduli nuk importon shërbime ose repozitorë të A-së. Integrimi me fazat bëhet vetëm
   me `PhaseApproved`; ndërfaqja e kostos i ekspozohet A-së përmes `IBudgetFacade`.
@@ -647,7 +651,7 @@ Dobishmëria
 │   ├── A-2 Vetëm pronari aprovon ose kërkon korrigjim (H, L)
 │   ├── B-2 Faturat dhe shumat shihen vetëm nga pronari dhe kompania (H, M)
 │   ├── C-2 Punëtori sheh vetëm detyrat e veta (H, L)
-│   ├── D-2 Anëtari i larguar humb qasjen në kërkesën e radhës (H, M)
+│   └── D-2 Anëtari i larguar humb qasjen në kërkesën e radhës (H, M)
 ├── Saktësia
 │   └── B-1 Shuma e shpenzuar është gjithmonë shuma e shpenzimeve (H, L)
 ├── Performanca
