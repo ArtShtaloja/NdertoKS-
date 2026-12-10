@@ -13,9 +13,32 @@ and docs/plan/03-architecture.md (style, package tree, patterns).
 
 ### 1.1 Vizioni
 
+NdërtoKS u mundëson pronarëve që ndërtojnë shtëpi në Kosovë, edhe kur jetojnë jashtë vendit, ta
+ndjekin punën dhe shpenzimet nga një vend i vetëm. Kompania regjistron progresin, shpenzimet dhe
+detyrat; pronari sheh provat dhe vendos për fazat dhe shpenzimet. Sistemi synon të japë pamje të
+qartë e të besueshme të projektit, jo të zëvendësojë komunikimin ose kontratat mes palëve.
+
 ### 1.2 Palët e interesuara
 
+| Pala | Nevoja dhe interesi në sistem |
+|---|---|
+| **Pronari** | Krijon projektin, ndjek fazat dhe buxhetin, shqyrton faturat dhe aprovon punën; shpesh jeton jashtë Kosovës dhe përdor telefonin. |
+| **Kompania e ndërtimit** | Planifikon fazat dhe buxhetet, regjistron progresin dhe shpenzimet, ngarkon fatura dhe organizon detyrat. |
+| **Arkitekti** | Ndjek fazat dhe progresin si anëtar i projektit me rol të kufizuar; në versionin e parë nuk aprovon dhe nuk ndryshon të dhënat. |
+| **Punëtorët** | Shohin detyrat e caktuara dhe përditësojnë statusin e tyre me fotografi si dëshmi. |
+| **Komuna** | Është palë e jashtme e lidhur me lokacionin e projektit; nuk përdor NdërtoKS në versionin e parë. |
+
+Qasja në të dhënat e një projekti përcaktohet nga roli i përdoruesit në atë projekt. Autentifikimi
+i llogarisë është pjesë e përbashkët e sistemit; rregullat e anëtarësisë dhe roleve të projektit i
+menaxhon moduli D.
+
 ### 1.3 Tregu i synuar
+
+NdërtoKS synon kryesisht diasporën e Kosovës që financon ndërtimin e shtëpisë në vendlindje dhe
+pronari që nuk mund të jetë çdo ditë në kantier. Treg i synuar janë edhe kompanitë e vogla të
+ndërtimit në Kosovë, të cilat kanë nevojë për mënyrë të thjeshtë për të ndarë punën në faza, për të
+regjistruar shpenzimet me fatura dhe për ta mbajtur pronarin të informuar. Versioni i parë
+përqendrohet te projekte individuale ndërtimi dhe te komunikimi mes këtyre palëve.
 
 ## 2. Stili arkitekturor
 <!-- Owner: A -->
@@ -458,18 +481,137 @@ fazën sërish derisa ajo detyrë të kryhet, sepse rregulli "0 detyra të hapur
 ### 4.4 Moduli B: Buxheti & Shpenzimet
 <!-- Owner: B -->
 
+Moduli i Buxhetit mban shumën e planifikuar për secilën fazë, regjistron shpenzimet dhe faturat,
+dhe i jep pronarit e kompanisë pasqyrë të kostove. Pronari mund ta konfirmojë ose kundërshtojë një
+shpenzim. Kur aprovohet faza, buxheti i saj mbyllet.
+
 #### S – Gjendjet e dukshme nga jashtë
+
+Moduli ruan gjendjen e shpenzimit dhe të buxhetit. Gjendja e shpenzimeve të mbledhura në raport me
+planin paraqitet si tregues i llogaritur.
+
+| Koncepti | Gjendja | Kuptimi dhe veprimi i lejuar |
+|---|---|---|
+| `Expense` | `RECORDED` | Kompania e ka regjistruar; pronari mund ta konfirmojë ose kundërshtojë. |
+| `Expense` | `CONFIRMED` | Pronari e ka konfirmuar; shpenzimi mbetet në totalin e shpenzuar. |
+| `Expense` | `DISPUTED` | Pronari e ka kundërshtuar me arsye; kompania mund ta korrigjojë dhe ta regjistrojë përsëri. |
+| Buxheti i fazës | `OPEN` | Pranon shpenzime dhe ndryshime të planit sipas rolit. |
+| Buxheti i fazës | `CLOSED` | Faza është aprovuar; nuk pranohen shpenzime të reja. Gjendja është përfundimtare. |
+
+Treguesi i buxhetit nuk është gjendje e ciklit jetësor: llogaritet nga shuma e shpenzimeve ndaj
+buxhetit të planifikuar. Ai paraqitet si `WITHIN_BUDGET` nën 80%, `NEAR_LIMIT` nga 80% deri në
+100% (përfshirë), dhe `OVER_BUDGET` mbi 100%. Ngjarjet e pragut publikohen kur kalohet pragu 80%
+ose 100%.
+
 #### C – Bashkëpunimet
+
+| Kur | Bashkëpunimi | Rezultati |
+|---|---|---|
+| Pronari cakton planin për fazën | B → D përmes `ProjectsFacade.assertProjectRole` | Verifikohet se thirrësi është pronari i projektit para ruajtjes së shumës. |
+| Kompania regjistron shpenzim | B → D dhe B → `EventBus` | Verifikohet roli COMPANY; ruhet shpenzimi, lidhet fatura nëse është dhënë dhe publikohet `ExpenseRecorded`. Nëse kapërcehet pragu, publikohet `BudgetThresholdReached`. |
+| Pronari shqyrton shpenzimin | B → D | Verifikohet roli OWNER; shpenzimi kalon në `CONFIRMED` ose `DISPUTED`. Kundërshtimi kërkon arsye. |
+| Pronari ose kompania hap përmbledhjen e fazës | A → `BudgetFacade.getPhaseCostSummary` → B | A merr planin, totalin e shpenzuar, shumën e mbetur dhe treguesin e buxhetit; qasja në kostot e fazës lejohet vetëm për OWNER dhe COMPANY. |
+| Pronari ose kompania hap pasqyrën e projektit | kërkuesi → B | Kthehen totalet sipas fazës dhe kategorisë, vetëm për OWNER ose COMPANY. |
+| Faza aprovohet | A → `EventBus` → B | Trajtuesi i `PhaseApproved` e mbyll buxhetin e fazës; pas mbylljes nuk regjistrohen shpenzime të reja. |
+
+Faturat ngarkohen përmes shërbimit të përbashkët `FileStorage`; B ruan lidhjen me dokumentin dhe
+nuk e menaxhon vetë ruajtjen e skedarit. Buxheti nuk e thërret drejtpërdrejt modulin e Fazave.
+
 #### R – Përgjegjësitë
+
+**Të dhënat që mban moduli:**
+
+| Koncepti | Të dhënat |
+|---|---|
+| `PhaseBudget` | faza, shuma e planifikuar në cent euro, gjendja `OPEN` ose `CLOSED` |
+| `Expense` | faza, shuma në cent euro, kategoria, data, përshkrimi, gjendja dhe identifikuesi opsional i faturës |
+| `Invoice` | dokument i ngarkuar dhe i lidhur me shpenzimin; skedari menaxhohet nga pjesa e përbashkët `FileStorage` |
+
+**Sjellja:**
+- Cakton buxhetin e fazës dhe regjistron shpenzimet vetëm sipas roleve dhe gjendjes së buxhetit.
+- Llogarit shumën e shpenzuar nga shpenzimet e fazës, shumën e mbetur dhe raportin ndaj planit.
+- Publikon `ExpenseRecorded` dhe `BudgetThresholdReached` kur regjistrimi shkakton kalim pragu.
+- Lejon pronarin të konfirmojë ose kundërshtojë shpenzimin; arsyeja e kundërshtimit ruhet.
+- Reagon ndaj `PhaseApproved` duke e mbyllur buxhetin përkatës.
+- Shërben përmbledhjen e kostos për modulin A dhe pasqyrën e buxhetit për përdoruesit e autorizuar.
+
+Shumat ruhen si numra të plotë në cent euro (`amountCents`), që llogaritjet të mos varen nga
+saktësia e numrave me presje dhjetore. `spent` llogaritet nga shpenzimet e fazës dhe nuk ruhet si
+numër i dytë që mund të dalë mospërputhje me to.
+
 #### I – Ndërfaqja
+
+**Shërbimet e ofruara** (`BudgetFacade`). “Thirrësi” është përdoruesi i kyçur; veprimet ndryshuese
+kontrollojnë rolin përmes `ProjectsFacade.assertProjectRole()`.
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| | | | |
+| Cakto buxhetin e fazës | `setPhaseBudget(phaseId, amountCents): PhaseBudget` | Thirrësi është pronari i projektit; `amountCents > 0`; buxheti është `OPEN` | Shuma e planifikuar ruhet në cent euro. |
+| Regjistro shpenzim | `recordExpense(phaseId, amountCents, category, date, description, invoiceId?): Expense` | Thirrësi është kompania; `amountCents > 0`; kategoria dhe përshkrimi nuk janë bosh; buxheti është `OPEN`; fatura, nëse jepet, është ngarkuar | Shpenzimi ruhet në `RECORDED`; publikohet `ExpenseRecorded`; publikohet `BudgetThresholdReached` nëse kalohet pragu 80% ose 100%. |
+| Konfirmo shpenzimin | `confirmExpense(expenseId): Expense` | Thirrësi është pronari; shpenzimi është `RECORDED` | Shpenzimi kalon në `CONFIRMED`. |
+| Kundërshto shpenzimin | `disputeExpense(expenseId, reason): Expense` | Thirrësi është pronari; shpenzimi është `RECORDED`; arsyeja nuk është bosh | Shpenzimi kalon në `DISPUTED`; arsyeja ruhet. |
+| Merr përmbledhjen e kostos së fazës | `getPhaseCostSummary(phaseId): PhaseCostSummary` | Faza ekziston; kërkuesi është pronari ose kompania e projektit | Kthehet `{planned, spent, remaining, status}`; të gjitha shumat janë cent euro. Të dhënat nuk ndryshohen. |
+| Merr përmbledhjen e buxhetit të projektit | `getProjectBudgetSummary(projectId): ProjectBudgetSummary` | Thirrësi është pronari ose kompania e projektit | Kthehen totalet sipas fazës dhe kategorisë; të dhënat nuk ndryshohen. |
+
+**Shërbimet e kërkuara:**
+
+| Shërbimi | Nga | Përdorimi |
+|---|---|---|
+| `ProjectsFacade.assertProjectRole(projectId, userId, roles)` | D | Kontrolli i qasjes dhe i rolit para veprimeve dhe leximit të kostove. |
+| `EventBus.publish(event)` / abonimi në ngjarje | e përbashkët / A | Publikimi i `ExpenseRecorded`, `BudgetThresholdReached`; marrja e `PhaseApproved` për mbylljen e buxhetit. |
+| `FileStorage` / shërbimi i ngarkimit | e përbashkët (B) | Ngarkimi i faturës dhe marrja e identifikuesit të dokumentit para regjistrimit të shpenzimit. |
 
 #### P – Vetitë
+
+| Vetia | Çka garanton moduli |
+|---|---|
+| **Saktësia** | `spent` është shuma e shpenzimeve të regjistruara për fazën; shumat ruhen në cent euro. Diferenca `remaining` llogaritet si `planned - spent`. |
+| **Siguria** | Vetëm kompania regjistron shpenzime dhe vetëm pronari i konfirmon ose kundërshton. Kostot dhe faturat nuk u shfaqen punëtorëve. Çdo veprim kontrollon projektin dhe rolin përmes D. |
+| **Mbyllja e fazës** | Pas `PhaseApproved`, buxheti bëhet `CLOSED` dhe çdo përpjekje për shpenzim të ri refuzohet. |
+| **Performanca** | Pasqyra e buxhetit për projekt me deri në 1,000 shpenzime kthehet për më pak se 2 sekonda. |
+| **Modifikueshmëria** | Rregulli i paralajmërimit është pas ndërfaqes `BudgetAlertStrategy`; pragjet mund të ndryshohen me strategji tjetër pa ndryshuar logjikën e regjistrimit të shpenzimeve. |
+
 #### T – Kalimet mes gjendjeve
+
+```mermaid
+stateDiagram-v2
+    state "Gjendja e shpenzimit" as Expense {
+        [*] --> RECORDED: recordExpense (kompania)
+        RECORDED --> CONFIRMED: confirmExpense (pronari)
+        RECORDED --> DISPUTED: disputeExpense (pronari, arsye)
+        DISPUTED --> RECORDED: kompania e korrigjon dhe e regjistron përsëri
+        CONFIRMED --> [*]
+    }
+    state "Gjendja e buxhetit të fazës" as PhaseBudget {
+        [*] --> OPEN: caktohet buxheti
+        OPEN --> CLOSED: PhaseApproved
+        CLOSED --> [*]
+    }
+```
+
+| Koncepti | Nga | Veprimi / kushti | Në | Efekti |
+|---|---|---|---|---|
+| `Expense` | — | `recordExpense`; kompania, buxheti `OPEN`, shuma pozitive | `RECORDED` | Ruhet shpenzimi; llogaritet pragu i ri dhe publikohen ngjarjet përkatëse. |
+| `Expense` | `RECORDED` | `confirmExpense`; pronari | `CONFIRMED` | Ruhet vendimi i pronarit. |
+| `Expense` | `RECORDED` | `disputeExpense`; pronari dhe arsye jo bosh | `DISPUTED` | Ruhet vendimi dhe arsyeja. |
+| `Expense` | `DISPUTED` | Kompania e korrigjon dhe e regjistron sërish | `RECORDED` | Shpenzimi i korrigjuar paraqitet për shqyrtim të ri. |
+| Buxheti i fazës | — | Caktohet shuma pozitive | `OPEN` | Faza mund të marrë shpenzime. |
+| Buxheti i fazës | `OPEN` | Merret `PhaseApproved` | `CLOSED` | Nuk pranohen më shpenzime të reja në fazë. |
+
+Kalimet që nuk figurojnë në tabelë refuzohen. Buxheti `CLOSED` nuk rihapet në këtë version.
+`WITHIN_BUDGET`, `NEAR_LIMIT` dhe `OVER_BUDGET` llogariten nga plani dhe shpenzimet, prandaj
+ndryshimi i totalit mund ta ndryshojë treguesin pa ndryshuar gjendjen `OPEN`/`CLOSED`.
+
 #### R – Marrëdhëniet
+
+- **Përdor:** D (`ProjectsFacade`) për autorizim; `EventBus` për publikim dhe abonim; `FileStorage`
+  të përbashkët për faturat.
+- **Përdoret nga:** A, vetëm përmes `BudgetFacade.getPhaseCostSummary()`; shtresa e prezantimit
+  përmes `BudgetController` dhe `ExpenseController`.
+- **Ngjarjet:** merr `PhaseApproved` nga A; publikon `ExpenseRecorded` dhe
+  `BudgetThresholdReached` për `EventBus` dhe njoftimet.
+- **Varësitë:** moduli nuk importon shërbime ose repozitorë të A-së. Integrimi me fazat bëhet vetëm
+  me `PhaseApproved`; ndërfaqja e kostos i ekspozohet A-së përmes `IBudgetFacade`.
 
 ### 4.5 Moduli C: Detyrat & Afatet
 <!-- Owner: C -->
@@ -491,6 +633,31 @@ fazën sërish derisa ajo detyrë të kryhet, sepse rregulli "0 detyra të hapur
 
 ### 5.1 Pema e dobisë (utility tree)
 <!-- Owner: B assembles it. At least 2 scenarios per member, each rated (importance, difficulty) as H/M/L. -->
+
+Pema grupon skenarët e cilësisë sipas atributit. Notimi është **(rëndësia, vështirësia)**, ku H
+është e lartë, M mesatare dhe L e ulët. Skenarët shpjegohen te §5.2.
+
+```text
+Dobishmëria
+├── Përdorshmëria
+│   ├── A-1 Pronari aprovon fazën nga telefoni për < 2 min (H, M)
+│   ├── C-1 Punëtori e përfundon detyrën me foto për < 30 sek (H, M)
+│   └── D-1 Pronari fton anëtar dhe cakton rol për < 1 min (M, L)
+├── Siguria
+│   ├── A-2 Vetëm pronari aprovon ose kërkon korrigjim (H, L)
+│   ├── B-2 Faturat dhe shumat shihen vetëm nga pronari dhe kompania (H, M)
+│   ├── C-2 Punëtori sheh vetëm detyrat e veta (H, L)
+│   ├── D-2 Anëtari i larguar humb qasjen në kërkesën e radhës (H, M)
+├── Saktësia
+│   └── B-1 Shuma e shpenzuar është gjithmonë shuma e shpenzimeve (H, L)
+├── Performanca
+│   └── B-3 Pasqyra me 1,000 shpenzime ngarkohet për < 2 sek (M, M)
+├── Modifikueshmëria
+│   ├── A-3 Shtohet nënshkrimi i arkitektit për 2 ditë pune (M, M)
+│   └── B-4 Ndryshohet rregulli i paralajmërimit pa prekur shpenzimet (M, L)
+└── Besueshmëria
+    └── C-3 Treguesi i vonesës llogaritet i saktë në çdo lexim (M, L)
+```
 
 ### 5.2 Skenarët
 <!-- One paragraph each, with a measurable response. Each person adds their own. -->
@@ -528,6 +695,36 @@ një zbatim i pastër i modelit State.
 #### Skenarët e modulit B
 <!-- Owner: B -->
 
+**B-1 · Saktësia (H, L): shuma e shpenzuar.** Kompania regjistron ose korrigjon një shpenzim
+(**burimi**) gjatë përdorimit normal të sistemit (**mjedisi**). Moduli B ruan shumën si numër të
+plotë centësh dhe e llogarit `spent` nga shpenzimet e fazës (**përgjigjja**). Pas çdo regjistrimi,
+`spent` është i barabartë me shumën e vlerave `amountCents` të shpenzimeve të asaj faze; nuk ka
+gabim rrumbullakimi (**masa**). *Rëndësia H:* pronari e përdor këtë vlerë për të vlerësuar koston
+reale të ndërtimit. *Vështirësia L:* llogaritja përdor numra të plotë dhe një burim të vetëm të së
+vërtetës.
+
+**B-2 · Siguria (H, M): qasje e kufizuar në fatura.** Një punëtor provon të hapë përmbledhjen e
+kostos ose identifikuesin e faturës së projektit (**burimi dhe stimuli**) gjatë përdorimit normal
+(**mjedisi**). B kontrollon rolin e projektit përmes `ProjectsFacade` dhe refuzon kërkesën pa
+kthyer shumë apo të dhëna të faturës (**përgjigjja**). 100% e kërkesave nga WORKER refuzohen; OWNER
+ose COMPANY mund të lexojnë këto të dhëna (**masa**). *Rëndësia H:* faturat dhe kostot janë
+informacion financiar i projektit. *Vështirësia M:* kontrolli duhet të zbatohet njësoj në të gjitha
+rrugët e leximit dhe bashkërendohet me D.
+
+**B-3 · Performanca (M, M): pasqyra e buxhetit.** Pronari hap pasqyrën e një projekti me 1,000
+shpenzime (**burimi dhe stimuli**) në lidhje normale interneti (**mjedisi**). Sistemi kthen totalet
+sipas fazës dhe kategorisë (**përgjigjja**) për më pak se 2 sekonda (**masa**). *Rëndësia M:*
+pasqyra përdoret rregullisht, por vonesa e shkurtër nuk pengon regjistrimin e punës. *Vështirësia
+M:* kërkohet agregim efikas pa humbur saktësinë e shumave.
+
+**B-4 · Modifikueshmëria (M, L): ndryshimi i pragut të paralajmërimit.** Ekipi vendos që paralajmërimi
+të dërgohet në një përqindje tjetër, p.sh. 90% (**burimi dhe stimuli**) ndërsa sistemi është në
+përdorim (**mjedisi**). Zhvilluesi shton ose zëvendëson implementimin e `BudgetAlertStrategy`
+(**përgjigjja**). Rregulli i ri vendoset pa ndryshuar `Expense`, `ExpenseRepository` ose logjikën e
+regjistrimit dhe brenda një dite pune (**masa**). *Rëndësia M:* pragjet mund të ndryshojnë nga
+feedback-u, por 80% / 100% mjaftojnë për versionin e parë. *Vështirësia L:* `Strategy` e ndan
+llogaritjen e pragut nga shërbimi i shpenzimeve.
+
 #### Skenarët e modulit C
 <!-- Owner: C -->
 
@@ -539,6 +736,44 @@ një zbatim i pastër i modelit State.
 
 ## 6. Hartimi ndërmjet modeleve
 <!-- Owner: B. A table plus text that links the models: a "uses" table (rows use columns), and modules → runtime parts. -->
+
+Modeli konceptual përshkruan konceptet e ndërtimit; SAD-i i cakton ato moduleve dhe përcakton
+ndërveprimet. Në implementim, klasat konceptuale bëhen pjesë të paketave të biznesit dhe të të
+dhënave, ndërsa rrugët HTTP dhe faqet paraqesin shërbimet e moduleve. Tabela e parë tregon cilat
+module përdorin konceptet e cilave module; shenja ✓ shënon përdorim të drejtpërdrejtë. `User` dhe
+`Document` janë koncepte të përbashkëta.
+
+**Tabela 6.1: Modulet që përdorin konceptet e modelit konceptual**
+
+| Moduli përdor ↓ / Koncepti → | `Project` (D) | `Phase`, `ProgressReport`, `PhaseReview` (A) | `Expense`, `Invoice` (B) | `Task` (C) | `User`, `Document` (shared) |
+|---|---:|---:|---:|---:|---:|
+| **D · Projekti & Anëtarësia** | ✓ | — | — | — | ✓ |
+| **A · Fazat & Aprovimi** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| **B · Buxheti & Shpenzimet** | ✓ | ✓ | ✓ | — | ✓ |
+| **C · Detyrat & Afatet** | ✓ | ✓ | — | ✓ | ✓ |
+
+Moduli A përdor kostot e B-së për detajet e fazës dhe përmbledhjen e projektit. Moduli B përdor
+identifikuesin e fazës për buxhetin dhe lidh faturën (`Invoice`) me dokumentin e përbashkët; ai nuk
+ndryshon ciklin jetësor të Fazave. `Phase.plannedBudget` i modelit konceptual realizohet si shuma e
+planifikuar që menaxhon B për fazën. Të gjitha shumat kalojnë në sistem si cent euro. Qasja në
+projektet dhe përdoruesit verifikohet përmes `ProjectsFacade`, jo përmes importimit të klasave të
+brendshme të D-së.
+
+**Tabela 6.2: Modulet dhe pjesët përkatëse në kohën e ekzekutimit**
+
+| Moduli / përgjegjësia | Prezantimi (klient dhe server) | Logjika e biznesit | Të dhënat |
+|---|---|---|---|
+| **D · Projekti & Anëtarësia** | `frontend/src/modules/projects/`; `presentation/projects` | `business/projects` (`ProjectsFacade`, `ProjectService`) | `data/projects` |
+| **A · Fazat & Aprovimi** | `frontend/src/modules/phases/`; `presentation/phases` | `business/phases` (`PhasesFacade`, `PhaseService`) | `data/phases` |
+| **B · Buxheti & Shpenzimet** | `frontend/src/modules/budget/`; `presentation/budget` (`BudgetController`, `ExpenseController`) | `business/budget` (`BudgetFacade`, `BudgetService`, `BudgetAlertStrategy`, `PhaseApprovedHandler`) | `data/budget` (`BudgetRepository`, `ExpenseRepository`) |
+| **C · Detyrat & Afatet** | `frontend/src/modules/tasks/`; `presentation/tasks` | `business/tasks` (`TasksFacade`, `TaskService`, `TaskFactory`) | `data/tasks` |
+| **E përbashkët** | faqet e autentifikimit dhe rrugët e dokumenteve/njoftimeve | `business/shared` (`EventBus`, `NotificationService`, `AuthService`) | `data/shared` (`Database`, `UserRepository`, `FileStorage`) |
+
+Në të gjitha modulet, faqet React komunikojnë me kontrollerët Express përmes `/api/<moduli>`;
+kontrollerët thërrasin fasadën e modulit, shërbimi zbaton rregullat dhe repozitorët ruajnë të
+dhënat në MySQL. Pjesa e përbashkët `FileStorage` ruan skedarët e faturave, ndërsa B ruan lidhjen
+mes shpenzimit dhe dokumentit. Ngjarjet kalojnë përmes `EventBus`: B merr `PhaseApproved` dhe
+publikon ngjarjet e shpenzimit dhe pragut.
 
 ## 7. Arsyetimi
 <!-- Owner: C. The problem, the constraints, the alternatives considered, and why the final design was chosen. -->
