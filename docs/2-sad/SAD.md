@@ -250,7 +250,68 @@ Kur një fazë aprovohet ose kthehet për korrigjim, `budget` dhe `tasks` e marr
 `EventBus`, jo duke e thirrur `phases`. Prandaj nuk ka asnjë cikël mes paketave të moduleve.
 
 ### 3.2 Modeli dinamik: diagram sekuence
-<!-- Owner: C. "Submit phase → request correction". Show all 4 modules, including project access checks. -->
+<!-- Owner: C -->
+
+Diagrami paraqet rrjedhën nga krijimi i detyrave deri te aprovimi ose kërkesa për korrigjim. Kontrolli i roleve bëhet përmes `ProjectsFacade`; modulet komunikojnë përmes facade-ve dhe `EventBus`.
+
+```mermaid
+sequenceDiagram
+    actor Company as Kompania
+    actor Worker as Punëtori
+    actor Owner as Pronari
+    participant D as ProjectsFacade (D)
+    participant A as PhasesFacade (A)
+    participant C as TasksFacade (C)
+    participant B as BudgetFacade (B)
+    participant E as EventBus
+    Company->>C: createTask(phaseId, title, description, deadline, assigneeId)
+    C->>D: assertProjectRole(projectId, companyId, COMPANY)
+    D-->>C: qasja u verifikua
+    C->>C: krijo Task NORMAL në TODO
+    C-->>E: TaskAssigned (nëse ka assignee)
+    C-->>Company: Task
+    Worker->>C: getMyTasks(workerId)
+    C->>D: assertProjectRole(projectId, workerId, WORKER)
+    D-->>C: anëtarësia u verifikua
+    C-->>Worker: detyrat e caktuara, sipas afatit
+    Worker->>C: updateStatus(taskId, DONE, photoIds)
+    C->>C: verifiko caktimin dhe të paktën një fotografi
+    C-->>E: TaskCompleted
+    C-->>Worker: detyra e përfunduar
+    Company->>A: submitForApproval(phaseId)
+    A->>D: assertProjectRole(projectId, companyId, COMPANY)
+    D-->>A: qasja u verifikua
+    A->>C: getPhaseTaskSummary(phaseId)
+    C-->>A: {total, done, open: 0, overdue}
+    A->>E: publish(PhaseSubmitted)
+    Owner->>A: getPhaseDetail(phaseId)
+    A->>D: assertProjectRole(projectId, ownerId, OWNER)
+    D-->>A: qasja u verifikua
+    A->>B: getPhaseCostSummary(phaseId)
+    B-->>A: {planned, spent, remaining, status}
+    A->>C: getPhaseTaskSummary(phaseId)
+    C-->>A: {total, done, open, overdue}
+    A-->>Owner: fotot, raportet, detyrat dhe kostot
+    Owner->>A: requestCorrection(phaseId, comment)
+    A->>D: assertProjectRole(projectId, ownerId, OWNER)
+    D-->>A: qasja u verifikua
+    A->>E: publish(CorrectionRequested)
+    E-->>C: CorrectionRequested
+    C->>C: TaskFactory.createCorrectionTask(event)
+    Worker->>C: përfundon detyrën e korrigjimit me fotografi
+    C-->>E: TaskCompleted
+    Company->>A: submitForApproval(phaseId)
+    A->>D: assertProjectRole(projectId, companyId, COMPANY)
+    D-->>A: qasja u verifikua
+    A->>C: getPhaseTaskSummary(phaseId)
+    C-->>A: total, done, open=0, overdue
+    Owner->>A: approvePhase(phaseId, comment?)
+    A->>D: assertProjectRole(projectId, ownerId, OWNER)
+    D-->>A: qasja u verifikua
+    A->>E: publish(PhaseApproved)
+    E-->>C: PhaseApproved
+    C->>C: mbyll fazën për krijime të reja
+```
 
 ## 4. DeSCRIPTR
 
@@ -621,17 +682,66 @@ ndryshimi i totalit mund ta ndryshojë treguesin pa ndryshuar gjendjen `OPEN`/`C
 <!-- Owner: C -->
 
 #### S – Gjendjet e dukshme nga jashtë
+
+- Detyra ka gjendjen `TODO`, `IN_PROGRESS` ose `DONE` dhe llojin `NORMAL` ose `CORRECTION`.
+- `overdue` është tregues i llogaritur: afati ka kaluar dhe detyra nuk është `DONE`.
+- Përfundimi kërkon të paktën një fotografi si dëshmi.
+- Pas `PhaseApproved`, faza mbyllet për krijimin e detyrave të reja.
+
 #### C – Bashkëpunimet
+
+- Përdor `ProjectsFacade.assertProjectRole` për verifikimin e anëtarësisë dhe rolit.
+- Publikon `TaskAssigned` dhe `TaskCompleted` në `EventBus`.
+- Dëgjon `CorrectionRequested` dhe krijon detyrë `CORRECTION` me komentin e pronarit.
+- Dëgjon `PhaseApproved` dhe mbyll fazën për detyra të reja.
+- Përdor shërbimin e përbashkët të ngarkimit të fotografive.
+
 #### R – Përgjegjësitë
+
+- Krijon detyra normale për fazat dhe i cakton te punëtorët.
+- Jep listën e detyrave të punëtorit sipas afatit më të afërt.
+- Lejon ndryshimin e progresit dhe ruan fotografitë si dëshmi.
+- Llogarit `overdue` gjatë leximit dhe ofron përmbledhjen për modulin A.
+- Krijon automatikisht detyrë korrigjimi kur merr `CorrectionRequested`.
+
 #### I – Ndërfaqja
+
+**Shërbimet e ofruara (`TasksFacade`):**
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| | | | |
+| Krijo detyrë | `createTask(phaseId, title, description, deadline, assigneeId?): Task` | Thirrësi ka rolin `COMPANY`; faza nuk është e mbyllur | Krijohet detyra `TODO`; publikohet `TaskAssigned` nëse caktohet punëtori |
+| Cakto punëtor | `assignTask(taskId, workerId): void` | Thirrësi është kompania; punëtori është anëtar aktiv i projektit | Detyra i caktohet; publikohet `TaskAssigned` |
+| Ndrysho gjendjen | `updateStatus(taskId, status, photoIds?): void` | Thirrësi është punëtori i caktuar ose kompania; për `DONE` ka të paktën një fotografi | Përditësohet gjendja; për `DONE` publikohet `TaskCompleted` |
+| Listo detyrat e mia | `getMyTasks(workerId): Task[]` | Thirrësi është punëtori përkatës | Kthehen vetëm detyrat e tij, sipas afatit |
+| Përmbledh detyrat e fazës | `getPhaseTaskSummary(phaseId): { total, done, open, overdue }` | Faza ekziston | Kthehet numri total, të përfunduara, të hapura dhe të vonuara |
+| Listo detyrat e fazës | `getPhaseTasks(phaseId): Array<Task & { overdue: boolean }>` | Thirrësi është anëtar i projektit | Kthehen detyrat e fazës me `overdue` të llogaritur nga afati |
+
+**Shërbimet e kërkuara:** `ProjectsFacade.assertProjectRole`, `EventBus.publish`, dëgjuesit `CorrectionRequested` dhe `PhaseApproved`, si dhe shërbimi i përbashkët i ngarkimit të fotografive.
 
 #### P – Vetitë
+
+- Vetëm përdoruesit e autorizuar të projektit mund të lexojnë ose ndryshojnë detyrat.
+- Detyra `DONE` ka të paktën një fotografi dëshmuese.
+- Detyra e korrigjimit ruan komentin e pronarit.
+- `overdue` llogaritet nga afati dhe gjendja gjatë leximit.
+- Faza e aprovuar nuk pranon detyra të reja.
+
 #### T – Kalimet mes gjendjeve
+
+- `TODO → IN_PROGRESS`: punëtori i caktuar nis punën.
+- `IN_PROGRESS → DONE`: përfundimi kërkon të paktën një fotografi.
+- `DONE → IN_PROGRESS`: kompania e rihap detyrën.
+- Kalimi i afatit nuk ndryshon gjendjen; `overdue` bëhet `true` nëse detyra nuk është `DONE`.
+- `CorrectionRequested` krijon detyrë `CORRECTION` në `TODO`; `PhaseApproved` mbyll fazën për krijime të reja.
+
 #### R – Marrëdhëniet
+
+- Një `Project` përmban faza; një `Phase` mund të ketë shumë `Task`.
+- Një `Task` i caktohet punëtorit të projektit dhe mund të ketë shumë `Photo` si dëshmi.
+- Detyra lidhet me projektin përmes fazës së saj.
+- `PhasesFacade` përdor përmbledhjen e `TasksFacade`; qasja verifikohet nga `ProjectsFacade`.
+- `TaskFactory` krijon detyra `NORMAL` dhe `CORRECTION`.
 
 ## 5. Atributet e cilësisë
 
@@ -732,11 +842,17 @@ llogaritjen e pragut nga shërbimi i shpenzimeve.
 #### Skenarët e modulit C
 <!-- Owner: C -->
 
+- **Përdorshmëria (H, M):** Punëtori në kantier, me lidhje mobile, hap një detyrë, ngarkon fotografinë dhe e shënon `DONE` brenda 30 sekondave; fotografia zvogëlohet nën 1 MB para ngarkimit.
+- **Siguria (H, L):** Lista e punëtorit përmban vetëm detyrat e caktuara atij në projekte ku është anëtar aktiv; kërkesa pa qasje refuzohet.
+- **Besueshmëria (M, L):** Leximi i parë pas afatit e shfaq detyrën e papërfunduar `overdue`, pa proces periodik; detyrat `DONE` nuk shënohen të vonuara.
+
 #### Skenarët e modulit D
 <!-- Owner: D -->
 
 ### 5.3 Një skenar në detaje
 <!-- Owner: C -->
+
+**Pronari aprovon një fazë nga telefoni.** Stimuli është prekja e butonit “Aprovo” pasi pronari shqyrton fazën. Burimi është pronari i autentikuar; mjedisi është telefoni me lidhje interneti dhe faza është `AWAITING_APPROVAL`. Moduli A kontrollon rolin përmes `ProjectsFacade`, e kalon fazën në `APPROVED` dhe publikon `PhaseApproved`. Moduli C e pranon eventin dhe e mbyll fazën për krijime të reja detyrash; moduli B e mbyll buxhetin për fazën. Përgjigjja e sistemit është konfirmimi i aprovimit. Matja: konfirmimi shfaqet brenda 3 sekondave dhe të dy dëgjuesit i zbatojnë ndryshimet brenda 5 sekondave në kushte normale.
 
 ## 6. Hartimi ndërmjet modeleve
 <!-- Owner: B. A table plus text that links the models: a "uses" table (rows use columns), and modules → runtime parts. -->
@@ -780,4 +896,11 @@ mes shpenzimit dhe dokumentit. Ngjarjet kalojnë përmes `EventBus`: B merr `Pha
 publikon ngjarjet e shpenzimit dhe pragut.
 
 ## 7. Arsyetimi
+<!-- Owner: C -->
+
+Problemi është koordinimi i punës në kantier: kompania i ndan fazat në detyra me përgjegjës dhe afate, ndërsa punëtori raporton progresin me fotografi. Kufizimet janë ndarja në katër module, autorizimi sipas anëtarësisë dhe roleve, komunikimi me `EventBus` dhe fakti që `tasks` nuk zotëron autentifikimin, projektet apo fazat.
+
+U shqyrtuan tri mënyra për vonesat: ruajtja e `overdue` si gjendje, proces periodik, ose llogaritja gjatë leximit. U zgjodh llogaritja gjatë leximit për të shmangur gjendjen e dyfishtë dhe vonesën periodike. Për korrigjimet u shqyrtua thirrja e drejtpërdrejtë e shërbimit të C nga A; u zgjodh `CorrectionRequested` në `EventBus`, që ruan kufijtë e moduleve. `TaskFactory` centralizon krijimin e detyrave normale dhe të korrigjimit.
+
+Kompromisi është se përpunimi i eventit mund të ketë vonesë; prandaj skenari cakton kufirin 5 sekonda në kushte normale. Fotografitë trajtohen nga shërbimi i përbashkët i ngarkimit, jo nga logjika e brendshme e modulit `tasks`.
 <!-- Owner: C. The problem, the constraints, the alternatives considered, and why the final design was chosen. -->
