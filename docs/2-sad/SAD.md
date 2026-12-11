@@ -386,8 +386,44 @@ Detajet e secilit modul (gjendjet, ndërfaqja, vetitë dhe kalimet) janë në se
 <!-- Owner: D -->
 
 #### S – Gjendjet e dukshme nga jashtë
+
+Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anëtar aktiv me rolin `OWNER`; ky rol nuk caktohet përmes ftesës.
+
+| Gjendja | Kuptimi | Qasja |
+|---|---|---|
+| `INVITED` | Përdoruesi ekzistues është ftuar në projekt me një rol | Nuk ka qasje derisa ta pranojë ftesën |
+| `ACTIVE` | Përdoruesi e ka pranuar ftesën dhe është anëtar i projektit | Qasja përcaktohet nga roli në atë projekt |
+| `REVOKED` | Pronari e ka tërhequr ftesën e papranuar | Nuk ka qasje në projekt |
+| `REMOVED` | Pronari e ka larguar anëtarin aktiv | Qasja refuzohet në kërkesën e radhës |
+
 #### C – Bashkëpunimet
+
+| Kur | Bashkëpunimi | Rezultati |
+|---|---|---|
+| Përdoruesi i kyçur krijon projekt | Përdoruesi → D | Projekti krijohet dhe krijuesi regjistrohet si anëtar aktiv me rolin `OWNER`. |
+| Pronari fton përdorues ekzistues | D → `EventBus` | Ftesa ruhet si `INVITED`; publikohet `ProjectInvitationCreated(projectId, invitationId, inviteeId, role)` dhe njoftohet i ftuari. |
+| I ftuari e pranon ftesën | D → `EventBus` | Anëtarësia aktivizohet; publikohet `ProjectMemberAdded(projectId, ownerId, userId, role)` dhe njoftohet pronari. |
+| Pronari tërheq ftesën | Përdoruesi → D | Ftesa kalon në `REVOKED`; i ftuari nuk fiton qasje. |
+| Pronari largon anëtarin | Përdoruesi → D | Anëtarësia kalon në `REMOVED`; kontrolli i radhës përmes `assertProjectRole` refuzohet. |
+| A, B ose C kryen veprim në projekt | A/B/C → `ProjectsFacade.assertProjectRole` | D lejon veprimin vetëm për anëtar aktiv me një nga rolet e kërkuara. |
+
 #### R – Përgjegjësitë
+
+**Të dhënat që mban moduli:**
+
+| Koncepti | Të dhënat |
+|---|---|
+| `Project` | emri, adresa, komuna, data e fillimit dhe data e planifikuar e përfundimit |
+| Lidhja `User–Project` (përfshirë ftesën) | përdoruesi, projekti, roli, gjendja e anëtarësisë/ftesës dhe koha e anëtarësimit |
+
+**Sjellja:**
+- Krijon projektin dhe e bën krijuesin pronar aktiv.
+- Fton përdorues ekzistues me rolin `COMPANY`, `ARCHITECT` ose `WORKER`; nuk krijon llogari përdoruesi.
+- Pranon ose tërheq ftesën dhe largon anëtarë vetëm sipas gjendjeve të lejuara.
+- Kthen projektet, ftesat dhe anëtarët sipas para-kushteve të shërbimeve të fasadës.
+- Ofron kontrollin e rolit për A, B dhe C përmes `ProjectsFacade.assertProjectRole`.
+- Publikon vetëm ngjarjet e anëtarësisë të përcaktuara në kontratën e përbashkët.
+
 #### I – Ndërfaqja
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
@@ -400,11 +436,54 @@ Detajet e secilit modul (gjendjet, ndërfaqja, vetitë dhe kalimet) janë në se
 | Listo projektet | `listMyProjects(userId): Project[]` | Thirrësi është ai përdorues | Kthehen vetëm projektet ku anëtarësia është ACTIVE |
 | Listo ftesat | `listMyInvitations(userId): Invitation[]` | Thirrësi është ai përdorues | Kthehen vetëm ftesat për atë përdorues |
 | Listo anëtarët | `listProjectMembers(projectId): ProjectMember[]` | Thirrësi është anëtar aktiv i projektit | Kthehen anëtarët aktivë dhe rolet e tyre |
-| Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): void` | ID-të e projektit dhe përdoruesit janë të vlefshme | Kalon për anëtar aktiv me rol të lejuar; përndryshe refuzohet |
+| Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): void` | Projekti ekziston | Përfundon vetëm nëse përdoruesi është anëtar `ACTIVE` dhe ka një nga rolet e lejuara; përndryshe kërkesa refuzohet |
+
+**Shërbimet e kërkuara:**
+
+| Shërbimi | Nga | Përdorimi |
+|---|---|---|
+| Identiteti i përdoruesit të kyçur | `AuthService` (pjesë e përbashkët) | Merr `userId` për krijimin e projektit dhe për krahasimin e përdoruesit me ftesën. D nuk menaxhon llogaritë ose autentifikimin. |
+| `EventBus.publish(event)` | pjesa e përbashkët | Publikon `ProjectInvitationCreated` dhe `ProjectMemberAdded` me payload-et e kontraktuara. |
+| `NotificationService` | pjesa e përbashkët | Konsumon ngjarjet e projektit dhe njofton të ftuarin ose pronarin; D nuk e thërret drejtpërdrejt. |
 
 #### P – Vetitë
+
+| Vetia | Çka garanton moduli |
+|---|---|
+| **Autorizimi** | Vetëm pronari aktiv fton, tërheq ftesa ose largon anëtarë. A, B dhe C kontrollojnë rolin përmes `ProjectsFacade`; D nuk ekspozon shërbimet e brendshme. |
+| **Izolimi i projektit** | Roli vlen vetëm brenda projektit përkatës; i njëjti përdorues mund të ketë role të ndryshme në projekte të ndryshme. |
+| **Qasja e anëtarësisë** | Vetëm gjendja `ACTIVE` jep qasje. `INVITED`, `REVOKED` dhe `REMOVED` nuk autorizojnë veprime në projekt. |
+| **Pronari** | Krijuesi bëhet anëtar aktiv me rolin `OWNER`; ky rol nuk caktohet si rol ftese dhe pronari nuk mund të largohet përmes `removeMember`. |
+| **Gjurmueshmëria** | Roli dhe gjendja ruhen në lidhjen `User–Project`; pranimi i ftesës publikon ngjarjen përkatëse. |
+
 #### T – Kalimet mes gjendjeve
+
+```mermaid
+stateDiagram-v2
+    [*] --> ACTIVE: createProject (krijuesi bëhet OWNER)
+    [*] --> INVITED: inviteMember (OWNER)
+    INVITED --> ACTIVE: acceptInvitation (i ftuari)
+    INVITED --> REVOKED: revokeInvitation (OWNER)
+    ACTIVE --> REMOVED: removeMember (OWNER; jo pronari)
+```
+
+| Nga | Veprimi | Kushti | Në | Efekti |
+|---|---|---|---|---|
+| — | `createProject` | Përdoruesi është autentikuar | `ACTIVE` (`OWNER`) | Krijohet projekti dhe krijuesi regjistrohet si pronar aktiv. |
+| — | `inviteMember` | Thirrësi është pronari; përdoruesi ekziston; roli është `COMPANY`, `ARCHITECT` ose `WORKER` | `INVITED` | Ruhet ftesa dhe publikohet `ProjectInvitationCreated`. |
+| `INVITED` | `acceptInvitation` | Thirrësi përputhet me të ftuarin | `ACTIVE` | Aktivizohet anëtarësia dhe publikohet `ProjectMemberAdded`. |
+| `INVITED` | `revokeInvitation` | Thirrësi është pronari | `REVOKED` | Ftesa anulohet; përdoruesi nuk merr qasje. |
+| `ACTIVE` | `removeMember` | Thirrësi është pronari; anëtari i synuar nuk është pronari | `REMOVED` | Anëtari humb qasjen në kontrollin e radhës. |
+
+Kalimet që nuk janë në tabelë refuzohen. Vetëm një anëtar aktiv me rolin `OWNER` mund të menaxhojë anëtarësinë.
+
 #### R – Marrëdhëniet
+
+- **Konceptet që zotëron:** `Project` dhe lidhja `User–Project` me rolin dhe gjendjen e anëtarësisë.
+- **Përdor:** identitetin e përbashkët të përdoruesit dhe `EventBus` për publikimin e ngjarjeve të anëtarësisë.
+- **Përdoret nga:** modulet A, B dhe C vetëm përmes `ProjectsFacade.assertProjectRole`; shërbimi i përbashkët i njoftimeve dëgjon ngjarjet.
+- **Kufiri i modelit:** `Invitation` dhe `ProjectMember` janë forma rezultati të ndërfaqes dhe të ruajtjes; nuk shtojnë klasa në modelin konceptual prej 10 klasash. Roli dhe gjendja mbeten atribute të lidhjes `User–Project`.
+- **Varësitë:** D nuk thërret A, B ose C dhe nuk importon shërbimet e tyre. Modulet e tjera nuk importojnë klasat e brendshme të D-së.
 
 ### 4.3 Moduli A: Fazat & Aprovimi
 <!-- Owner: A -->
@@ -848,6 +927,10 @@ llogaritjen e pragut nga shërbimi i shpenzimeve.
 
 #### Skenarët e modulit D
 <!-- Owner: D -->
+
+**D-1 · Përdorshmëria (M, L): ftesa e anëtarit.** Pronari i një projekti (**burimi**) zgjedh një përdorues ekzistues, cakton rolin `COMPANY`, `ARCHITECT` ose `WORKER` dhe dërgon ftesën (**stimuli**) nga telefoni ose kompjuteri gjatë përdorimit normal (**mjedisi**). Sistemi e ruan ftesën si `INVITED` dhe konfirmon dërgimin (**përgjigjja**). Pronari e përfundon ftesën dhe caktimin e rolit për më pak se një minutë (**masa**). *Rëndësia M:* ftesat mundësojnë bashkëpunimin në projekt. *Vështirësia L:* rrjedha përdor një përdorues ekzistues dhe një rol të projektit.
+
+**D-2 · Siguria (H, M): largimi heq qasjen.** Një anëtar i larguar (**burimi**) provon të hapë të dhënat e projektit me kërkesën e radhës (**stimuli**) pasi pronari ka kryer `removeMember`, gjatë punës normale (**mjedisi**). `ProjectsFacade.assertProjectRole` e gjen anëtarësinë `REMOVED` dhe refuzon kërkesën pa kthyer të dhëna të projektit (**përgjigjja**). Të gjitha kërkesat pas largimit refuzohen (**masa**). *Rëndësia H:* të dhënat e projektit u shfaqen vetëm anëtarëve aktivë. *Vështirësia M:* çdo modul duhet ta përdorë të njëjtën fasadë për kontrollin e qasjes.
 
 ### 5.3 Një skenar në detaje
 <!-- Owner: C -->
