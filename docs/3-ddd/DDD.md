@@ -528,8 +528,187 @@ Klasat e tjera të gjendjeve, repozitorët dhe modulet B, C e D nuk ndryshojnë.
 ### 1.3 Moduli B: Buxheti & Shpenzimet
 <!-- Owner: B -->
 
+Ky seksion e merr modulin B nga SAD §4.4 dhe e zbërthen në klasa për tri shtresat:
+`presentation/budget`, `business/budget` dhe `data/budget`. `BudgetFacade` zbaton `IBudgetFacade`;
+A e përdor atë vetëm për `getPhaseCostSummary()`. Shumat ruhen si numra të plotë cent euro
+(`amountCents`), ndërsa `spent`, `remaining` dhe treguesi i buxhetit llogariten kur nevojiten.
+Identifikuesit janë `number`, datat kalojnë si vargje ISO, dhe metodat e biznesit e të të dhënave
+janë asinkrone (`async`) e kthejnë `Promise<T>`; diagrami dhe op-spec-et tregojnë vetëm tipin `T`.
+
 #### Diagram klase
+
+**Figura 1.3-a: Klasat e modulit B nëpër shtresa dhe varësitë e tyre**
+
+```mermaid
+classDiagram
+    direction TB
+
+    namespace presentation_budget {
+        class BudgetController {
+            -facade: IBudgetFacade
+            +setPhaseBudget(req, res)
+            +getPhaseCostSummary(req, res)
+            +getProjectBudgetSummary(req, res)
+        }
+        class ExpenseController {
+            -facade: IBudgetFacade
+            +record(req, res)
+            +list(req, res)
+            +confirm(req, res)
+            +dispute(req, res)
+            +correct(req, res)
+        }
+    }
+
+    namespace business_budget {
+        class IBudgetFacade {
+            <<interface>>
+            +setPhaseBudget(phaseId, amountCents) PhaseBudget
+            +recordExpense(phaseId, amountCents, category, date, description, invoiceId?) Expense
+            +confirmExpense(expenseId) Expense
+            +disputeExpense(expenseId, reason) Expense
+            +correctExpense(expenseId, amountCents, category, date, description, invoiceId?) Expense
+            +listExpenses(projectId) Expense[]
+            +getPhaseCostSummary(phaseId) PhaseCostSummary
+            +getProjectBudgetSummary(projectId) ProjectBudgetSummary
+        }
+        class BudgetFacade {
+            -service: BudgetService
+        }
+        class BudgetService {
+            -expenses: ExpenseRepository
+            -budgets: BudgetRepository
+            -projects: IProjectsFacade
+            -alerts: BudgetAlertStrategy
+            -bus: EventBus
+            +setPhaseBudget(...)
+            +recordExpense(...)
+            +confirmExpense(...)
+            +disputeExpense(...)
+            +correctExpense(...)
+            +listExpenses(...)
+            +getPhaseCostSummary(...)
+            +getProjectBudgetSummary(...)
+            +closePhaseBudget(phaseId)
+            -checkThresholds(phaseId)
+        }
+        class BudgetAlertStrategy {
+            <<interface>>
+            +findCrossedThresholds(previousSpent, currentSpent, planned) number[]
+        }
+        class PercentageAlertStrategy {
+            +findCrossedThresholds(previousSpent, currentSpent, planned) number[]
+        }
+        class PhaseApprovedHandler {
+            -service: BudgetService
+            +handle(event)
+        }
+        class PhaseBudget {
+            +id: number
+            +phaseId: number
+            +plannedAmountCents: number
+            +status: BudgetStatus
+        }
+        class Expense {
+            +id: number
+            +phaseId: number
+            +amountCents: number
+            +category: string
+            +date: string
+            +description: string
+            +status: ExpenseStatus
+            +disputeReason: string?
+            +invoiceId: number?
+        }
+        class PhaseCostSummary {
+            +planned: number
+            +spent: number
+            +remaining: number
+            +status: BudgetIndicator
+        }
+        class ProjectBudgetSummary
+    }
+
+    namespace data_budget {
+        class BudgetRepository {
+            +insert(budget) PhaseBudgetRecord
+            +findByPhase(phaseId) PhaseBudgetRecord
+            +updateAmount(phaseId, amountCents) PhaseBudgetRecord
+            +close(phaseId) boolean
+        }
+        class ExpenseRepository {
+            +insert(expense) ExpenseRecord
+            +findById(expenseId) ExpenseRecord
+            +findByProject(projectId) ExpenseRecord[]
+            +findByPhase(phaseId) ExpenseRecord[]
+            +update(expense) ExpenseRecord
+            +sumByPhase(phaseId) number
+        }
+        class PhaseBudgetRecord {
+            <<interface>>
+        }
+        class ExpenseRecord {
+            <<interface>>
+        }
+    }
+
+    namespace business_projects {
+        class IProjectsFacade {
+            <<interface>>
+            +assertProjectRole(projectId, userId, roles) void
+        }
+    }
+    namespace business_shared {
+        class EventBus {
+            <<singleton>>
+            +publish(event) void
+            +subscribe(eventType, handler) void
+        }
+        class FileStorage {
+            <<shared>>
+        }
+    }
+
+    BudgetController --> IBudgetFacade : thërret
+    ExpenseController --> IBudgetFacade : thërret
+    IBudgetFacade <|.. BudgetFacade
+    BudgetFacade --> BudgetService : delegon
+    BudgetService --> ExpenseRepository : ruan dhe lexon
+    BudgetService --> BudgetRepository : ruan dhe lexon
+    BudgetService --> BudgetAlertStrategy : llogarit pragjet
+    BudgetAlertStrategy <|.. PercentageAlertStrategy
+    BudgetService ..> IProjectsFacade : kontrollon rolet
+    BudgetService ..> EventBus : publikon ngjarje
+    EventBus ..> PhaseApprovedHandler : dërgon PhaseApproved
+    PhaseApprovedHandler --> BudgetService : kërkon mbylljen
+    Expense ..> FileStorage : invoiceId
+    ExpenseRepository ..> ExpenseRecord : lexon dhe ruan
+    BudgetRepository ..> PhaseBudgetRecord : lexon dhe ruan
+    Expense "0..*" --> "1" PhaseBudget : phaseId
+```
+
+`Expense.invoiceId` është identifikues i një dokumenti të ngarkuar përmes `FileStorage`; B ruan
+vetëm lidhjen dhe nuk menaxhon skedarin. Strategjia krahason totalin para dhe pas ndryshimit dhe
+sinjalizon vetëm kur kalohet pragu 80% ose 100% i planit. Treguesi
+`WITHIN_BUDGET`, `NEAR_LIMIT` ose `OVER_BUDGET` llogaritet veçmas nga totali aktual.
+
 #### DeSCRIPTR
+
+| Pjesa | Përshkrimi i modulit B |
+|---|---|
+| **S – Gjendjet** | `Expense.status` është `RECORDED`, `CONFIRMED` ose `DISPUTED`. `PhaseBudget.status` është `OPEN` ose `CLOSED`. Treguesi `WITHIN_BUDGET`, `NEAR_LIMIT` ose `OVER_BUDGET` llogaritet nga shpenzimi kundrejt planit; nuk është gjendje e ruajtur. |
+| **C – Bashkëpunimet** | `BudgetController` dhe `ExpenseController` thërrasin `IBudgetFacade`; `BudgetFacade` delegon te `BudgetService`. Shërbimi përdor dy repozitorët, `IProjectsFacade` për rolet, `BudgetAlertStrategy` për pragjet dhe `EventBus` për ngjarjet. `PhaseApprovedHandler` reagon ndaj `PhaseApproved` dhe mbyll buxhetin. Faturat lidhen përmes `FileStorage`. |
+| **R – Përgjegjësitë** | Cakton buxhetin e fazës; regjistron, liston, konfirmon, kundërshton dhe korrigjon shpenzimet; llogarit përmbledhjet e kostos dhe të projektit; publikon `ExpenseRecorded`, `ExpenseDisputed` dhe `BudgetThresholdReached`; mbyll buxhetin kur aprovohet faza. |
+| **I – Ndërfaqja** | `IBudgetFacade` ekspozon tetë operacionet e SAD §4.4: `setPhaseBudget`, `recordExpense`, `confirmExpense`, `disputeExpense`, `correctExpense`, `listExpenses`, `getPhaseCostSummary` dhe `getProjectBudgetSummary`. `PhaseApprovedHandler.handle(event)` është trajtim i brendshëm i ngjarjes, jo metodë e fasadës. |
+| **P – Vetitë** | Vetëm pronari cakton planin dhe shqyrton shpenzimet; vetëm kompania regjistron dhe korrigjon shpenzime. Çdo kërkesë kontrollon rolin përmes `IProjectsFacade`. Shumat janë cent euro; `spent` është shuma e shpenzimeve dhe `remaining = planned - spent`. Shpenzimi kërkon shumë pozitive dhe buxheti duhet të jetë `OPEN`; fatura, nëse jepet, duhet të jetë ngarkuar. Kostot nuk u shfaqen punëtorëve. |
+| **T – Kalimet** | `recordExpense` krijon `RECORDED`; `confirmExpense` kalon `RECORDED → CONFIRMED`; `disputeExpense` kalon `RECORDED → DISPUTED`; `correctExpense` kalon `DISPUTED → RECORDED` dhe e përditëson shpenzimin. Buxheti kalon `OPEN → CLOSED` pas `PhaseApproved`. Kalimet e tjera refuzohen; `CLOSED` nuk rihapet në këtë version. |
+| **R – Marrëdhëniet** | `Expense` lidhet me një `PhaseBudget` përmes `phaseId`; `invoiceId` referon një `Document` të menaxhuar nga shërbimi i përbashkët. B thërret D vetëm përmes `ProjectsFacade`, merr ngjarjen e A-së përmes `EventBus` dhe i ofron A-së `getPhaseCostSummary()` përmes `IBudgetFacade`. Klasat ndjekin paketat `presentation/budget`, `business/budget` dhe `data/budget`. |
+
+**Pika për bashkërendim para kodimit:** `PhaseApproved` duhet të përmbajë `phaseId` që
+`PhaseApprovedHandler` të mbyllë buxhetin përkatës. Fushat e ngjarjes duhet të përputhen me
+katalogun e ngjarjeve në SAD dhe kontratën e përbashkët të `EventBus`. Po ashtu, kontrata e
+`IBudgetFacade` në SAD nuk përcjell `userId`, megjithëse kontrolli i roleve përmes
+`ProjectsFacade.assertProjectRole()` e kërkon; kjo duhet dakorduar përpara se të fiksohet ndërfaqja.
 
 ### 1.4 Moduli C: Detyrat & Afatet
 <!-- Owner: C -->
@@ -680,7 +859,15 @@ classDiagram
 
 | Operacioni | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| | | | |
+| Cakto buxhetin e fazës | `setPhaseBudget(phaseId, amountCents): PhaseBudget` | Thirrësi është pronari i projektit; faza ekziston dhe nuk është aprovuar; `amountCents > 0`; buxheti ekzistues, nëse ka, është `OPEN` | Krijohet buxheti `OPEN` nëse mungon, përndryshe përditësohet `plannedAmountCents`; buxheti `CLOSED` nuk ndryshohet. |
+| Regjistro shpenzim | `recordExpense(phaseId, amountCents, category, date, description, invoiceId?): Expense` | Thirrësi është kompania e projektit; faza ka buxhet `OPEN`; `amountCents > 0`; kategoria dhe përshkrimi nuk janë bosh; fatura, nëse jepet, është dokument i ngarkuar | Ruhet shpenzimi në `RECORDED`; publikohet `ExpenseRecorded`; publikohet `BudgetThresholdReached` për çdo prag të kaluar nga 80% ose 100%. |
+| Konfirmo shpenzimin | `confirmExpense(expenseId): Expense` | Thirrësi është pronari; shpenzimi ekziston dhe është `RECORDED` | Ruhet statusi `CONFIRMED`; nuk ndryshojnë shuma dhe lidhja me fazën. |
+| Kundërshto shpenzimin | `disputeExpense(expenseId, reason): Expense` | Thirrësi është pronari; shpenzimi ekziston dhe është `RECORDED`; `reason` nuk është bosh | Ruhet statusi `DISPUTED` dhe arsyeja; publikohet `ExpenseDisputed`. |
+| Korrigjo shpenzimin | `correctExpense(expenseId, amountCents, category, date, description, invoiceId?): Expense` | Thirrësi është kompania; shpenzimi ekziston dhe është `DISPUTED`; buxheti i fazës është `OPEN`; shuma është pozitive; kategoria dhe përshkrimi nuk janë bosh; fatura, nëse jepet, është dokument i ngarkuar | Përditësohen të dhënat dhe statusi kthehet në `RECORDED`; publikohet `ExpenseRecorded`; llogaritet totali i ri dhe publikohen sinjalet e pragjeve që kalohen. |
+| Listo shpenzimet | `listExpenses(projectId): Expense[]` | Thirrësi është pronari ose kompania e projektit | Kthehen shpenzimet e projektit pa ndryshuar të dhënat; punëtorëve u refuzohet qasja. |
+| Merr përmbledhjen e kostos së fazës | `getPhaseCostSummary(phaseId): PhaseCostSummary` | Faza ekziston; thirrësi është pronari ose kompania e projektit | Kthehet `{ planned, spent, remaining, status }`, ku `spent` është shuma e `amountCents`, `remaining = planned - spent`, dhe `status` llogaritet nga raporti; të dhënat nuk ndryshojnë. |
+| Merr përmbledhjen e buxhetit të projektit | `getProjectBudgetSummary(projectId): ProjectBudgetSummary` | Thirrësi është pronari ose kompania e projektit | Kthehen totalet sipas fazës dhe kategorisë; të dhënat nuk ndryshojnë dhe qasja e punëtorëve refuzohet. |
+| Mbyll buxhetin e fazës | `closePhaseBudget(phaseId): void` *(e brendshme)* | Është marrë `PhaseApproved` me `phaseId` të vlefshëm | Buxheti ekzistues kalon në `CLOSED`; buxheti i mbyllur mbetet i mbyllur. Pas kësaj, regjistrimi dhe korrigjimi i shpenzimeve refuzohen. |
 
 #### TaskService
 <!-- Owner: C -->
@@ -699,7 +886,30 @@ classDiagram
 
 ### 3.1 Nga modeli konceptual te klasat
 
+| Koncepti | Përfaqësimi në DDD |
+|---|---|
+| `Expense` | Entiteti `business/budget/Expense`; ruhet nga `ExpenseRepository` dhe lidhet me fazën përmes `phaseId`. Gjendja dhe `amountCents` mbahen në këtë entitet. |
+| `Invoice` | Dokumenti i faturës që lidhet me `Expense` përmes `invoiceId`. Skedari dhe metadata e dokumentit menaxhohen në pjesën e përbashkët `Document`/`FileStorage`; B përdor identifikuesin dhe nuk ruan skedarin në `ExpenseRepository`. |
+| `Document` | Koncept i përbashkët, i përfaqësuar nga shërbimi i përbashkët `FileStorage` dhe rreshti i dokumentit. Fatura është opsionale për një shpenzim. |
+| `Phase.plannedBudget` | Përgjegjësia e buxhetit modelohet si `PhaseBudget` në `business/budget`, me `phaseId`, `plannedAmountCents` dhe `status`; ruhet nga `BudgetRepository`. B nuk ndryshon klasën ose tabelën e fazave të A-së. |
+| Marrëdhënia `Phase`–`Expense` | `phaseId` në `PhaseBudget` dhe `Expense` e lidh secilin rekord me fazën; detajet e fazës merren përmes identifikuesit, jo përmes një importi të klasës së A-së. |
+
+`Invoice` është specializim konceptual i `Document`; detajet fizike të faturës varen nga skema e
+përbashkët e dokumenteve. Kontrata e këtij moduli ruan vetëm `invoiceId` te shpenzimi dhe e kalon
+ngarkimin te `FileStorage`.
+
 ### 3.2 Nga modulet e SAD te paketat
+
+| Pjesa e SAD | Paketa / klasat në DDD | Përgjegjësia |
+|---|---|---|
+| API dhe paraqitja e modulit B | `presentation/budget`: `BudgetController`, `ExpenseController` | Merr kërkesat, nxjerr të dhënat e kërkesës dhe thërret vetëm `IBudgetFacade`. |
+| Rregullat dhe kontrata e modulit B | `business/budget`: `IBudgetFacade`, `BudgetFacade`, `BudgetService`, `PhaseBudget`, `Expense`, `BudgetAlertStrategy`, `PercentageAlertStrategy`, `PhaseApprovedHandler` | Zbaton operacionet e SAD §4.4, validon rolet e gjendjet, llogarit përmbledhjet dhe pragjet, si dhe reagon ndaj `PhaseApproved`. |
+| Ruajtja e të dhënave të modulit B | `data/budget`: `BudgetRepository`, `ExpenseRepository` dhe tipet `*Record` | Lexon dhe ruan buxhetet e fazave dhe shpenzimet; përdor shtresën e përbashkët të databazës. |
+| Bashkëpunimet ndërmjet moduleve | `IProjectsFacade`, `EventBus`, `FileStorage` (të përbashkëta / fasada) | B kontrollon rolet përmes fasadës së D-së, shkëmben ngjarje përmes `EventBus` dhe ruan faturat përmes shërbimit të skedarëve. |
+
+Varësitë ndjekin drejtimin `presentation → business → data`. Modulet e tjera nuk importojnë
+`BudgetService` ose repozitorët; A merr përmbledhjen e fazës përmes `IBudgetFacade`, ndërsa
+`PhaseApproved` arrin te B përmes `EventBus`.
 
 ## 4. Modelet e projektimit (design patterns)
 <!-- Where each pattern appears in the design and in the code. -->
@@ -712,6 +922,12 @@ classDiagram
 
 ### 4.3 Facade: BudgetFacade
 <!-- Owner: B -->
+
+`BudgetFacade` është hyrja e vetme publike e modulit `budget` dhe zbaton `IBudgetFacade`. Ajo
+delegon tetë operacionet e SAD §4.4 te `BudgetService`, pa mbajtur rregulla biznesi ose qasje direkte
+në databazë. `BudgetController` dhe `ExpenseController` e përdorin për API-në e modulit; moduli A
+thërret vetëm `getPhaseCostSummary(phaseId)`. Klasat e tjera dhe repozitorët mbeten të fshehur nga
+modulet e jashtme.
 
 ### 4.4 Facade: TasksFacade
 <!-- Owner: C -->
@@ -726,6 +942,14 @@ classDiagram
 
 ### 4.7 Strategy: paralajmërimet e buxhetit
 <!-- Owner: B -->
+
+`BudgetService` përdor ndërfaqen `BudgetAlertStrategy` për të përcaktuar nëse totali i shpenzimeve
+ka kaluar pragun 80% ose 100% të buxhetit të planifikuar. `PercentageAlertStrategy` është zbatimi
+fillestar: merr totalin para dhe pas regjistrimit ose korrigjimit dhe kthen pragjet e sapokaluara;
+shërbimi publikon `BudgetThresholdReached` për secilin prag përmes `EventBus`. Kështu rregullat e
+pragut ndahen nga ruajtja, validimi dhe përditësimi i shpenzimit. Nëse pragu ndryshon, mund të
+shtohet ose zëvendësohet një strategji pa ndryshuar `ExpenseRepository` ose rregullat e tjera të
+`BudgetService`.
 
 ### 4.8 Factory: detyrat
 <!-- Owner: C -->
