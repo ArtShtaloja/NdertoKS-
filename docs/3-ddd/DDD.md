@@ -211,8 +211,8 @@ Dy rregulla vlejnë për të gjitha klasat më poshtë:
 
 **Ndryshimi i vetëm në ndërfaqen e SAD §4.3: parametri `actorId`.** SAD-i e quan përdoruesin e kyçur
 "thirrësi". Në DDD ai bëhet parametri i parë, `actorId: number`, në çdo metodë të `IPhasesFacade` dhe
-të `PhaseService`. `PhaseController` e merr nga tokeni JWT, përmes middleware-it të përbashkët të
-autentifikimit (C), dhe ia jep fasadës. Emrat e metodave, parametrat e tjerë dhe tipet e kthimit
+të `PhaseService`. `PhaseController` e merr nga tokeni JWT i kërkesës me
+`AuthService.getCurrentUserId(token)` (pjesa e përbashkët e autentifikimit), dhe ia jep fasadës. Emrat e metodave, parametrat e tjerë dhe tipet e kthimit
 mbeten si në SAD. Asnjë modul tjetër nuk e thërret `PhasesFacade`, prandaj ky ndryshim nuk prek B, C
 ose D.
 
@@ -227,6 +227,7 @@ classDiagram
     namespace presentation_phases {
         class PhaseController {
             -facade: IPhasesFacade
+            -auth: AuthService
             +create(req, res)
             +start(req, res)
             +addReport(req, res)
@@ -324,9 +325,13 @@ classDiagram
             +getInstance()$ EventBus
             +publish(event) void
         }
+        class AuthService {
+            +getCurrentUserId(token) number
+        }
     }
 
     PhaseController ..> IPhasesFacade : thërret
+    PhaseController ..> AuthService : actorId
     IPhasesFacade <|.. PhasesFacade
     PhasesFacade --> PhaseService
     PhaseService --> PhaseRepository
@@ -560,7 +565,7 @@ Tabela tregon hapat e `PhaseService` në secilin. "Çdo rol" do të thotë `OWNE
 
 | Klasa | Çka di | Çka bën |
 |---|---|---|
-| `PhaseController` | fasadën `IPhasesFacade` | Merr kërkesën HTTP, e kontrollon formën e të dhënave me `zod`, merr `actorId` nga tokeni, thërret fasadën dhe kthen JSON me kodin HTTP përkatës. Nuk ka rregulla biznesi. |
+| `PhaseController` | fasadën `IPhasesFacade` dhe `AuthService` | Merr kërkesën HTTP, e kontrollon formën e të dhënave me `zod`, merr `actorId` nga tokeni me `AuthService` (ose kthen 401), thërret fasadën dhe kthen JSON me kodin HTTP përkatës. Nuk ka rregulla biznesi. |
 | `PhasesFacade` | `PhaseService` | Dera e vetme e modulit: zbaton `IPhasesFacade` dhe çdo thirrje ia jep `PhaseService`. Kush e përdor modulin njeh vetëm ndërfaqen. |
 | `PhaseService` | 3 repozitorët, fasadat e B, C dhe D, `EventBus` | Zbaton rregullat e SAD §4.3: kontrollon rolin, i kërkon fazës kalimin, kontrollon 0 detyra të hapura, ruan përmes repozitorëve, publikon ngjarjet dhe mbledh detajet nga B dhe C. I kthen rreshtat (`*Record`) në objekte domeni dhe hedh `ConflictError` kur repozitori tregon se gjendja ndryshoi ndërkohë. Me `canSeeCosts` vendos kush i sheh kostot. |
 | `Phase` | të dhënat e fazës dhe objektin e gjendjes | Çdo kalim ia jep objektit të gjendjes dhe ruan gjendjen e re që ai kthen. Nuk ka `setStatus()` publik. |
@@ -585,8 +590,10 @@ të dhënave.
 **Ndërfaqja e ofruar: `IPhasesFacade`.** Tetë metodat janë në Figurën 1.2-a. Para-kushtet dhe
 pas-kushtet janë në SAD §4.3 (I) dhe, të detajuara për `PhaseService`, në §2.2.
 
-**Rrugët HTTP të `PhaseController`.** Të gjitha kërkojnë tokenin JWT; pa të, middleware-i i
-autentifikimit kthen 401.
+**Rrugët HTTP të `PhaseController`.** Të gjitha kërkojnë kreun `Authorization: Bearer <token>`.
+Kontrolluesi ia jep tokenin `AuthService.getCurrentUserId(token)`. Kur kreu mungon, ose kur
+`getCurrentUserId` dështon me çfarëdo gabimi (token i pavlefshëm, i falsifikuar ose i skaduar),
+vetë `PhaseController` kthen 401 dhe nuk e thërret fasadën.
 
 | Metoda | HTTP | Rruga | Trupi i kërkesës | Thërret | Përgjigjja |
 |---|---|---|---|---|---|
@@ -622,12 +629,14 @@ interface ProjectOverview {
 }
 ```
 
-**Gabimet.** Klasat e gabimeve janë në `business/shared`, pjesë e skeletit të `backend/` (A).
-Trajtuesi i përbashkët i gabimeve i kthen në kodin HTTP përkatës.
+**Gabimet.** Klasat e gabimeve janë në `business/shared`, pjesë e skeletit të `backend/` (A). Të
+gjitha zgjerojnë `AppError`, që mban kodin HTTP (`statusCode`). Trajtuesi i përbashkët i gabimeve
+(`errorHandler.ts`) e kthen çdo `AppError` në kodin e vet dhe çdo gabim tjetër në 500.
 
 | Gabimi | Kur | HTTP |
 |---|---|---|
 | `ValidationError` | të dhënat nuk vlejnë: emër bosh, `plannedStart` pas `plannedEnd`, koment bosh te korrigjimi | 400 |
+| — (e kthen vetë `PhaseController`) | kreu `Authorization` mungon, ose `AuthService.getCurrentUserId` dështon | 401 |
 | `ForbiddenError` | `assertProjectRole` e refuzon thirrësin | 403 |
 | `NotFoundError` | faza nuk ekziston | 404 |
 | `ConflictError` | faza ka detyra të hapura, ose gjendja u ndryshua nga një kërkesë tjetër ndërkohë | 409 |
@@ -641,7 +650,7 @@ Trajtuesi i përbashkët i gabimeve i kthen në kodin HTTP përkatës.
 | `ITasksFacade` | `getPhaseTaskSummary(phaseId): { total, done, open, overdue }` | C | Te `submitForApproval` (kërkon `open = 0`), te detajet dhe te pamja e projektit |
 | `IBudgetFacade` | `getPhaseCostSummary(phaseId): PhaseCostSummary` | B | Te detajet dhe te pamja e projektit, vetëm kur `canSeeCosts` kthen `true` |
 | `EventBus` | `getInstance()`, `publish(event)` | e përbashkët (A, §4.5) | Publikon `PhaseSubmitted`, `PhaseApproved` dhe `CorrectionRequested` |
-| Kontrolli i fotove | kontrollon që `photoIds` janë foto të ngarkuara në këtë projekt | e përbashkët (B) | Te `addProgressReport`. **Pikë e hapur:** SAD-i nuk e përcakton ende këtë metodë; emri i saj caktohet bashkë me B para 13 dhjetorit. |
+| Kontrolli i fotove | kontrollon që `photoIds` janë foto të ngarkuara në këtë projekt | e përbashkët (B) | Te `addProgressReport`. **Pikë e hapur:** SAD-i nuk e përcakton ende këtë metodë; shih pikat e hapura te §2.1. |
 
 `canSeeCosts(projectId, actorId)` thërret `assertProjectRole(projectId, actorId, [OWNER, COMPANY])`.
 Kthen `true` nëse thirrja kalon dhe `false` nëse hidhet `ForbiddenError`. Kështu A nuk ka nevojë për
@@ -697,7 +706,7 @@ Klasat e tjera të gjendjeve, repozitorët dhe modulet B, C e D nuk ndryshojnë.
   0..*, si në modelin konceptual). `Photo` dhe `User` shfaqen vetëm si identifikues (`photoIds`,
   `authorId`, `decidedBy`), sepse u përkasin pjesëve të tjera.
 - **Varësitë:**
-  - `PhaseController` → `IPhasesFacade`;
+  - `PhaseController` → `IPhasesFacade` dhe `AuthService` (`business/shared`);
   - `PhasesFacade` → `PhaseService`;
   - `PhaseService` → 3 repozitorët dhe tipet `*Record`, `IProjectsFacade`, `ITasksFacade`,
     `IBudgetFacade` dhe `EventBus`;
@@ -1018,15 +1027,112 @@ classDiagram
 ### 2.1 Lista e paketave
 <!-- Owner: A. Every package of the whole system. It must match the repository folders, including projects. -->
 
+Lista përfshin çdo paketë të sistemit. Emrat e klasave janë marrë nga diagramet e §1.1–§1.4, ashtu
+siç i ka shkruar secili pronar. Paketat përputhen me folderat e repozitorit: `backend/src/<shtresa>/<moduli>/`,
+`frontend/src/...` dhe `database/`.
+
+Përveç klasave, çdo modul i serverit ka dy skedarë lidhës, që nuk janë klasa:
+- `presentation/<moduli>/routes.ts` i lidh rrugët `/api/<moduli>/...` me metodat e kontrolluesit.
+  `app.ts` i monton.
+- `business/<moduli>/index.ts` e krijon fasadën e modulit me varësitë e saj, e eksporton atë dhe
+  eksporton funksionin `registerEventHandlers(bus)`, që `app.ts` e thërret një herë në startim.
+
+**Tabela 2.1-a: Paketat e serverit (`backend/src/`)**
+
+| Paketa | Klasat dhe skedarët | Pronari |
+|---|---|---|
+| rrënja `backend/src` | `server.ts` (lexon `.env` dhe nis serverin), `app.ts` (Express, CORS, rrugët e moduleve, `GET /api/health`, trajtuesi i gabimeve) | A (skeleti); B i krijoi të dy skedarët bashkë me autentifikimin |
+| `presentation/projects` | `ProjectController`, `routes.ts` | D |
+| `presentation/phases` | `PhaseController`, `routes.ts` | A |
+| `presentation/budget` | `BudgetController`, `ExpenseController`, `routes.ts` | B |
+| `presentation/tasks` | `TaskController`, `routes.ts` | C |
+| `presentation/shared` | `AuthController`, `authRoutes.ts` (B); `errorHandler.ts`, funksion middleware që i kthen gabimet në kode HTTP (A); rrugët e ngarkimit të dokumenteve (B) | A, B |
+| `business/projects` | `IProjectsFacade`, `ProjectsFacade`, `ProjectService`, `Project`, `ProjectMember`, `Invitation`, `ProjectRole`, `MembershipStatus`, `InvitationStatus`, `index.ts` | D |
+| `business/phases` | `IPhasesFacade`, `PhasesFacade`, `PhaseService`, `Phase`, `PhaseState`, `NotStartedState`, `InProgressState`, `AwaitingApprovalState`, `CorrectionRequestedState`, `ApprovedState`, `PhaseStatus`, `ReviewDecision`, `ProgressReport`, `PhaseReview`, `PhaseDetail`, `ProjectOverview`, `InvalidTransitionError`, `index.ts` | A |
+| `business/budget` | `IBudgetFacade`, `BudgetFacade`, `BudgetService`, `BudgetAlertStrategy`, `PercentageAlertStrategy`, `PhaseApprovedHandler`, `PhaseBudget`, `Expense`, `PhaseCostSummary`, `ProjectBudgetSummary`, `index.ts` | B |
+| `business/tasks` | `ITasksFacade`, `TasksFacade`, `TaskService`, `TaskFactory`, `Task`, `CorrectionRequestedHandler`, `PhaseApprovedHandler`, `index.ts` | C |
+| `business/shared` | `AuthService`, `AuthError` (B); `EventBus`, `DomainEvent`, `AppError`, `ValidationError`, `ForbiddenError`, `NotFoundError`, `ConflictError` (A); `NotificationService`, `FileStorage` (B) | A, B |
+| `data/projects` | `ProjectRepository`, `ProjectMemberRepository`, `InvitationRepository`, `ProjectRecord`, `ProjectMemberRecord`, `InvitationRecord` | D |
+| `data/phases` | `PhaseRepository`, `ProgressReportRepository`, `PhaseReviewRepository`, `PhaseRecord`, `ProgressReportRecord`, `PhaseReviewRecord` | A |
+| `data/budget` | `BudgetRepository`, `ExpenseRepository`, `PhaseBudgetRecord`, `ExpenseRecord` | B |
+| `data/tasks` | `TaskRepository` | C |
+| `data/shared` | `Database` (me `getPool()`), `UserRepository`, `UserRecord` | B |
+
+Shënime për tabelën:
+- **Dy klasa me emrin `PhaseApprovedHandler`**, një në `business/budget` dhe një në `business/tasks`.
+  Lejohet, sepse janë në paketa të ndryshme dhe secili modul e regjistron të vetin.
+- **Tipet që kalojnë bashkë me fasadat.** `ProjectRole` (D) e përdorin A, B dhe C kur thërrasin
+  `assertProjectRole`. `PhaseCostSummary` (B) i kthehet A-së nga `getPhaseCostSummary`. Nga një modul
+  tjetër importohen vetëm ndërfaqja `I*Facade`, këto tipe dhe instanca e fasadës nga `index.ts`.
+- **`ITasksFacade`** nuk shfaqet në diagramin e §1.4, por e kërkon AGENTS.md §5 dhe e përdor moduli
+  A (Figura 1.2-a).
+
+**Rregullat e importit** (si në SAD §3.1):
+- `presentation/<moduli>` importon vetëm nga `business/<moduli>` dhe `business/shared`.
+- `business/<moduli>` importon nga `data/<moduli>` dhe `business/shared`. Nga modulet e tjera merr
+  vetëm ato që përmend shënimi i dytë më lart.
+- `data/<moduli>` importon vetëm nga `data/shared`.
+- `business/shared` dhe `data/shared` nuk importojnë asgjë nga modulet.
+
+**Tabela 2.1-b: Paketat e klientit (`frontend/src/`)**
+
+| Paketa | Përmbajtja | Pronari |
+|---|---|---|
+| rrënja `frontend/src` | `main.tsx`, `router.tsx`, `styles.css` | C |
+| `modules/projects` | `routes.tsx` dhe faqet e projekteve | D |
+| `modules/phases` | `routes.tsx` dhe faqet e fazave: lista, detajet, formulari i raportit, pamja e projektit | A |
+| `modules/budget` | `routes.tsx` dhe faqet e buxhetit | B |
+| `modules/tasks` | `routes.tsx` dhe faqet e detyrave | C |
+| `shared` | `components/AppShell.tsx`, `pages/DashboardPage.tsx`, `pages/ModulePreviewPage.tsx`, `i18n.ts`, klienti i API-së (C); `pages/AuthPage.tsx` (B) | C, B |
+| `locales/sq`, `locales/en` | `common.json` (C) dhe një skedar për çdo modul: `projects.json` (D), `phases.json` (A), `budget.json` (B), `tasks.json` (C) | secili për skedarin e vet |
+
+**Tabela 2.1-c: Databaza (`database/`)**
+
+| Paketa | Përmbajtja | Pronari |
+|---|---|---|
+| `database/migrations` | Një skript SQL për çdo ndryshim, me emrin `YYYYMMDD_HHMM_<moduli>_<çka>.sql`. Ekziston `20261213_1617_shared_create_users.sql`. | secili për tabelat e veta (`database/README.md`) |
+| `database/seed` | të dhënat për demonstrim | B |
+
+Tabelat e modulit A janë `phases`, `progress_reports` dhe `phase_reviews`, si në `database/README.md`.
+A shton edhe `progress_report_photos`, lidhjen mes raportit dhe fotove (§1.2).
+
+**Pikat e hapura.** Secila duhet mbyllur para se të kodohen modulet që i prek.
+
+| # | Pika | Kush vendos |
+|---|---|---|
+| 1 | **Si e merr çdo modul thirrësin.** A e merr si parametër `actorId`, që ia jep kontrolluesi (§1.2, §4.2). D shkruan te §4.1 që `ProjectService` e merr vetë nga `AuthService`. Por `AuthService.getCurrentUserId(token)` kërkon tokenin, dhe tokenin e ka vetëm kontrolluesi. Të katër modulet duhet ta bëjnë njësoj. | i gjithë ekipi |
+| 2 | **Si e marrin B dhe C `projectId`-në e një faze** për `assertProjectRole`, pa e thirrur A. Propozimi i A: e lexojnë `project_id` nga tabela `phases`, vetëm për lexim. Atëherë kolonat `phases.id` dhe `phases.project_id` bëhen kontratë e përbashkët. | A, B, C |
+| 3 | **Ku qëndron `FileStorage`.** Diagrami i §1.3 e vendos në `business/shared`, dhe kështu e liston edhe kjo tabelë. SAD Tabela 6.2 dhe plani e vendosin në `data/shared`. Po ashtu duhet një metodë që kontrollon se `photoIds` janë foto të ngarkuara në projektin e duhur. Atë e duan A (`addProgressReport`) dhe C (`updateStatus`). Edhe `Photo` dhe `Document` nga diagrami i §1.4 nuk kanë ende paketë. | B, C |
+| 4 | **Çka kthen `getPhaseCostSummary` për një fazë që ende s'ka buxhet.** `getProjectOverview` e thërret për çdo fazë. | B |
+| 5 | **Eksporti i fasadave.** A pret që `index.ts` i çdo moduli ta eksportojë instancën e fasadës: `projectsFacade`, `budgetFacade`, `tasksFacade` (§4.2). | i gjithë ekipi |
+
 ### 2.2 Specifikimet e operacioneve (op-specs)
 <!-- At least one class per module. One row per operation. -->
 
 #### PhaseService
 <!-- Owner: A -->
 
+`PhaseService` i kontrollon vetë para-kushtet, me radhën e numëruar. Kur njëri nuk plotësohet, hedh
+gabimin që shkruhet në kllapa dhe asgjë nuk ndryshon. "Roli R" do të thotë që
+`assertProjectRole(projectId, actorId, [R])` kalon për projektin e fazës. "Çdo rol" do të thotë
+`OWNER`, `COMPANY`, `ARCHITECT` ose `WORKER`. Gabimet dhe kodet HTTP janë te §1.2 (I).
+
 | Operacioni | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| | | | |
+| Krijo fazë | `createPhase(actorId, projectId, name, order, plannedStart, plannedEnd): Phase` | 1. roli `COMPANY` në `projectId` (`ForbiddenError`); 2. `name` nuk është bosh, `order` është numër i plotë ≥ 1 dhe `plannedStart` ≤ `plannedEnd` (`ValidationError`) | Ekziston një fazë e re e projektit, me `status = NOT_STARTED` dhe me të dhënat e dhëna; kthehet me `id` të ri. Nuk publikohet asnjë ngjarje. |
+| Fillo fazën | `startPhase(actorId, phaseId): Phase` | 1. faza ekziston (`NotFoundError`); 2. roli `COMPANY` (`ForbiddenError`); 3. gjendja është `NOT_STARTED` (`InvalidTransitionError`) | `status = IN_PROGRESS`; fazat e tjera nuk ndryshojnë; kthehet faza. Nëse gjendja ndryshoi ndërkohë nga një kërkesë tjetër, hidhet `ConflictError` dhe asgjë nuk ruhet. |
+| Shto raport progresi | `addProgressReport(actorId, phaseId, description, photoIds): ProgressReport` | 1. faza ekziston (`NotFoundError`); 2. roli `COMPANY` (`ForbiddenError`); 3. gjendja është `IN_PROGRESS` ose `CORRECTION_REQUESTED` (`InvalidTransitionError`); 4. `description` nuk është bosh dhe çdo `photoId` është foto e ngarkuar në këtë projekt (`ValidationError`) | Ekziston një raport i ri me `authorId = actorId`, `createdAt` = koha e serverit dhe një lidhje për çdo foto. Gjendja e fazës nuk ndryshon. Nuk publikohet asnjë ngjarje. |
+| Dorëzo për aprovim | `submitForApproval(actorId, phaseId): Phase` | 1. faza ekziston (`NotFoundError`); 2. roli `COMPANY` (`ForbiddenError`); 3. gjendja është `IN_PROGRESS` ose `CORRECTION_REQUESTED` (`InvalidTransitionError`); 4. `getPhaseTaskSummary(phaseId).open = 0` (`ConflictError`) | `status = AWAITING_APPROVAL`. Pasi ruhet, publikohet `PhaseSubmitted {phaseId, projectId}`; kthehet faza. Nëse gjendja ndryshoi ndërkohë: `ConflictError`, pa ruajtje dhe pa ngjarje. |
+| Aprovo fazën | `approvePhase(actorId, phaseId, comment?): PhaseReview` | 1. faza ekziston (`NotFoundError`); 2. roli `OWNER` (`ForbiddenError`); 3. gjendja është `AWAITING_APPROVAL` (`InvalidTransitionError`) | Në një transaksion: `status = APPROVED` dhe ekziston vendimi i ri `{decision: APPROVED, comment (tekst bosh kur pronari nuk shkruan koment), decidedBy: actorId, decidedAt: tani}`. Pastaj publikohet `PhaseApproved {phaseId, projectId, ownerId: actorId}`. Kthehet vendimi. Nëse gjendja ndryshoi ndërkohë: `ConflictError`, asgjë nuk ruhet. |
+| Kërko korrigjim | `requestCorrection(actorId, phaseId, comment): PhaseReview` | 1. faza ekziston (`NotFoundError`); 2. roli `OWNER` (`ForbiddenError`); 3. `comment` nuk është bosh (`ValidationError`); 4. gjendja është `AWAITING_APPROVAL` (`InvalidTransitionError`) | Në një transaksion: `status = CORRECTION_REQUESTED` dhe ekziston vendimi i ri me `decision: CORRECTION_REQUESTED`, komentin, `decidedBy` dhe `decidedAt`. Pastaj publikohet `CorrectionRequested {phaseId, projectId, comment}`. Handler-at e ngjarjes, mes tyre krijimi i detyrës korrigjuese nga C, ekzekutohen para se të kthehet përgjigjja (§4.5). Kthehet vendimi. Nëse gjendja ndryshoi ndërkohë: `ConflictError`, asgjë nuk ruhet. |
+| Detajet e fazës | `getPhaseDetail(actorId, phaseId): PhaseDetail` | 1. faza ekziston (`NotFoundError`); 2. çdo rol (`ForbiddenError`) | Kthehet `PhaseDetail`: faza; raportet me `photoIds`, nga më i riu; vendimet, nga më i riu; përmbledhja e detyrave nga C; `costs` nga B vetëm kur `canSeeCosts` kthen `true`, përndryshe `null`. Asgjë nuk ndryshon. |
+| Pamja e projektit | `getProjectOverview(actorId, projectId): ProjectOverview` | 1. çdo rol në `projectId` (`ForbiddenError`) | Kthehen të gjitha fazat e projektit sipas `order` (lista është bosh kur projekti s'ka faza), secila me përmbledhjen e detyrave dhe me `costs` si te detajet. Asgjë nuk ndryshon. |
+
+Pas çdo operacioni vlejnë edhe këto rregulla:
+- Çdo fazë është në njërën nga pesë vlerat e `PhaseStatus` dhe ka arritur aty vetëm me kalimet e
+  §1.2 (T).
+- Asnjë rresht i `phase_reviews` nuk ndryshohet ose fshihet.
+- Ngjarja publikohet vetëm për një ndryshim që është ruajtur.
 
 #### ProjectService
 <!-- Owner: D -->
@@ -1119,6 +1225,73 @@ repozitoret dhe llogjika e gjendjeve mbeten të fshehura nga modulet e jashtme.
 ### 4.2 Facade: PhasesFacade
 <!-- Owner: A -->
 
+**Problemi.** Brenda modulit A ka rreth 20 klasa: shërbimi, faza, gjendjet, repozitorët dhe tipet.
+Kush e përdor modulin nuk duhet t'i njohë ato, dhe ndryshimet brenda nuk duhet ta prekin atë.
+
+**Zgjidhja.** `PhasesFacade` është dera e vetme e modulit. Pjesëmarrësit e modelit:
+
+| Roli në modelin Facade | Klasa në NdërtoKS |
+|---|---|
+| Facade | `PhasesFacade`, që zbaton `IPhasesFacade` |
+| Klasat e nënsistemit | `PhaseService`, `Phase` dhe klasat e gjendjes, 3 repozitorët |
+| Klienti | `PhaseController` |
+
+**Ku në kod:** `backend/src/business/phases/IPhasesFacade.ts` dhe `PhasesFacade.ts`.
+
+**Si funksionon.** Çdo metodë ia jep thirrjen `PhaseService` një me një, pa rregulla të veta:
+
+```ts
+export class PhasesFacade implements IPhasesFacade {
+  public constructor(private readonly service: PhaseService) {}
+
+  public submitForApproval(actorId: number, phaseId: number): Promise<Phase> {
+    return this.service.submitForApproval(actorId, phaseId);
+  }
+  // 7 metodat e tjera njësoj
+}
+```
+
+**Pse ia vlen, edhe pse vetëm delegon:**
+- `IPhasesFacade` është kontrata e ngrirë e modulit (AGENTS.md §5). `PhaseService` mund të ndryshojë
+  brenda pa e prekur kontrolluesin.
+- Të katër modulet kanë të njëjtën formë: kontrolluesi → fasada → shërbimi. Është i njëjti rol që ka
+  `Irrigator` në AquaLush.
+- Sot asnjë modul tjetër nuk e thërret `PhasesFacade`. Kjo është me qëllim: A i thërret B dhe C, ndaj
+  B dhe C mësojnë për fazat vetëm përmes ngjarjeve, dhe kështu nuk krijohet rreth varësish.
+
+**Thirrësi (`actorId`).** `PhaseController` e lexon tokenin nga kreu `Authorization: Bearer <token>`,
+thërret `AuthService.getCurrentUserId(token)` dhe ia jep `actorId`-në fasadës si parametrin e parë.
+Kur kreu mungon ose `getCurrentUserId` dështon, kontrolluesi kthen 401 vetë.
+Thirrësi kalon si parametër, për dy arsye:
+- `AuthService` ka nevojë për tokenin, dhe tokeni ekziston vetëm në shtresën e prezantimit. Shtresa e
+  biznesit nuk e njeh HTTP-në.
+- Testet mund ta thërrasin shërbimin me çfarëdo `actorId`, pa token.
+
+D ka zgjedhur ndryshe te §4.1; shih pikën e hapur 1 te §2.1.
+
+**Ku krijohet.** Në `business/phases/index.ts`, një herë, në startim:
+
+```ts
+export const phasesFacade: IPhasesFacade = new PhasesFacade(
+  new PhaseService(
+    new PhaseRepository(),
+    new ProgressReportRepository(),
+    new PhaseReviewRepository(),
+    projectsFacade, // nga business/projects/index.ts
+    tasksFacade,    // nga business/tasks/index.ts
+    budgetFacade,   // nga business/budget/index.ts
+    EventBus.getInstance(),
+  ),
+);
+
+export function registerEventHandlers(bus: EventBus): void {
+  // A publikon ngjarje, por nuk abonohet në asnjë.
+}
+```
+
+Deri sa B dhe C të jenë gati, në vend të `tasksFacade` dhe `budgetFacade` vihen stub-e që zbatojnë
+`ITasksFacade` dhe `IBudgetFacade`. Ndryshon vetëm ky skedar.
+
 ### 4.3 Facade: BudgetFacade
 <!-- Owner: B -->
 
@@ -1136,8 +1309,223 @@ modulet e jashtme.
 ### 4.5 Observer dhe Singleton (EventBus)
 <!-- Owner: A -->
 
+**Problemi.** Kur pronari e aprovon fazën, B duhet ta mbyllë buxhetin, C duhet ta mbyllë fazën për
+detyra të reja, dhe njoftimet duhet t'i tregojnë kompanisë. Po ta thërriste A secilin drejtpërdrejt,
+A do të varej nga të gjithë. B dhe C tashmë thirren nga A, kështu që do të krijoheshin rrathë.
+
+**Zgjidhja: Observer.** A vetëm njofton "faza u aprovua". Kush interesohet, abonohet paraprakisht dhe
+reagon vetë.
+
+| Roli në modelin Observer | Klasa në NdërtoKS |
+|---|---|
+| Ndërmjetësi i ngjarjeve | `EventBus` |
+| Publikuesit | `ProjectService` (D), `PhaseService` (A), `BudgetService` (B), `TaskService` (C) |
+| Vëzhguesit (observers) | `PhaseApprovedHandler` (B), `CorrectionRequestedHandler` dhe `PhaseApprovedHandler` (C), `NotificationService` (B) |
+| Ngjarja | një vlerë e tipit `DomainEvent` |
+
+**Ku në kod:** `backend/src/business/shared/EventBus.ts` dhe `DomainEvent.ts`.
+
+**Ndërfaqja.** `publish` dhe `subscribe` janë të njëjta me kutitë `EventBus` te diagramet e §1.1, §1.3
+dhe §1.4; `getInstance` është te Figura 1.2-a.
+
+| Metoda | Çka bën |
+|---|---|
+| `getInstance(): EventBus` (statike) | Kthen të vetmen instancë; e krijon në thirrjen e parë. |
+| `subscribe(eventType, handler): void` | Regjistron një handler për një lloj ngjarjeje. Thirret vetëm në startim. |
+| `publish(event): Promise<void>` | Ia jep ngjarjen çdo handler-i të regjistruar për `event.type`. |
+
+**Ngjarjet.** Emrat dhe të dhënat janë ato të katalogut të ngjarjeve (plani, `01-modules.md`), plus
+fusha `type`:
+
+```ts
+export type DomainEvent =
+  | { type: "ProjectInvitationCreated"; projectId: number; invitationId: number; inviteeId: number; role: "COMPANY" | "ARCHITECT" | "WORKER" }
+  | { type: "ProjectMemberAdded"; projectId: number; ownerId: number; userId: number; role: "COMPANY" | "ARCHITECT" | "WORKER" }
+  | { type: "PhaseSubmitted"; phaseId: number; projectId: number }
+  | { type: "PhaseApproved"; phaseId: number; projectId: number; ownerId: number }
+  | { type: "CorrectionRequested"; phaseId: number; projectId: number; comment: string }
+  | { type: "ExpenseRecorded"; expenseId: number; phaseId: number; amountCents: number }
+  | { type: "ExpenseDisputed"; expenseId: number; reason: string }
+  | { type: "BudgetThresholdReached"; phaseId: number; percent: 80 | 100 }
+  | { type: "TaskAssigned"; taskId: number; workerId: number }
+  | { type: "TaskCompleted"; taskId: number; phaseId: number };
+```
+
+Roli shkruhet si tekst dhe jo si `ProjectRole`, sepse `business/shared` nuk importon nga modulet.
+
+**Si dërgohen ngjarjet:**
+1. **Menjëherë, në të njëjtin proces.** `publish` i thërret handler-at një nga një dhe pret (`await`)
+   secilin. Prandaj, kur pronari kërkon korrigjim, detyra korrigjuese e C-së ekziston para se pronari
+   ta marrë përgjigjen. Kështu ruhet rregulli i SAD §4.3 (T) dhe kufiri prej 5 sekondash i skenarit të
+   C-së.
+2. **`publish` nuk hedh kurrë gabim.** Kur një handler dështon, gabimi shkruhet në log
+   (`console.error`) dhe handler-at e tjerë vazhdojnë. Publikuesi e ka ruajtur ndryshimin para se ta
+   publikojë (§1.2 P), dhe një vendim i ruajtur nuk duhet t'i kthehet pronarit si gabim.
+3. **Handler-at nuk varen nga njëri-tjetri.** Radha mes moduleve varet nga radha e regjistrimit dhe
+   nuk garantohet.
+4. **Kufizim i pranuar:** ngjarjet nuk ruhen në databazë. Nëse një handler dështon, ai reagim humbet,
+   p.sh. buxheti mbetet `OPEN`, dhe mbetet vetëm shënimi në log. Për këtë projekt mjafton; një radhë e
+   qëndrueshme ngjarjesh del jashtë qëllimit.
+
+```ts
+type EventType = DomainEvent["type"];
+type Handler = (event: DomainEvent) => Promise<void> | void;
+
+export class EventBus {
+  private static instance: EventBus | undefined;
+  private readonly handlers = new Map<EventType, Handler[]>();
+
+  private constructor() {}
+
+  public static getInstance(): EventBus {
+    if (!EventBus.instance) EventBus.instance = new EventBus();
+    return EventBus.instance;
+  }
+
+  public subscribe<T extends EventType>(
+    eventType: T,
+    handler: (event: Extract<DomainEvent, { type: T }>) => Promise<void> | void,
+  ): void {
+    const list = this.handlers.get(eventType) ?? [];
+    list.push(handler as Handler);
+    this.handlers.set(eventType, list);
+  }
+
+  public async publish(event: DomainEvent): Promise<void> {
+    for (const handler of this.handlers.get(event.type) ?? []) {
+      try {
+        await handler(event);
+      } catch (error) {
+        console.error(`EventBus: handler for ${event.type} failed`, error);
+      }
+    }
+  }
+}
+```
+
+**Abonimet në startim.** `app.ts` e merr `EventBus.getInstance()` dhe thërret `registerEventHandlers(bus)`
+të çdo moduli. `NotificationService` (B) abonohet në të njëjtën mënyrë.
+
+| Ngjarja | Publikuesi | Abonentët |
+|---|---|---|
+| `ProjectInvitationCreated` | D | `NotificationService` |
+| `ProjectMemberAdded` | D | `NotificationService` |
+| `PhaseSubmitted` | A | `NotificationService` |
+| `PhaseApproved` | A | `PhaseApprovedHandler` (B), `PhaseApprovedHandler` (C), `NotificationService` |
+| `CorrectionRequested` | A | `CorrectionRequestedHandler` (C), `NotificationService` |
+| `ExpenseRecorded` | B | `NotificationService` |
+| `ExpenseDisputed` | B | `NotificationService` |
+| `BudgetThresholdReached` | B | `NotificationService` |
+| `TaskAssigned` | C | `NotificationService` |
+| `TaskCompleted` | C | `NotificationService` |
+
+**Figura 4.5: Një ngjarje, tre reagime (`PhaseApproved`)**
+
+```mermaid
+sequenceDiagram
+    participant S as PhaseService (A)
+    participant Bus as EventBus
+    participant HB as PhaseApprovedHandler (B)
+    participant HC as PhaseApprovedHandler (C)
+    participant N as NotificationService
+    S->>Bus: publish(PhaseApproved {phaseId, projectId, ownerId})
+    Bus->>HB: handle(event)
+    HB-->>Bus: buxheti i fazës bëhet CLOSED
+    Bus->>HC: handle(event)
+    HC-->>Bus: faza mbyllet për detyra të reja
+    Bus->>N: handle(event)
+    N-->>Bus: kompania njoftohet
+    Bus-->>S: kthehet, edhe nëse një handler dështoi
+```
+
+**Singleton.** `EventBus` ka konstruktor privat dhe metodën statike `getInstance()`, prandaj ekziston
+vetëm një instancë. Kjo është e domosdoshme: po të kishte dy instanca, një handler i regjistruar në
+njërën nuk do t'i merrte ngjarjet e publikuara në tjetrën.
+- `getInstance()` thirret vetëm aty ku ndërtohen objektet: te `app.ts` (për regjistrimin) dhe te
+  `business/<moduli>/index.ts` (për ndërtimin e shërbimeve).
+- Shërbimet e marrin `EventBus`-in në konstruktor (Figura 1.2-a: `-bus: EventBus`). Kështu testet
+  mund t'u japin një `EventBus` të rremë.
+- Sistemi ka edhe një Singleton tjetër: `Database.getPool()` (B), një grup i vetëm lidhjesh me MySQL.
+
 ### 4.6 State: cikli i jetës së fazës
 <!-- Owner: A -->
+
+**Problemi.** Faza ka 5 gjendje dhe 5 kalime të lejuara, dhe çdo veprim lejohet vetëm në disa
+gjendje. Me `if` ose `switch` brenda `PhaseService`, çdo metodë do të kishte kontrollin e vet të
+gjendjes. Rregullat do të shpërndaheshin nëpër 5 metoda (`startPhase`, `addProgressReport`,
+`submitForApproval`, `approvePhase`, `requestCorrection`), dhe një gjendje e re do të kërkonte
+ndryshime në secilën.
+
+**Zgjidhja: State.** Çdo gjendje është klasë më vete dhe di vetëm kalimet që lejohen prej saj.
+
+| Roli në modelin State | Klasa në NdërtoKS |
+|---|---|
+| Konteksti | `Phase` |
+| Gjendja (abstrakte) | `PhaseState` |
+| Gjendjet konkrete | `NotStartedState`, `InProgressState`, `AwaitingApprovalState`, `CorrectionRequestedState`, `ApprovedState` |
+| Klienti | `PhaseService` |
+
+**Ku në kod:** një skedar për secilën klasë në `backend/src/business/phases/`, plus `PhaseStatus.ts`
+dhe `InvalidTransitionError.ts`.
+
+**Si funksionon:**
+- `Phase` nuk vendos vetë: çdo kalim ia jep objektit të gjendjes dhe ruan gjendjen e re që ai kthen.
+- `PhaseState` i ka të gjitha kalimet, dhe të gjitha hedhin `InvalidTransitionError`.
+- Çdo gjendje konkrete mbishkruan vetëm kalimet që lejon. Tabela e plotë e kalimeve është te §1.2 (T).
+
+```ts
+export abstract class PhaseState {
+  public abstract getStatus(): PhaseStatus;
+  public start(): PhaseState { throw new InvalidTransitionError(this.getStatus(), "start"); }
+  public submit(): PhaseState { throw new InvalidTransitionError(this.getStatus(), "submit"); }
+  public approve(): PhaseState { throw new InvalidTransitionError(this.getStatus(), "approve"); }
+  public requestCorrection(): PhaseState { throw new InvalidTransitionError(this.getStatus(), "requestCorrection"); }
+  public canAddReport(): boolean { return false; }
+}
+
+export class InProgressState extends PhaseState {
+  public getStatus(): PhaseStatus { return PhaseStatus.IN_PROGRESS; }
+  public submit(): PhaseState { return new AwaitingApprovalState(); }
+  public canAddReport(): boolean { return true; }
+}
+
+export class Phase {
+  private state: PhaseState;
+  // id, projectId, name, order, plannedStart, plannedEnd; konstruktori thërret Phase.stateFor(status)
+
+  public submit(): void { this.state = this.state.submit(); }
+  public getStatus(): PhaseStatus { return this.state.getStatus(); }
+
+  private static stateFor(status: PhaseStatus): PhaseState {
+    switch (status) {
+      case PhaseStatus.NOT_STARTED: return new NotStartedState();
+      case PhaseStatus.IN_PROGRESS: return new InProgressState();
+      case PhaseStatus.AWAITING_APPROVAL: return new AwaitingApprovalState();
+      case PhaseStatus.CORRECTION_REQUESTED: return new CorrectionRequestedState();
+      case PhaseStatus.APPROVED: return new ApprovedState();
+    }
+  }
+}
+```
+
+**Çka nuk bëjnë klasat e gjendjes.** Ato nuk e kontrollojnë rolin, detyrat e hapura ose komentin. Këto
+i kontrollon `PhaseService`, sepse kërkojnë thirrje te modulet D dhe C (§2.2). Gjendja përgjigjet
+vetëm për një pyetje: "a lejohet ky kalim nga këtu?"
+
+**Alternativat që u shqyrtuan:**
+
+| Alternativa | Pse nuk u zgjodh |
+|---|---|
+| `switch` sipas gjendjes në çdo metodë të `PhaseService` | Më pak skedarë, por rregullat shpërndahen nëpër 5 metoda, dhe një gjendje e re prek secilën. |
+| Tabelë kalimesh (`{ from, veprimi } → to`) | E shkurtër, por nuk e mban dot sjelljen e veçantë të gjendjeve (p.sh. `canAddReport`), dhe modeli i projektimit nuk duket në kod. |
+
+**Pse State:**
+- Çdo klasë gjendjeje është e vogël dhe testohet vetëm, pa databazë. P.sh. testi me Vitest kontrollon
+  që `new AwaitingApprovalState().submit()` hedh `InvalidTransitionError`.
+- E mbështet vetinë "Modifikueshmëria" të SAD §4.3 dhe skenarin A-3. Për një gjendje të re shtohet
+  një klasë, një vlerë në `PhaseStatus` dhe një rresht në `Phase.stateFor`. Ndryshon edhe `submit()`
+  te dy klasat ekzistuese që kalojnë në gjendjen e re; lista e plotë e ndryshimeve është te §1.2 (T).
+- Kostoja është 6 klasa në vend të një metode me `switch`. Për 5 gjendje kjo kosto është e vogël.
 
 ### 4.7 Strategy: paralajmërimet e buxhetit
 <!-- Owner: B -->
@@ -1166,3 +1554,53 @@ Fotot nuk ruhen si skedarë brenda modulit `tasks`; ato ngarkohen nga shërbimi 
 
 ## 6. Fjalori
 <!-- Owner: A. Albanian term · English term · meaning. -->
+
+Termat janë të renditur sipas alfabetit shqip. Kolona e dytë jep emrin që përdoret në kod.
+
+| Termi shqip | Termi anglisht (në kod) | Kuptimi |
+|---|---|---|
+| Anëtarësi | `ProjectMember`, `MembershipStatus` | Lidhja e një përdoruesi me një projekt, me rolin dhe gjendjen (`INVITED`, `ACTIVE`, `REVOKED`, `REMOVED`). Vetëm anëtari `ACTIVE` ka qasje. |
+| Aprovim | `approvePhase`, `APPROVED` | Vendimi i pronarit që e pranon fazën e dorëzuar. Është gjendje përfundimtare. |
+| Arkitekt | `ARCHITECT` | Rol në projekt. I sheh fazat, raportet dhe fotot, por nuk vendos. |
+| Buxheti i fazës | `PhaseBudget` | Shuma e planifikuar për një fazë, në cent euro, me gjendjen `OPEN` ose `CLOSED`. Mbyllet kur faza aprovohet. |
+| Cent euro | `amountCents` | Mënyra si ruhen paratë: numër i plotë centësh (1 € = 100), pa gabime rrumbullakimi. |
+| Detyrë | `Task` | Një punë konkrete brenda fazës, me afat dhe punëtor të caktuar. Gjendjet: `TODO`, `IN_PROGRESS`, `DONE`. |
+| Detyrë e vonuar | `overdue` | Detyrë që nuk është `DONE` dhe ia ka kaluar afati. Llogaritet gjatë leximit; nuk ruhet si gjendje. |
+| Detyrë korrigjuese | `Task` me `type = CORRECTION` | Detyra që C e krijon vetë kur pronari kërkon korrigjim. Ruan komentin e pronarit. |
+| Dokument | `Document` | Skedar i ngarkuar në projekt. Fatura dhe fotoja janë lloje dokumenti. |
+| Dorëzim për aprovim | `submitForApproval` | Veprimi i kompanisë që e kalon fazën te pronari. Lejohet vetëm kur faza s'ka detyra të hapura. |
+| Fasadë | `Facade`, p.sh. `PhasesFacade` | Klasa e vetme e një moduli që mund ta thërrasin të tjerët. Fsheh klasat e brendshme. |
+| Faturë | `Invoice` | Dokumenti që dëshmon një shpenzim. Është opsionale. |
+| Fazë | `Phase` | Një pjesë e ndërtimit, p.sh. Themelet, Muret, Çatia. Ka 5 gjendje (`PhaseStatus`). |
+| Foto | `Photo`, `photoIds` | Dokument fotografie: dëshmi për një detyrë ose pjesë e një raporti progresi. |
+| Ftesë | `Invitation` | Kërkesa e pronarit që një përdorues ekzistues t'i bashkohet projektit me një rol. |
+| Gjendje | `State`, `status` | Situata në të cilën ndodhet një objekt (fazë, detyrë, shpenzim). Përcakton cilat veprime lejohen. |
+| Kalim | transition | Ndryshimi nga një gjendje në tjetrën përmes një veprimi, p.sh. `IN_PROGRESS` → `AWAITING_APPROVAL`. |
+| Kërkesë për korrigjim | `requestCorrection`, `CORRECTION_REQUESTED` | Vendimi i pronarit që faza të rregullohet, me koment të detyrueshëm. |
+| Kompani | `COMPANY` | Rol në projekt: firma që ndërton. Krijon fazat dhe detyrat, raporton dhe dorëzon. |
+| Kundërshtim i shpenzimit | `disputeExpense`, `DISPUTED` | Pronari nuk e pranon një shpenzim dhe jep arsyen. |
+| Modul | module | Njësi funksionale e sistemit, me përgjegjësi dhe ndërfaqe të vetën. NdërtoKS ka katër. |
+| Ndërfaqe | interface, p.sh. `IPhasesFacade` | Lista e metodave që një klasë premton t'i ofrojë, pa treguar si. |
+| Ngjarje | event, `DomainEvent` | Njoftim se diçka ndodhi, p.sh. `PhaseApproved`. Dërgohet përmes `EventBus`. |
+| Njoftim | `NotificationService` | Mesazhi që i shkon një përdoruesi kur ndodh një ngjarje që e prek. |
+| Op-spec | operation specification | Përshkrimi i një operacioni me sintaksën, para-kushtin dhe pas-kushtin (§2.2). |
+| Paketë | package | Një folder kodi brenda një shtrese, p.sh. `business/phases`. |
+| Pamja e projektit | `ProjectOverview` | Të gjitha fazat e një projekti në një vend, me detyrat dhe kostot. |
+| Para-kusht | precondition | Çka duhet të vlejë para se të thirret një operacion. |
+| Pas-kusht | postcondition | Çka vlen pasi operacioni përfundon me sukses. |
+| Përmbledhja e detyrave | `getPhaseTaskSummary` | Numri i detyrave të një faze: gjithsej, të kryera, të hapura, të vonuara. |
+| Përmbledhja e kostos | `PhaseCostSummary` | Plani, shuma e shpenzuar, mbetja dhe treguesi i buxhetit të një faze. |
+| Prag | `BudgetThresholdReached`, `BudgetAlertStrategy` | Kufiri 80% ose 100% i buxhetit. Kur kalohet, paralajmërohen pronari dhe kompania. |
+| Pronar | `OWNER` | Krijuesi i projektit. Vetëm ai aprovon fazat, kërkon korrigjime dhe fton anëtarë. |
+| Punëtor | `WORKER` | Rol në projekt. I sheh detyrat e veta, ua ndryshon gjendjen dhe ngarkon foto. |
+| Raport progresi | `ProgressReport` | Përditësimi i kompanisë për punën në një fazë, me përshkrim dhe foto. |
+| Repozitor | repository | Klasa e shtresës së të dhënave që lexon dhe shkruan një tabelë me SQL. |
+| Rol | `ProjectRole` | Çka mund të bëjë një anëtar në një projekt: `OWNER`, `COMPANY`, `ARCHITECT` ose `WORKER`. |
+| Shërbim | service, p.sh. `PhaseService` | Klasa që zbaton rregullat e biznesit të një moduli. |
+| Shpenzim | `Expense` | Një kosto e regjistruar për një fazë. Gjendjet: `RECORDED`, `CONFIRMED`, `DISPUTED`. |
+| Shqyrtim i fazës | `PhaseReview` | Vendimi i ruajtur i pronarit për një fazë: aprovim ose kërkesë për korrigjim, me koment, autor dhe kohë. Nuk ndryshohet. |
+| Shtresë | layer | Niveli i kodit: prezantimi, logjika e biznesit, të dhënat. Çdo shtresë thërret vetëm atë poshtë saj. |
+| Token JWT | JWT token | Vargu që merr përdoruesi pas hyrjes. E dërgon me çdo kërkesë që serveri ta njohë. |
+| Transaksion | transaction | Disa ndryshime në databazë që ruhen të gjitha bashkë, ose asnjëri. |
+| Thirrësi | `actorId` | Përdoruesi i kyçur që e kërkon operacionin. Merret nga tokeni JWT. |
+
