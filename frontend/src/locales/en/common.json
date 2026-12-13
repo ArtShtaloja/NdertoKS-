@@ -1,5 +1,34 @@
 {
   "app": { "name": "NdërtoKS" },
+  "auth": {
+    "storyLabel": "NdërtoKS project workspace",
+    "storyEyebrow": "BUILD WITH CONFIDENCE",
+    "storyTitle": "Every detail of your build, in one place.",
+    "storyText": "Coordinate your team, follow progress, and keep your project budget on track.",
+    "storyFooter": "A clearer way to build together",
+    "loginEyebrow": "WELCOME BACK",
+    "loginTitle": "Sign in to NdërtoKS",
+    "loginText": "Enter your details to continue to your workspace.",
+    "signupEyebrow": "GET STARTED",
+    "signupTitle": "Create your account",
+    "signupText": "Set up your account to start coordinating your projects.",
+    "name": "Full name",
+    "phone": "Phone number (optional)",
+    "email": "Email address",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signUp": "Create an account",
+    "createAccount": "Create account",
+    "signOut": "Sign out",
+    "pleaseWait": "Please wait…",
+    "haveAccount": "Already have an account?",
+    "needAccount": "New to NdërtoKS?",
+    "securityNote": "Your account details are protected and kept private.",
+    "errors": {
+      "requestFailed": "We couldn't complete your request. Please try again.",
+      "invalidResponse": "The server response was incomplete. Please try again."
+    }
+  },
   "navigation": {
     "workspace": "Workspace",
     "overview": "Overview",

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import i18n from "../i18n";
 
 const navigation = [
@@ -13,6 +13,7 @@ const navigation = [
 export function AppShell() {
   const { t } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const activeItem = navigation.find((item) => item.to === location.pathname);
 
   const toggleLanguage = () => {
@@ -71,6 +72,7 @@ export function AppShell() {
               <span>◎</span>{i18n.language === "sq" ? "SQ" : "EN"}
             </button>
             <span className="avatar avatar-blue">AS</span>
+            <button className="sign-out-button" type="button" onClick={() => { localStorage.removeItem("ndertoks_token"); localStorage.removeItem("ndertoks_user"); navigate("/login"); }}>{t("auth.signOut")}</button>
           </div>
         </header>
         <div className="page-wrap"><Outlet /></div>
