@@ -15,7 +15,7 @@ Each member fills in their own row and commits it from their own account.
 | | | Projekti & Anëtarësia (`projects`) | | |
 | | | Fazat & Aprovimi (`phases`) | | |
 | | | Buxheti & Shpenzimet (`budget`) | | |
-| | | Detyrat & Afatet (`tasks`) | | |
+| Arlind Shala | [arliindshala](https://github.com/arliindshala) | Detyrat & Afatet (`tasks`) | | |
 
 ### Puna e përbashkët / Shared work
 
