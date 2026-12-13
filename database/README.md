@@ -21,7 +21,7 @@ scripts, so all four local databases stay identical.
 |---|---|---|
 | A | | |
 | B | | |
-| C | | |
+| C | 8.2.4 | 10.4.28-MariaDB |
 | D | | |
 
 XAMPP ships **MariaDB**, not Oracle MySQL. Write SQL that both accept:
