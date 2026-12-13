@@ -1,0 +1,80 @@
+import { useTranslation } from "react-i18next";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import i18n from "../i18n";
+
+const navigation = [
+  { to: "/", key: "navigation.overview", icon: "▦", end: true },
+  { to: "/projects", key: "navigation.projects", icon: "▣" },
+  { to: "/phases", key: "navigation.phases", icon: "◷" },
+  { to: "/budget", key: "navigation.budget", icon: "€" },
+  { to: "/tasks", key: "navigation.tasks", icon: "☷" },
+];
+
+export function AppShell() {
+  const { t } = useTranslation();
+  const location = useLocation();
+  const activeItem = navigation.find((item) => item.to === location.pathname);
+
+  const toggleLanguage = () => {
+    void i18n.changeLanguage(i18n.language === "sq" ? "en" : "sq");
+  };
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <Link className="brand" to="/" aria-label={t("app.name")}>
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-8h6v8M8 9h.01M16 9h.01" />
+            </svg>
+          </span>
+          <span>{t("app.name")}</span>
+        </Link>
+
+        <div className="sidebar-group">
+          <div className="nav-label">{t("navigation.workspace")}</div>
+          <nav className="side-nav" aria-label={t("navigation.workspace")}>
+            {navigation.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
+              >
+                <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+                <span>{t(item.key)}</span>
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+
+        <div className="sidebar-group secondary-nav">
+          <div className="nav-label">{t("navigation.teamArea")}</div>
+          <Link className="nav-item" to="/projects#team"><span className="nav-icon">♧</span><span>{t("navigation.team")}</span></Link>
+          <Link className="nav-item" to="/"><span className="nav-icon">⚙</span><span>{t("navigation.settings")}</span></Link>
+        </div>
+
+        <div className="sidebar-profile">
+          <span className="avatar avatar-light">AS</span>
+          <span className="profile-copy"><strong>{t("profile.name")}</strong><small>{t("profile.role")}</small></span>
+          <span className="profile-menu" aria-hidden="true">···</span>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <div className="breadcrumb"><span>{t("app.name")}</span><span className="breadcrumb-separator">/</span><strong>{activeItem ? t(activeItem.key) : t("navigation.overview")}</strong></div>
+          <div className="top-actions">
+            <div className="search-field"><span aria-hidden="true">⌕</span><span>{t("topbar.search")}</span><kbd>⌘ K</kbd></div>
+            <button className="icon-button notification-button" type="button" aria-label={t("topbar.notifications")}>♧<i /></button>
+            <button className="language-button" type="button" onClick={toggleLanguage} aria-label={t("topbar.changeLanguage")}>
+              <span>◎</span>{i18n.language === "sq" ? "SQ" : "EN"}
+            </button>
+            <span className="avatar avatar-blue">AS</span>
+          </div>
+        </header>
+        <div className="page-wrap"><Outlet /></div>
+      </main>
+    </div>
+  );
+}
