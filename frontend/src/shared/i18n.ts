@@ -1,0 +1,25 @@
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import sqCommon from "../locales/sq/common.json";
+import enCommon from "../locales/en/common.json";
+import sqProjects from "../locales/sq/projects.json";
+import enProjects from "../locales/en/projects.json";
+import sqPhases from "../locales/sq/phases.json";
+import enPhases from "../locales/en/phases.json";
+import sqBudget from "../locales/sq/budget.json";
+import enBudget from "../locales/en/budget.json";
+import sqTasks from "../locales/sq/tasks.json";
+import enTasks from "../locales/en/tasks.json";
+
+void i18n.use(initReactI18next).init({
+  resources: {
+    sq: { common: sqCommon, projects: sqProjects, phases: sqPhases, budget: sqBudget, tasks: sqTasks },
+    en: { common: enCommon, projects: enProjects, phases: enPhases, budget: enBudget, tasks: enTasks },
+  },
+  lng: "sq",
+  fallbackLng: "en",
+  defaultNS: "common",
+  interpolation: { escapeValue: false },
+});
+
+export default i18n;

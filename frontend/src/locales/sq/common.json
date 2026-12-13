@@ -1,0 +1,122 @@
+{
+  "app": { "name": "NdërtoKS" },
+  "navigation": {
+    "workspace": "Hapësira e punës",
+    "overview": "Pamja kryesore",
+    "projects": "Projektet & Ekipi",
+    "phases": "Fazat & Aprovimi",
+    "budget": "Buxheti & Shpenzimet",
+    "tasks": "Detyrat & Afatet",
+    "teamArea": "Të tjera",
+    "team": "Ekipi",
+    "settings": "Konfigurimet"
+  },
+  "profile": { "name": "Arlind Shala", "role": "Anëtar i ekipit" },
+  "topbar": { "search": "Kërko në projekt...", "notifications": "Njoftimet", "changeLanguage": "Ndrysho gjuhën" },
+  "dashboard": {
+    "dateLabel": "E diel, 13 dhjetor 2026",
+    "welcome": "Mirë se erdhe, Arlind 👋",
+    "intro": "Këtu e sheh ecurinë e projektit dhe punët e ekipit.",
+    "updated": "Përditësuar së fundmi · sot",
+    "newProject": "Projekt i ri",
+    "heroAlt": "Ndërtesë e madhe në ndërtim gjatë muzgut",
+    "openProject": "Hap projektin",
+    "quickTitle": "Përmbledhja e projektit",
+    "quickText": "Fokusi i javës: konstruksioni dhe aprovimet.",
+    "quickLink": "Shiko detyrat",
+    "project": {
+      "tag": "PROJEKT AKTIV",
+      "name": "Ndërtimi i objektit banesor “Dardania”",
+      "description": "Një pamje e përmbledhur e fazave, buxhetit dhe punëve të ekipit në një vend.",
+      "location": "Prishtinë, Kosovë",
+      "progress": "Progresi 64%",
+      "deadline": "Afati: 30.06.2027"
+    },
+    "statsTitle": "Treguesit e projektit",
+    "stats": [
+      { "label": "Progresi i projektit", "value": "64%", "trend": "+8%", "note": "nga muaji i kaluar", "icon": "◉" },
+      { "label": "Faza aktive", "value": "3 nga 6", "note": "Struktura dhe konstruksioni", "icon": "◷" },
+      { "label": "Buxheti i përdorur", "value": "64.000 €", "note": "nga gjithsej 100.000 €", "icon": "€" },
+      { "label": "Detyra të hapura", "value": "12", "note": "3 me afat këtë javë", "icon": "☷" }
+    ],
+    "modulesTitle": "Modulet e projektit",
+    "modulesHint": "Katër pjesë të punës, të lidhura në një hapësirë të vetme.",
+    "modulesCount": "MODULE",
+    "openModule": "Hap modulin",
+    "modules": [
+      { "key": "projects", "title": "Projekti & Anëtarësia", "description": "Detajet e projektit, rolet dhe ekipi.", "icon": "▣", "path": "/projects", "badge": "01" },
+      { "key": "phases", "title": "Fazat & Aprovimi", "description": "Planifikimi, progresi dhe miratimet.", "icon": "◷", "path": "/phases", "badge": "02" },
+      { "key": "budget", "title": "Buxheti & Shpenzimet", "description": "Kostot, faturat dhe buxheti i mbetur.", "icon": "€", "path": "/budget", "badge": "03" },
+      { "key": "tasks", "title": "Detyrat & Afatet", "description": "Puna e ekipit dhe datat e dorëzimit.", "icon": "☷", "path": "/tasks", "badge": "04" }
+    ],
+    "progressTitle": "Ecuria dhe puna e ekipit",
+    "projectLabel": "Projekti: Dardania",
+    "allLink": "Shiko të gjitha",
+    "phasePlan": "Fazat e projektit",
+    "phasePlanHint": "Planifikimi kundrejt progresit aktual",
+    "overallProgress": "Progresi i përgjithshëm",
+    "phases": [
+      { "name": "Planifikimi", "progress": 100, "state": "Përfunduar" },
+      { "name": "Përgatitja", "progress": 100, "state": "Përfunduar" },
+      { "name": "Konstruksioni", "progress": 68, "state": "Në proces" },
+      { "name": "Instalimet", "progress": 18, "state": "Në pritje" },
+      { "name": "Përfundimi", "progress": 0, "state": "Në pritje" }
+    ],
+    "nextTasksTitle": "Detyrat e radhës",
+    "tasksHint": "Afatet dhe përgjegjësit për këtë javë",
+    "tasks": [
+      { "title": "Kontrolli i armaturës në katin e dytë", "owner": "Besnik K.", "deadline": "15 dhjetor", "state": "Në proces", "tone": "amber" },
+      { "title": "Aprovimi i planit të instalimeve", "owner": "Arlind S.", "deadline": "16 dhjetor", "state": "Në pritje", "tone": "blue" },
+      { "title": "Porosia e materialit për fasadë", "owner": "Gresa E.", "deadline": "18 dhjetor", "state": "Në proces", "tone": "amber" }
+    ],
+    "teamTitle": "Ekipi i projektit",
+    "memberCount": "4 anëtarë aktivë",
+    "active": "Aktiv",
+    "members": [
+      { "initials": "AS", "name": "Arlind Shala", "role": "Pronari i projektit", "tone": "avatar-blue" },
+      { "initials": "GS", "name": "Gresa Elshani", "role": "Menaxhere projekti", "tone": "avatar-pink" },
+      { "initials": "AJ", "name": "Art Shtaloja", "role": "Arkitekt", "tone": "avatar-violet" },
+      { "initials": "JA", "name": "Jon Aliu", "role": "Inxhinier", "tone": "avatar-green" }
+    ],
+    "budgetTitle": "Përmbledhje e buxhetit",
+    "budgetHint": "Shpenzimet kundrejt planit",
+    "budgetState": "Brenda buxhetit",
+    "total": "100.000 €",
+    "spent": "64.000 €",
+    "remaining": "36.000 €",
+    "spentLabel": "Shpenzuar",
+    "remainingLabel": "Në dispozicion",
+    "budgetCategory": "Konstruksioni & materialet",
+    "galleryTitle": "Galeria e projektit",
+    "galleryHint": "Pamje ilustruese nga punimet në terren.",
+    "projectPhotos": "Fotot e projektit",
+    "gallery": [
+      { "src": "/photos/pexels-njeromin-12314551.jpg", "title": "Puna në terren", "caption": "Ekipi gjatë punimeve në objekt" },
+      { "src": "/photos/pexels-matreding-7108784.jpg", "title": "Struktura e objektit", "caption": "Pamje nga konstruksioni" },
+      { "src": "/photos/pexels-matreding-7108779.jpg", "title": "Punimet e jashtme", "caption": "Progresi në kantier" }
+    ],
+    "activityTitle": "Aktiviteti i fundit",
+    "activityHint": "Përditësimet e fundit nga anëtarët e ekipit.",
+    "liveSample": "Pamje shembull",
+    "activity": [
+      { "initials": "AJ", "name": "Art Shtaloja", "action": "aprovon planin e themeleve.", "time": "Sot · 09:42", "tone": "avatar-violet" },
+      { "initials": "GS", "name": "Gresa Elshani", "action": "përditëson progresin e fazës së konstruksionit.", "time": "Dje · 16:10", "tone": "avatar-pink" },
+      { "initials": "JA", "name": "Jon Aliu", "action": "shton raportin javor të punimeve.", "time": "Dje · 11:25", "tone": "avatar-green" }
+    ],
+    "footer": "NdërtoKS · Pamje paraprake me të dhëna shembull"
+  },
+  "modulePreview": {
+    "eyebrow": "Hapësira e modulit",
+    "title": "Pamje paraprake e modulit",
+    "description": "Kjo faqe tregon vendin ku do të shfaqen të dhënat dhe veprimet e modulit.",
+    "designStatus": "Dizajn shembull",
+    "sampleCardDescription": "Përmbajtja dhe funksionet e modulit do të shtohen sipas DDD-së.",
+    "backToOverview": "Kthehu te pamja kryesore"
+  },
+  "modules": {
+    "projects": { "title": "Projekti & Anëtarësia", "description": "Të dhënat e projektit, rolet dhe anëtarët e ekipit.", "icon": "▣", "previewItems": ["Projektet e mia", "Anëtarët e ekipit", "Ftesat në pritje"] },
+    "phases": { "title": "Fazat & Aprovimi", "description": "Fazat e punës, raportet e progresit dhe vendimet.", "icon": "◷", "previewItems": ["Fazat e projektit", "Raportet e progresit", "Aprovimet në pritje"] },
+    "budget": { "title": "Buxheti & Shpenzimet", "description": "Buxheti i planifikuar dhe shpenzimet e projektit.", "icon": "€", "previewItems": ["Përmbledhja e buxhetit", "Shpenzimet e fundit", "Faturat në shqyrtim"] },
+    "tasks": { "title": "Detyrat & Afatet", "description": "Detyrat, përgjegjësit dhe afatet e ekipit.", "icon": "☷", "previewItems": ["Detyrat e mia", "Detyrat sipas fazës", "Afatet e ardhshme"] }
+  }
+}
