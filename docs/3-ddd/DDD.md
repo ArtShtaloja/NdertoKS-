@@ -14,7 +14,188 @@ The code (Requirement 4) must match this document: the same packages, classes an
 <!-- Owner: D -->
 
 #### Diagram klase
+
+**Figura 1.1-a: Klasat e modulit D nëpër shtresa dhe varësitë e tyre**
+
+```mermaid
+classDiagram
+    direction TB
+
+    namespace presentation_projects {
+        class ProjectController {
+            -facade: IProjectsFacade
+            +create(req, res)
+            +invite(req, res)
+            +accept(req, res)
+            +revoke(req, res)
+            +remove(req, res)
+            +listMyProjects(req, res)
+            +listMyInvitations(req, res)
+            +listMembers(req, res)
+        }
+    }
+
+    namespace business_projects {
+        class IProjectsFacade {
+            <<interface>>
+            +createProject(name, address, municipality, plannedEndDate) Project
+            +inviteMember(projectId, email, role) Invitation
+            +acceptInvitation(invitationId) ProjectMember
+            +revokeInvitation(invitationId) void
+            +removeMember(projectId, memberId) void
+            +listMyProjects(userId) Project[]
+            +listMyInvitations(userId) Invitation[]
+            +listProjectMembers(projectId) ProjectMember[]
+            +assertProjectRole(projectId, userId, roles) void
+        }
+        class ProjectsFacade {
+            -service: ProjectService
+        }
+        class ProjectService {
+            -projects: ProjectRepository
+            -members: ProjectMemberRepository
+            -invitations: InvitationRepository
+            -auth: AuthService
+            -bus: EventBus
+            +createProject(...)
+            +inviteMember(...)
+            +acceptInvitation(...)
+            +revokeInvitation(...)
+            +removeMember(...)
+            +listMyProjects(...)
+            +listMyInvitations(...)
+            +listProjectMembers(...)
+            +assertProjectRole(...)
+            -currentUserId() number
+            -assertOwner(projectId, userId) void
+        }
+        class Project {
+            +id: number
+            +name: string
+            +address: string
+            +municipality: string
+            +startDate: string
+            +plannedEndDate: string
+        }
+        class ProjectMember {
+            +id: number
+            +projectId: number
+            +userId: number
+            +role: ProjectRole
+            +status: MembershipStatus
+            +joinedAt: string
+        }
+        class Invitation {
+            +id: number
+            +projectId: number
+            +inviteeId: number
+            +role: ProjectRole
+            +status: InvitationStatus
+            +createdAt: string
+            +acceptedAt: string?
+        }
+        class ProjectRole {
+            <<enumeration>>
+            OWNER
+            COMPANY
+            ARCHITECT
+            WORKER
+        }
+        class MembershipStatus {
+            <<enumeration>>
+            ACTIVE
+            REMOVED
+        }
+        class InvitationStatus {
+            <<enumeration>>
+            INVITED
+            REVOKED
+        }
+    }
+
+    namespace data_projects {
+        class ProjectRepository {
+            +insert(project) ProjectRecord
+            +findById(projectId) ProjectRecord
+            +findByUser(userId) ProjectRecord[]
+        }
+        class ProjectMemberRepository {
+            +insert(member) ProjectMemberRecord
+            +findByProject(projectId) ProjectMemberRecord[]
+            +findActiveByUserAndProject(projectId, userId) ProjectMemberRecord
+            +updateStatus(memberId, from, to) boolean
+        }
+        class InvitationRepository {
+            +insert(invitation) InvitationRecord
+            +findById(invitationId) InvitationRecord
+            +findByInvitee(userId) InvitationRecord[]
+            +updateStatus(invitationId, from, to) boolean
+            +markAccepted(invitationId) boolean
+        }
+        class ProjectRecord {
+            <<interface>>
+        }
+        class ProjectMemberRecord {
+            <<interface>>
+        }
+        class InvitationRecord {
+            <<interface>>
+        }
+    }
+
+    namespace business_shared {
+        class AuthService {
+            <<shared>>
+            +getCurrentUserId() number
+        }
+        class EventBus {
+            <<singleton>>
+            +publish(event) void
+            +subscribe(eventType, handler) void
+        }
+        class NotificationService {
+            <<shared>>
+            +handle(event) void
+        }
+    }
+
+    ProjectController ..> IProjectsFacade : thërret
+    IProjectsFacade <|.. ProjectsFacade
+    ProjectsFacade --> ProjectService : delegon
+    ProjectService --> ProjectRepository
+    ProjectService --> ProjectMemberRepository
+    ProjectService --> InvitationRepository
+    ProjectService ..> AuthService : merr përdoruesin e kyçur
+    ProjectService ..> EventBus : publikon ngjarje
+    EventBus ..> NotificationService : dërgon ngjarjet
+    ProjectRepository ..> ProjectRecord
+    ProjectMemberRepository ..> ProjectMemberRecord
+    InvitationRepository ..> InvitationRecord
+    Project "1" --> "0..*" ProjectMember : ka
+    Project "1" --> "0..*" Invitation : ka
+    ProjectMember --> ProjectRole
+    ProjectMember --> MembershipStatus
+    Invitation --> ProjectRole
+    Invitation --> InvitationStatus
+```
+
+`IProjectsFacade` ruan të njëjtën sintaksë si SAD §4.2. `ProjectController` nuk merr `actorId` si
+parametër të fasadës; për veprimet që kërkojnë përdoruesin e kyçur, `ProjectService` e merr atë nga
+`AuthService.getCurrentUserId()`. `ProjectMemberRepository` ruan gjendjen `ACTIVE` ose `REMOVED`,
+ndërsa `InvitationRepository` ruan ftesën `INVITED` ose `REVOKED`; pranimi krijon anëtarësinë
+`ACTIVE` dhe shënon ftesën si të pranuar.
+
 #### DeSCRIPTR
+
+| Pjesa | Përshkrimi i modulit D |
+|---|---|
+| **S – Gjendjet** | `ProjectMember.status` është `ACTIVE` ose `REMOVED`; `Invitation.status` është `INVITED` ose `REVOKED`. Krijimi i projektit bën krijuesin `OWNER/ACTIVE`; pranimi i ftesës krijon anëtarësinë `ACTIVE`, ndërsa largimi e kalon në `REMOVED`. |
+| **C – Bashkëpunimet** | `ProjectController` thërret vetëm `IProjectsFacade`; `ProjectsFacade` delegon te `ProjectService`. Shërbimi përdor tre repozitorët, merr përdoruesin e kyçur nga `AuthService`, publikon ngjarje përmes `EventBus` dhe i lë njoftimet te `NotificationService`. |
+| **R – Përgjegjësitë** | Krijon projektin; fton përdorues ekzistues; pranon ose tërheq ftesa; largon anëtarë; liston projektet, ftesat dhe anëtarët; kontrollon rolet për A, B dhe C. |
+| **I – Ndërfaqja** | `IProjectsFacade` ekspozon nëntë operacionet e SAD §4.2. `assertProjectRole(projectId, userId, roles)` është kontrata e përdorur nga modulet e tjera. |
+| **P – Vetitë** | Vetëm pronari aktiv fton, tërheq ftesa ose largon anëtarë. Roli `OWNER` nuk jepet përmes ftesës dhe pronari nuk mund të largohet. Qasje jep vetëm anëtarësia `ACTIVE` me rolin e kërkuar; roli është i kufizuar në projektin përkatës. |
+| **T – Kalimet** | `createProject` krijon `OWNER/ACTIVE`; `inviteMember` krijon `INVITED`; `acceptInvitation` krijon `ACTIVE`; `revokeInvitation` kalon `INVITED → REVOKED`; `removeMember` kalon `ACTIVE → REMOVED`. Kalimet që nuk janë në tabelë refuzohen. |
+| **R – Marrëdhëniet** | `Project` ka anëtarësitë dhe ftesat e veta. `ProjectMember` dhe `Invitation` ruajnë `userId`, `projectId`, rolin dhe gjendjen; `User` është koncept i përbashkët dhe D nuk menaxhon autentifikimin. Modulet A, B dhe C thërrasin vetëm `assertProjectRole`; D nuk thërret modulet e tyre. |
 
 ### 1.2 Moduli A: Fazat & Aprovimi
 <!-- Owner: A -->
@@ -852,7 +1033,15 @@ classDiagram
 
 | Operacioni | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| | | | |
+| Krijo projekt | `createProject(name, address, municipality, plannedEndDate): Project` | `AuthService.getCurrentUserId()` kthen një përdorues të autentikuar | Krijohet projekti me `startDate` të ditës aktuale; krijuesi krijohet si `OWNER/ACTIVE`. |
+| Fto anëtar | `inviteMember(projectId, email, role): Invitation` | Përdoruesi i kyçur është pronari aktiv i projektit; `email` i përket një përdoruesi ekzistues; `role` është `COMPANY`, `ARCHITECT` ose `WORKER` | Krijohet ftesa `INVITED`; publikohet `ProjectInvitationCreated(projectId, invitationId, inviteeId, role)`. |
+| Prano ftesën | `acceptInvitation(invitationId): ProjectMember` | Përdoruesi i kyçur përputhet me të ftuarin; ftesa është `INVITED` | Ftesa shënohet e pranuar; krijohet anëtarësia `ACTIVE` me rolin e ftesës; publikohet `ProjectMemberAdded(projectId, ownerId, userId, role)`. |
+| Tërhiq ftesën | `revokeInvitation(invitationId): void` | Përdoruesi i kyçur është pronari i projektit; ftesa është `INVITED` | Ftesa kalon në `REVOKED`; i ftuari nuk fiton qasje. |
+| Largo anëtarin | `removeMember(projectId, memberId): void` | Përdoruesi i kyçur është pronari aktiv; anëtari i synuar është `ACTIVE` dhe nuk është pronari | Anëtarësia kalon në `REMOVED`; kontrolli i radhës përmes `assertProjectRole` refuzohet. |
+| Listo projektet e mia | `listMyProjects(userId): Project[]` | Përdoruesi i kyçur përputhet me `userId` | Kthehen vetëm projektet me anëtarësi `ACTIVE` për atë përdorues; të dhënat nuk ndryshojnë. |
+| Listo ftesat e mia | `listMyInvitations(userId): Invitation[]` | Përdoruesi i kyçur përputhet me `userId` | Kthehen vetëm ftesat `INVITED` për atë përdorues; të dhënat nuk ndryshojnë. |
+| Listo anëtarët | `listProjectMembers(projectId): ProjectMember[]` | Përdoruesi i kyçur është anëtar aktiv i projektit | Kthehen vetëm anëtarësitë `ACTIVE` dhe rolet e tyre; të dhënat nuk ndryshojnë. |
+| Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): void` | Projekti ekziston; `roles` përmban të paktën një rol të vlefshëm | Përfundon vetëm nëse `userId` është anëtar `ACTIVE` me një nga rolet e kërkuara; përndryshe hidhet gabim autorizimi. |
 
 #### BudgetService
 <!-- Owner: B -->
@@ -916,6 +1105,16 @@ Varësitë ndjekin drejtimin `presentation → business → data`. Modulet e tje
 
 ### 4.1 Facade: ProjectsFacade
 <!-- Owner: D -->
+
+`ProjectsFacade` është hyrja e vetme publike e modulit `projects` dhe zbaton `IProjectsFacade`.
+Ajo delegon nëntë operacionet e SAD §4.2 te `ProjectService`, pa mbajtur rregulla biznesi ose qasje
+drejtpërdrejt në databazë. `ProjectController` e përdor për rrugët e projektit dhe të anëtarësisë;
+modulet A, B dhe C e përdorin vetëm për `assertProjectRole(projectId, userId, roles)`.
+
+Sintaksa e fasadës mbetet saktësisht ajo e SAD-it: nuk shtohet `actorId` në ndërfaqe. Për
+veprimet që kanë nevojë për përdoruesin e kyçur, `ProjectService` e merr atë nga `AuthService`;
+`ProjectController` nuk kalon identitetin si parametër të ri. Klasat `ProjectService`,
+repozitoret dhe llogjika e gjendjeve mbeten të fshehura nga modulet e jashtme.
 
 ### 4.2 Facade: PhasesFacade
 <!-- Owner: A -->
