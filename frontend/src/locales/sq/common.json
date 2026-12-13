@@ -1,5 +1,34 @@
 {
   "app": { "name": "NdërtoKS" },
+  "auth": {
+    "storyLabel": "Hapësira e projektit NdërtoKS",
+    "storyEyebrow": "NDËRTO ME BESIM",
+    "storyTitle": "Çdo detaj i ndërtimit, në një vend.",
+    "storyText": "Koordino ekipin, ndiq progresin dhe mbaje buxhetin e projektit nën kontroll.",
+    "storyFooter": "Një mënyrë më e qartë për të ndërtuar së bashku",
+    "loginEyebrow": "MIRË SE U KTHYET",
+    "loginTitle": "Hyr në NdërtoKS",
+    "loginText": "Shkruaj të dhënat për të vazhduar te hapësira jote e punës.",
+    "signupEyebrow": "FILLO KËTU",
+    "signupTitle": "Krijo llogarinë tënde",
+    "signupText": "Hap llogarinë për të filluar koordinimin e projekteve.",
+    "name": "Emri dhe mbiemri",
+    "phone": "Numri i telefonit (opsional)",
+    "email": "Adresa e emailit",
+    "password": "Fjalëkalimi",
+    "signIn": "Hyr",
+    "signUp": "Krijo llogari",
+    "createAccount": "Krijo llogarinë",
+    "signOut": "Dil",
+    "pleaseWait": "Prit pak…",
+    "haveAccount": "Ke tashmë llogari?",
+    "needAccount": "E re në NdërtoKS?",
+    "securityNote": "Të dhënat e llogarisë ruhen në mënyrë private dhe të sigurt.",
+    "errors": {
+      "requestFailed": "Kërkesa nuk u krye. Provo përsëri.",
+      "invalidResponse": "Përgjigjja nga serveri ishte e paplotë. Provo përsëri."
+    }
+  },
   "navigation": {
     "workspace": "Hapësira e punës",
     "overview": "Pamja kryesore",
