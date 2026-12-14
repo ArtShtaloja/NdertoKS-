@@ -1,1 +1,66 @@
-{}
+{
+  "eyebrow": "Hapësira e punës",
+  "title": "Projektet e mia",
+  "subtitle": "Menaxho projektet e ndërtimit dhe anëtarësitë.",
+  "tabs": {
+    "label": "Projektet dhe ftesat",
+    "projects": "Projektet",
+    "invitations": "Ftesat"
+  },
+  "create": { "title": "Krijo projekt të ri" },
+  "members": {
+    "eyebrow": "Ekipi i projektit",
+    "title": "Anëtarët",
+    "count": "{{count}} anëtarë",
+    "empty": "Nuk ka anëtarë aktivë për t’u shfaqur.",
+    "user": "Përdoruesi #{{id}}"
+  },
+  "invite": {
+    "title": "Fto anëtar",
+    "sent": "Ftesa u dërgua. Përdoruesi mund ta pranojë nga lista e ftesave."
+  },
+  "invitation": {
+    "projectFallback": "Projekti #{{id}}",
+    "role": "Roli i propozuar: {{role}}"
+  },
+  "fields": {
+    "name": "Emri i projektit",
+    "address": "Adresa",
+    "municipality": "Komuna",
+    "startDate": "Fillimi",
+    "plannedEndDate": "Përfundimi i planifikuar",
+    "email": "Email-i i përdoruesit",
+    "role": "Roli në projekt"
+  },
+  "roles": {
+    "OWNER": "Pronar",
+    "COMPANY": "Kompani",
+    "ARCHITECT": "Arkitekt",
+    "WORKER": "Punëtor"
+  },
+  "membership": { "ACTIVE": "Aktiv", "REMOVED": "Larguar" },
+  "states": {
+    "loading": "Duke ngarkuar…",
+    "active": "Anëtarësi aktive",
+    "noProjects": "Nuk ke ende projekte. Krijo projektin e parë për të filluar.",
+    "noInvitations": "Nuk ke ftesa të hapura."
+  },
+  "actions": {
+    "newProject": "Projekt i ri",
+    "closeForm": "Mbyll formularin",
+    "cancel": "Anulo",
+    "create": "Krijo projektin",
+    "saving": "Duke ruajtur…",
+    "viewMembers": "Shiko ekipin",
+    "accept": "Prano ftesën",
+    "sendInvite": "Dërgo ftesën",
+    "remove": "Largo",
+    "backToProjects": "Kthehu te projektet",
+    "retry": "Provo përsëri"
+  },
+  "errors": {
+    "load": "Të dhënat nuk u ngarkuan. Kontrollo lidhjen dhe provo përsëri.",
+    "save": "Veprimi nuk u krye. Kontrollo të dhënat dhe provo përsëri.",
+    "projectNotFound": "Projekti nuk u gjet ose nuk ke qasje në të."
+  }
+}
