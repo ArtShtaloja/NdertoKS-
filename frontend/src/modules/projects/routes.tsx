@@ -1,6 +1,8 @@
 import type { RouteObject } from "react-router-dom";
-import { ModulePreviewPage } from "../../shared/pages/ModulePreviewPage";
+import { ProjectsPage } from "./ProjectsPage";
+import { ProjectMembersPage } from "./ProjectMembersPage";
 
 export const projectsRoutes: RouteObject[] = [
-  { path: "projects", element: <ModulePreviewPage moduleKey="projects" /> },
+  { path: "projects", element: <ProjectsPage /> },
+  { path: "projects/:projectId", element: <ProjectMembersPage /> },
 ];

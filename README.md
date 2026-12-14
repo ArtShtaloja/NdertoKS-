@@ -12,7 +12,7 @@ Each member fills in their own row and commits it from their own account.
 
 | Anëtari (Member) | GitHub | Moduli (Module) | Paketat (Packages) | Klasat (Classes) |
 |---|---|---|---|---|
-| | | Projekti & Anëtarësia (`projects`) | | |
+| Gresa Elshani | [Gressa54](https://github.com/Gressa54) | Projekti & Anëtarësia (`projects`) | `backend/src/business/projects` | `IProjectsFacade`, `Project`, `ProjectMember`, `Invitation`, `ProjectRole`, `MembershipStatus`, `InvitationStatus` |
 | | | Fazat & Aprovimi (`phases`) | | |
 | | | Buxheti & Shpenzimet (`budget`) | | |
 | Arlind Shala | [arliindshala](https://github.com/arliindshala) | Detyrat & Afatet (`tasks`) | | |

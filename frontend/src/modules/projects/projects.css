@@ -1,0 +1,52 @@
+.projects-page,.project-members-page{animation:page-in .25s ease both}
+.projects-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}
+.projects-heading h1{margin:5px 0;color:var(--navy);font:750 26px/1.2 Manrope,sans-serif;letter-spacing:-.5px}
+.projects-heading p{margin:0;color:var(--muted);font-size:13px}
+.projects-heading-actions{display:flex;gap:9px;align-items:center}
+.projects-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.projects-tab{border:0;background:transparent;color:var(--muted);padding:11px 14px;font-size:12px;font-weight:700;border-bottom:2px solid transparent}
+.projects-tab.active{color:var(--blue);border-color:var(--blue)}
+.projects-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:6px;border-radius:99px;background:#edf3f8;color:#58728d;font-size:10px}
+.projects-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.project-card,.project-panel,.project-form-card{background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 8px 24px #1b355008}
+.project-card{padding:19px;display:grid;gap:16px;transition:transform .16s,box-shadow .16s}
+.project-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.project-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.project-card-icon,.project-invite-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:var(--blue-light);color:var(--blue);font-size:19px}
+.project-card h2{margin:0 0 5px;color:var(--navy);font:700 17px Manrope,sans-serif}
+.project-location{margin:0;color:var(--muted);font-size:12px}
+.project-card-meta{display:flex;flex-wrap:wrap;gap:8px 20px;color:#63768b;font-size:11px}
+.project-card-meta span{display:flex;align-items:center;gap:6px}
+.project-card-footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #edf1f5;padding-top:13px}
+.project-role{display:inline-flex;align-items:center;border-radius:99px;background:#edf6f2;color:#35775f;padding:5px 9px;font-size:10px;font-weight:700}
+.project-open-link,.project-back-link{color:var(--blue);font-size:11px;font-weight:700;text-decoration:none}
+.project-open-link:hover,.project-back-link:hover{text-decoration:underline}
+.project-empty,.project-message{padding:34px 20px;text-align:center;background:#fff;border:1px dashed #d9e2eb;border-radius:13px;color:var(--muted);font-size:13px}
+.project-message.error{border-style:solid;border-color:#f1c7bf;background:#fff8f6;color:#a34e40}
+.project-invitations{display:grid;gap:10px}
+.project-invitation{display:flex;align-items:center;gap:13px;padding:15px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.project-invitation-copy{min-width:0;flex:1}.project-invitation-copy strong{display:block;color:var(--navy);font-size:13px}.project-invitation-copy span{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+.project-form-card{padding:19px;margin:0 0 18px}
+.project-form-title{margin:0 0 14px;color:var(--navy);font:700 15px Manrope,sans-serif}
+.project-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.project-field{display:grid;gap:6px}.project-field.full{grid-column:1/-1}
+.project-field label{color:#52677d;font-size:11px;font-weight:700}
+.project-field input,.project-field select{width:100%;height:40px;padding:0 11px;border:1px solid #dce5ed;border-radius:8px;background:#fff;color:var(--ink);font:12px "DM Sans",sans-serif;outline:none}
+.project-field input:focus,.project-field select:focus{border-color:#79a8d0;box-shadow:0 0 0 3px #e6f1fa}
+.project-form-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:14px}
+.projects-page .button-secondary,.project-members-page .button-secondary{background:#eef3f7;color:#52677d;box-shadow:none}
+.projects-page .button-secondary:hover,.project-members-page .button-secondary:hover{background:#e2eaf1}
+.projects-page .button:disabled,.project-members-page .button:disabled{cursor:wait;opacity:.65;transform:none}
+.project-form-error{margin:10px 0 0;color:#a34e40;font-size:11px}
+.project-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.project-members-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(270px,.8fr);gap:16px;align-items:start}
+.project-panel{padding:18px}.project-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.project-panel-heading h2{margin:0;color:var(--navy);font:700 15px Manrope,sans-serif}.project-panel-heading span{color:var(--muted);font-size:11px}
+.project-member-list{display:grid}.project-member-row{display:flex;align-items:center;gap:11px;padding:12px 2px;border-top:1px solid #edf1f5}
+.project-member-avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#eaf3fb;color:var(--blue);font-size:11px;font-weight:700}
+.project-member-copy{flex:1;min-width:0}.project-member-copy strong{display:block;color:var(--ink);font-size:12px}.project-member-copy span{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+.project-member-row .button{padding:6px 9px;font-size:10px}
+.project-feedback{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#fff8f6;color:#a34e40;font-size:11px}
+.project-feedback.success{background:#edf7f2;color:#35775f}
+@media(max-width:850px){.projects-grid{grid-template-columns:1fr}.project-members-layout{grid-template-columns:1fr}}
+@media(max-width:560px){.projects-heading{align-items:flex-start;flex-direction:column}.projects-heading-actions{width:100%}.projects-heading-actions .button{flex:1;justify-content:center}.project-form-grid{grid-template-columns:1fr}.project-field.full{grid-column:auto}.project-invitation{align-items:flex-start;flex-wrap:wrap}.project-invitation>.button{margin-left:55px}.project-member-row{flex-wrap:wrap}.project-member-row .button{margin-left:45px}}

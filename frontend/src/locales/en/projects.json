@@ -1,1 +1,66 @@
-{}
+{
+  "eyebrow": "Workspace",
+  "title": "My projects",
+  "subtitle": "Manage building projects and their memberships.",
+  "tabs": {
+    "label": "Projects and invitations",
+    "projects": "Projects",
+    "invitations": "Invitations"
+  },
+  "create": { "title": "Create a new project" },
+  "members": {
+    "eyebrow": "Project team",
+    "title": "Members",
+    "count": "{{count}} members",
+    "empty": "There are no active members to show.",
+    "user": "User #{{id}}"
+  },
+  "invite": {
+    "title": "Invite a member",
+    "sent": "Invitation sent. The user can accept it from the invitations list."
+  },
+  "invitation": {
+    "projectFallback": "Project #{{id}}",
+    "role": "Proposed role: {{role}}"
+  },
+  "fields": {
+    "name": "Project name",
+    "address": "Address",
+    "municipality": "Municipality",
+    "startDate": "Start",
+    "plannedEndDate": "Planned end",
+    "email": "User email",
+    "role": "Project role"
+  },
+  "roles": {
+    "OWNER": "Owner",
+    "COMPANY": "Company",
+    "ARCHITECT": "Architect",
+    "WORKER": "Worker"
+  },
+  "membership": { "ACTIVE": "Active", "REMOVED": "Removed" },
+  "states": {
+    "loading": "Loading…",
+    "active": "Active membership",
+    "noProjects": "You do not have any projects yet. Create your first project to get started.",
+    "noInvitations": "You have no open invitations."
+  },
+  "actions": {
+    "newProject": "New project",
+    "closeForm": "Close form",
+    "cancel": "Cancel",
+    "create": "Create project",
+    "saving": "Saving…",
+    "viewMembers": "View team",
+    "accept": "Accept invitation",
+    "sendInvite": "Send invitation",
+    "remove": "Remove",
+    "backToProjects": "Back to projects",
+    "retry": "Try again"
+  },
+  "errors": {
+    "load": "The data could not be loaded. Check your connection and try again.",
+    "save": "The action could not be completed. Check the details and try again.",
+    "projectNotFound": "The project was not found or you do not have access to it."
+  }
+}
