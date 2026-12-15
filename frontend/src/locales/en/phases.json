@@ -1,1 +1,99 @@
-{}
+{
+  "eyebrow": "Phases & Approval",
+  "loading": "Loading...",
+  "status": {
+    "NOT_STARTED": "Not started",
+    "IN_PROGRESS": "In progress",
+    "AWAITING_APPROVAL": "Awaiting approval",
+    "CORRECTION_REQUESTED": "Correction requested",
+    "APPROVED": "Approved"
+  },
+  "picker": {
+    "title": "Choose a project",
+    "subtitle": "Phases are shown one project at a time.",
+    "open": "Open phases",
+    "noProjects": "You are not a member of any project yet.",
+    "loadFailed": "The project list could not be loaded. You can open a project by its number.",
+    "byId": "Project number"
+  },
+  "overview": {
+    "title": "Project phases",
+    "subtitle": "Project #{{projectId}} · {{approved}} of {{total}} phases approved",
+    "otherProject": "Other project",
+    "empty": "This project has no phases yet."
+  },
+  "actions": {
+    "newPhase": "New phase",
+    "closeForm": "Close",
+    "create": "Create phase",
+    "saving": "Saving...",
+    "start": "Start phase",
+    "submit": "Submit for approval"
+  },
+  "form": {
+    "title": "New phase",
+    "name": "Phase name",
+    "namePlaceholder": "e.g. Foundations",
+    "order": "Order",
+    "plannedStart": "Planned start",
+    "plannedEnd": "Planned end"
+  },
+  "tasks": {
+    "title": "Tasks",
+    "short": "{{done}}/{{total}} tasks done",
+    "overdue_one": "{{count}} task overdue",
+    "overdue_other": "{{count}} tasks overdue",
+    "done": "Done",
+    "open": "Open",
+    "late": "Overdue"
+  },
+  "costs": {
+    "title": "Costs",
+    "short": "{{spent}} of {{planned}}",
+    "planned": "Budget",
+    "spent": "Spent",
+    "remaining": "Remaining",
+    "status": {
+      "WITHIN_BUDGET": "Within budget",
+      "NEAR_LIMIT": "Near the limit",
+      "OVER_BUDGET": "Over budget"
+    }
+  },
+  "report": {
+    "title": "Progress report",
+    "description": "What was done",
+    "placeholder": "Describe the work done...",
+    "send": "Save report"
+  },
+  "decision": {
+    "title": "Your decision",
+    "hint": "The company has submitted this phase. Approve it, or write what must be corrected.",
+    "comment": "Comment",
+    "commentRequired": "Write what must be corrected.",
+    "approve": "Approve",
+    "requestCorrection": "Request correction",
+    "APPROVED": "Approved",
+    "CORRECTION_REQUESTED": "Correction requested",
+    "noComment": "No comment"
+  },
+  "detail": {
+    "back": "All phases",
+    "eyebrow": "Phase {{order}}",
+    "correctionAsked": "The owner asked for a correction:",
+    "approved": "The owner has approved this phase.",
+    "reports": "Progress reports",
+    "noReports": "No reports yet.",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "decisions": "Owner's decisions",
+    "noDecisions": "No decisions yet."
+  },
+  "errors": {
+    "invalid": "Some data is not valid. Check the fields.",
+    "session": "Your session has expired. Please log in again.",
+    "forbidden": "You are not allowed to do this in this project.",
+    "notFound": "The phase was not found.",
+    "conflict": "This is not allowed right now: the phase has open tasks or was changed meanwhile. Reload the page.",
+    "generic": "Something went wrong. Please try again."
+  }
+}
