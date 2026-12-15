@@ -13,7 +13,7 @@ Each member fills in their own row and commits it from their own account.
 | Anëtari (Member) | GitHub | Moduli (Module) | Paketat (Packages) | Klasat (Classes) |
 |---|---|---|---|---|
 | Gresa Elshani | [Gressa54](https://github.com/Gressa54) | Projekti & Anëtarësia (`projects`) | `backend/src/business/projects` | `IProjectsFacade`, `Project`, `ProjectMember`, `Invitation`, `ProjectRole`, `MembershipStatus`, `InvitationStatus` |
-| | | Fazat & Aprovimi (`phases`) | | |
+| Art Shtaloja | [ArtShtaloja](https://github.com/ArtShtaloja) | Fazat & Aprovimi (`phases`) | `backend/src/presentation/phases`, `backend/src/business/phases`, `backend/src/data/phases`, `frontend/src/modules/phases` | `PhaseController`, `IPhasesFacade`, `PhasesFacade`, `PhaseService`, `Phase`, `PhaseState` + 5 state classes, `ProgressReport`, `PhaseReview`, `PhaseRepository`, `ProgressReportRepository`, `PhaseReviewRepository` |
 | | | Buxheti & Shpenzimet (`budget`) | | |
 | Arlind Shala | [arliindshala](https://github.com/arliindshala) | Detyrat & Afatet (`tasks`) | | |
 
@@ -21,7 +21,7 @@ Each member fills in their own row and commits it from their own account.
 
 | Part | Module letter | Member |
 |---|---|---|
-| Backend skeleton, EventBus | A | |
+| Backend skeleton, EventBus | A | Art Shtaloja |
 | Database (MySQL via XAMPP, migration scripts), file uploads, notifications, demo data | B | |
 | Frontend skeleton, login/authentication, translations (sq/en), PDF export of the documents | C | |
 | Cross-module project-role integration and demo membership fixtures | D | see `docs/plan/02-shared-work-and-documents.md` |
