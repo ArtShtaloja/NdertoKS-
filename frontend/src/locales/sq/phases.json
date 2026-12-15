@@ -1,1 +1,99 @@
-{}
+{
+  "eyebrow": "Fazat & Aprovimi",
+  "loading": "Duke u ngarkuar...",
+  "status": {
+    "NOT_STARTED": "Pa filluar",
+    "IN_PROGRESS": "Në punë",
+    "AWAITING_APPROVAL": "Në pritje të aprovimit",
+    "CORRECTION_REQUESTED": "Kërkohet korrigjim",
+    "APPROVED": "Aprovuar"
+  },
+  "picker": {
+    "title": "Zgjidh projektin",
+    "subtitle": "Fazat shihen për secilin projekt veç e veç.",
+    "open": "Hap fazat",
+    "noProjects": "Nuk jeni anëtar i asnjë projekti ende.",
+    "loadFailed": "Lista e projekteve nuk u ngarkua. Mund ta hapni projektin me numrin e tij.",
+    "byId": "Numri i projektit"
+  },
+  "overview": {
+    "title": "Fazat e projektit",
+    "subtitle": "Projekti #{{projectId}} · {{approved}} nga {{total}} faza të aprovuara",
+    "otherProject": "Projekt tjetër",
+    "empty": "Ky projekt nuk ka ende faza."
+  },
+  "actions": {
+    "newPhase": "Fazë e re",
+    "closeForm": "Mbyll",
+    "create": "Krijo fazën",
+    "saving": "Duke ruajtur...",
+    "start": "Fillo fazën",
+    "submit": "Dorëzo për aprovim"
+  },
+  "form": {
+    "title": "Fazë e re",
+    "name": "Emri i fazës",
+    "namePlaceholder": "p.sh. Themelet",
+    "order": "Renditja",
+    "plannedStart": "Fillimi i planifikuar",
+    "plannedEnd": "Mbarimi i planifikuar"
+  },
+  "tasks": {
+    "title": "Detyrat",
+    "short": "{{done}}/{{total}} detyra të kryera",
+    "overdue_one": "{{count}} detyrë me vonesë",
+    "overdue_other": "{{count}} detyra me vonesë",
+    "done": "Të kryera",
+    "open": "Të hapura",
+    "late": "Me vonesë"
+  },
+  "costs": {
+    "title": "Kostot",
+    "short": "{{spent}} nga {{planned}}",
+    "planned": "Buxheti",
+    "spent": "Shpenzuar",
+    "remaining": "Mbetur",
+    "status": {
+      "WITHIN_BUDGET": "Brenda buxhetit",
+      "NEAR_LIMIT": "Afër kufirit",
+      "OVER_BUDGET": "Mbi buxhet"
+    }
+  },
+  "report": {
+    "title": "Raport progresi",
+    "description": "Çka u bë",
+    "placeholder": "Përshkruani punën e kryer...",
+    "send": "Ruaj raportin"
+  },
+  "decision": {
+    "title": "Vendimi juaj",
+    "hint": "Kompania e ka dorëzuar fazën. Aprovojeni ose shkruani çka duhet korrigjuar.",
+    "comment": "Komenti",
+    "commentRequired": "Shkruani çka duhet korrigjuar.",
+    "approve": "Aprovo",
+    "requestCorrection": "Kërko korrigjim",
+    "APPROVED": "Aprovuar",
+    "CORRECTION_REQUESTED": "Kërkohet korrigjim",
+    "noComment": "Pa koment"
+  },
+  "detail": {
+    "back": "Të gjitha fazat",
+    "eyebrow": "Faza {{order}}",
+    "correctionAsked": "Pronari kërkoi korrigjim:",
+    "approved": "Faza është aprovuar nga pronari.",
+    "reports": "Raportet e progresit",
+    "noReports": "Ende nuk ka raporte.",
+    "photos_one": "{{count}} foto",
+    "photos_other": "{{count}} foto",
+    "decisions": "Vendimet e pronarit",
+    "noDecisions": "Ende nuk ka vendime."
+  },
+  "errors": {
+    "invalid": "Të dhënat nuk janë në rregull. Kontrolloni fushat.",
+    "session": "Sesioni ka skaduar. Kyçuni përsëri.",
+    "forbidden": "Nuk keni të drejtë për këtë veprim në këtë projekt.",
+    "notFound": "Faza nuk u gjet.",
+    "conflict": "Ky veprim nuk lejohet tani: faza ka detyra të hapura ose ndryshoi ndërkohë. Rifreskoni faqen.",
+    "generic": "Diçka shkoi keq. Provoni përsëri."
+  }
+}
