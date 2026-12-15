@@ -19,7 +19,7 @@ scripts, so all four local databases stay identical.
 
 | Person | XAMPP version | `SELECT VERSION()` |
 |---|---|---|
-| A | | |
+| A | 8.2.4 | 10.4.28-MariaDB |
 | B | | |
 | C | 8.2.4 | 10.4.28-MariaDB |
 | D | | |
@@ -57,7 +57,7 @@ database/
    |---|---|
    | `users`, `documents`, `notifications`, `schema_migrations` | B (shared) |
    | `projects`, `project_members`, `project_invitations` | D (`projects` module) |
-   | `phases`, `progress_reports`, `phase_reviews` | A |
+   | `phases`, `progress_reports`, `progress_report_photos`, `phase_reviews` | A |
    | `phase_budgets`, `expenses` | B |
    | `tasks`, `task_photos` | C |
 
