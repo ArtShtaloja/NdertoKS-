@@ -1,28 +1,28 @@
-import type { EventOf } from "../shared/DomainEvent.js";
-import type { TaskRecord } from "../../data/tasks/TaskRecord.js";
+﻿import type { EventOf } from "../shared/DomainEvent.js"; // Importon varësinë që përdor ky skedar.
+import type { TaskRecord } from "../../data/tasks/TaskRecord.js"; // Importon varësinë që përdor ky skedar.
 
-export class TaskFactory {
-  public createNormalTask(
-    phaseId: number,
-    title: string,
-    description: string,
-    deadline: string,
-    assigneeId: number | null,
-  ): Omit<TaskRecord, "id"> {
-    return { phaseId, title, description, deadline, status: "TODO", type: "NORMAL", assigneeId, correctionComment: null, photoIds: [] };
-  }
+export class TaskFactory { // Deklaron tipin ose klasën kryesore të këtij skedari.
+  public createNormalTask( // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
+    phaseId: number, // Vendos vlerën e fushës përkatëse.
+    title: string, // Vendos vlerën e fushës përkatëse.
+    description: string, // Vendos vlerën e fushës përkatëse.
+    deadline: string, // Vendos vlerën e fushës përkatëse.
+    assigneeId: number | null, // Vendos vlerën e fushës përkatëse.
+  ): Omit<TaskRecord, "id"> { // Kryen pjesën përkatëse të logjikës së modulit.
+    return { phaseId, title, description, deadline, status: "TODO", type: "NORMAL", assigneeId, correctionComment: null, photoIds: [] }; // Kthen rezultatin e operacionit.
+  } // Mbyll bllokun e hapur më sipër.
 
-  public createCorrectionTask(event: EventOf<"CorrectionRequested">, deadline: string): Omit<TaskRecord, "id"> {
-    return {
-      phaseId: event.phaseId,
-      title: `Correction: ${event.comment}`,
-      description: event.comment,
-      deadline,
-      status: "TODO",
-      type: "CORRECTION",
-      assigneeId: null,
-      correctionComment: event.comment,
-      photoIds: [],
-    };
-  }
-}
+  public createCorrectionTask(event: EventOf<"CorrectionRequested">, deadline: string): Omit<TaskRecord, "id"> { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
+    return { // Kthen rezultatin e operacionit.
+      phaseId: event.phaseId, // Vendos vlerën e fushës përkatëse.
+      title: `Correction: ${event.comment}`, // Vendos vlerën e fushës përkatëse.
+      description: event.comment, // Vendos vlerën e fushës përkatëse.
+      deadline, // Kryen pjesën përkatëse të logjikës së modulit.
+      status: "TODO", // Vendos vlerën e fushës përkatëse.
+      type: "CORRECTION", // Vendos vlerën e fushës përkatëse.
+      assigneeId: null, // Vendos vlerën e fushës përkatëse.
+      correctionComment: event.comment, // Vendos vlerën e fushës përkatëse.
+      photoIds: [], // Vendos vlerën e fushës përkatëse.
+    }; // Mbyll bllokun e hapur më sipër.
+  } // Mbyll bllokun e hapur më sipër.
+} // Mbyll bllokun e hapur më sipër.

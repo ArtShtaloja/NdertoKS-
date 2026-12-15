@@ -1,32 +1,32 @@
-import type { TaskRecord } from "../../data/tasks/TaskRecord.js";
-import type { TaskStatus, TaskType } from "./ITasksFacade.js";
+﻿import type { TaskRecord } from "../../data/tasks/TaskRecord.js"; // Importon varësinë që përdor ky skedar.
+import type { TaskStatus, TaskType } from "./ITasksFacade.js"; // Importon varësinë që përdor ky skedar.
 
-export class Task {
-  public readonly id: number;
-  public readonly phaseId: number;
-  public readonly title: string;
-  public readonly description: string;
-  public readonly deadline: string;
-  public readonly status: TaskStatus;
-  public readonly type: TaskType;
-  public readonly assigneeId: number | null;
-  public readonly correctionComment: string | null;
-  public readonly photoIds: number[];
+export class Task { // Deklaron tipin ose klasën kryesore të këtij skedari.
+  public readonly id: number; // Përcakton vetinë që ruan këtë të dhënë ose varësi.
+  public readonly phaseId: number; // Përcakton vetinë që ruan këtë të dhënë ose varësi.
+  public readonly title: string; // Përcakton vetinë që ruan këtë të dhënë ose varësi.
+  public readonly description: string; // Përcakton vetinë që ruan këtë të dhënë ose varësi.
+  public readonly deadline: string; // Përcakton vetinë që ruan këtë të dhënë ose varësi.
+  public readonly status: TaskStatus; // Përcakton vetinë që ruan këtë të dhënë ose varësi.
+  public readonly type: TaskType; // Përcakton vetinë që ruan këtë të dhënë ose varësi.
+  public readonly assigneeId: number | null; // Përcakton vetinë që ruan këtë të dhënë ose varësi.
+  public readonly correctionComment: string | null; // Përcakton vetinë që ruan këtë të dhënë ose varësi.
+  public readonly photoIds: number[]; // Përcakton vetinë që ruan këtë të dhënë ose varësi.
 
-  public constructor(record: TaskRecord) {
-    this.id = record.id;
-    this.phaseId = record.phaseId;
-    this.title = record.title;
-    this.description = record.description;
-    this.deadline = record.deadline;
-    this.status = record.status;
-    this.type = record.type;
-    this.assigneeId = record.assigneeId;
-    this.correctionComment = record.correctionComment;
-    this.photoIds = [...record.photoIds];
-  }
+  public constructor(record: TaskRecord) { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
+    this.id = record.id; // Kryen pjesën përkatëse të logjikës së modulit.
+    this.phaseId = record.phaseId; // Kryen pjesën përkatëse të logjikës së modulit.
+    this.title = record.title; // Kryen pjesën përkatëse të logjikës së modulit.
+    this.description = record.description; // Kryen pjesën përkatëse të logjikës së modulit.
+    this.deadline = record.deadline; // Kryen pjesën përkatëse të logjikës së modulit.
+    this.status = record.status; // Kryen pjesën përkatëse të logjikës së modulit.
+    this.type = record.type; // Kryen pjesën përkatëse të logjikës së modulit.
+    this.assigneeId = record.assigneeId; // Kryen pjesën përkatëse të logjikës së modulit.
+    this.correctionComment = record.correctionComment; // Kryen pjesën përkatëse të logjikës së modulit.
+    this.photoIds = [...record.photoIds]; // Kryen pjesën përkatëse të logjikës së modulit.
+  } // Mbyll bllokun e hapur më sipër.
 
-  public isOverdue(now: Date): boolean {
-    return this.status !== "DONE" && this.deadline < now.toISOString().slice(0, 10);
-  }
-}
+  public isOverdue(now: Date): boolean { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
+    return this.status !== "DONE" && this.deadline < now.toISOString().slice(0, 10); // Kthen rezultatin e operacionit.
+  } // Mbyll bllokun e hapur më sipër.
+} // Mbyll bllokun e hapur më sipër.
