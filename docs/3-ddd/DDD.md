@@ -24,6 +24,7 @@ classDiagram
     namespace presentation_projects {
         class ProjectController {
             -facade: IProjectsFacade
+            -auth: AuthService
             +create(req, res)
             +invite(req, res)
             +accept(req, res)
@@ -38,15 +39,15 @@ classDiagram
     namespace business_projects {
         class IProjectsFacade {
             <<interface>>
-            +createProject(name, address, municipality, plannedEndDate) Project
-            +inviteMember(projectId, email, role) Invitation
-            +acceptInvitation(invitationId) ProjectMember
-            +revokeInvitation(invitationId) void
-            +removeMember(projectId, memberId) void
-            +listMyProjects(userId) Project[]
-            +listMyInvitations(userId) Invitation[]
-            +listProjectMembers(projectId) ProjectMember[]
-            +assertProjectRole(projectId, userId, roles) void
+            +createProject(actorId, name, address, municipality, plannedEndDate) Promise~Project~
+            +inviteMember(actorId, projectId, email, role) Promise~Invitation~
+            +acceptInvitation(actorId, invitationId) Promise~ProjectMember~
+            +revokeInvitation(actorId, invitationId) Promise~void~
+            +removeMember(actorId, projectId, memberId) Promise~void~
+            +listMyProjects(userId) Promise~Project[]~
+            +listMyInvitations(userId) Promise~Invitation[]~
+            +listProjectMembers(actorId, projectId) Promise~ProjectMember[]~
+            +assertProjectRole(projectId, userId, roles) Promise~void~
         }
         class ProjectsFacade {
             -service: ProjectService
@@ -55,18 +56,16 @@ classDiagram
             -projects: ProjectRepository
             -members: ProjectMemberRepository
             -invitations: InvitationRepository
-            -auth: AuthService
             -bus: EventBus
-            +createProject(...)
-            +inviteMember(...)
-            +acceptInvitation(...)
-            +revokeInvitation(...)
-            +removeMember(...)
+            +createProject(actorId, ...)
+            +inviteMember(actorId, ...)
+            +acceptInvitation(actorId, ...)
+            +revokeInvitation(actorId, ...)
+            +removeMember(actorId, ...)
             +listMyProjects(...)
             +listMyInvitations(...)
-            +listProjectMembers(...)
+            +listProjectMembers(actorId, ...)
             +assertProjectRole(...)
-            -currentUserId() number
             -assertOwner(projectId, userId) void
         }
         class Project {
@@ -123,14 +122,16 @@ classDiagram
             +insert(member) ProjectMemberRecord
             +findByProject(projectId) ProjectMemberRecord[]
             +findActiveByUserAndProject(projectId, userId) ProjectMemberRecord
+            +findByIdAndProject(memberId, projectId) ProjectMemberRecord
             +updateStatus(memberId, from, to) boolean
         }
         class InvitationRepository {
             +insert(invitation) InvitationRecord
             +findById(invitationId) InvitationRecord
             +findByInvitee(userId) InvitationRecord[]
+            +findInviteeIdByEmail(email) number
             +updateStatus(invitationId, from, to) boolean
-            +markAccepted(invitationId) boolean
+            +acceptWithMember(invitationId, member) ProjectMemberRecord
         }
         class ProjectRecord {
             <<interface>>
@@ -146,7 +147,7 @@ classDiagram
     namespace business_shared {
         class AuthService {
             <<shared>>
-            +getCurrentUserId() number
+            +getCurrentUserId(token) number
         }
         class EventBus {
             <<singleton>>
@@ -165,7 +166,7 @@ classDiagram
     ProjectService --> ProjectRepository
     ProjectService --> ProjectMemberRepository
     ProjectService --> InvitationRepository
-    ProjectService ..> AuthService : merr përdoruesin e kyçur
+    ProjectController ..> AuthService : nxjerr actorId nga JWT
     ProjectService ..> EventBus : publikon ngjarje
     EventBus ..> NotificationService : dërgon ngjarjet
     ProjectRepository ..> ProjectRecord
@@ -179,22 +180,25 @@ classDiagram
     Invitation --> InvitationStatus
 ```
 
-`IProjectsFacade` ruan të njëjtën sintaksë si SAD §4.2. `ProjectController` nuk merr `actorId` si
-parametër të fasadës; për veprimet që kërkojnë përdoruesin e kyçur, `ProjectService` e merr atë nga
-`AuthService.getCurrentUserId()`. `ProjectMemberRepository` ruan gjendjen `ACTIVE` ose `REMOVED`,
-ndërsa `InvitationRepository` ruan ftesën `INVITED` ose `REVOKED`; pranimi krijon anëtarësinë
-`ACTIVE` dhe shënon ftesën si të pranuar.
+`ProjectController` nxjerr `actorId` nga header-i `Authorization: Bearer <token>` me
+`AuthService.getCurrentUserId(token)` dhe ia kalon operacioneve të fasadës që veprojnë në emër të
+përdoruesit. `ProjectService` nuk lexon token ose kontekst të fshehur. `assertProjectRole` është
+asinkron, sepse kontrollon anëtarësinë në databazë; projekti i munguar jep `NotFoundError`, ndërsa
+anëtarësia joaktive ose roli i palejuar jep `ForbiddenError`. `ProjectMemberRepository` ruan gjendjen
+`ACTIVE` ose `REMOVED`; `InvitationRepository` ruan ftesën `INVITED` ose `REVOKED`, me `acceptedAt`
+për pranimin. `acceptWithMember` e shënon ftesën si të pranuar dhe krijon anëtarësinë `ACTIVE`
+në një transaksion.
 
 #### DeSCRIPTR
 
 | Pjesa | Përshkrimi i modulit D |
 |---|---|
 | **S – Gjendjet** | `ProjectMember.status` është `ACTIVE` ose `REMOVED`; `Invitation.status` është `INVITED` ose `REVOKED`. Krijimi i projektit bën krijuesin `OWNER/ACTIVE`; pranimi i ftesës krijon anëtarësinë `ACTIVE`, ndërsa largimi e kalon në `REMOVED`. |
-| **C – Bashkëpunimet** | `ProjectController` thërret vetëm `IProjectsFacade`; `ProjectsFacade` delegon te `ProjectService`. Shërbimi përdor tre repozitorët, merr përdoruesin e kyçur nga `AuthService`, publikon ngjarje përmes `EventBus` dhe i lë njoftimet te `NotificationService`. |
+| **C – Bashkëpunimet** | `ProjectController` merr `actorId` nga JWT përmes `AuthService` dhe thërret vetëm `IProjectsFacade`; `ProjectsFacade` delegon te `ProjectService`. Shërbimi përdor tre repozitorët dhe publikon ngjarje përmes `EventBus`; njoftimet i trajton dëgjuesi i përbashkët. |
 | **R – Përgjegjësitë** | Krijon projektin; fton përdorues ekzistues; pranon ose tërheq ftesa; largon anëtarë; liston projektet, ftesat dhe anëtarët; kontrollon rolet për A, B dhe C. |
-| **I – Ndërfaqja** | `IProjectsFacade` ekspozon nëntë operacionet e SAD §4.2. `assertProjectRole(projectId, userId, roles)` është kontrata e përdorur nga modulet e tjera. |
+| **I – Ndërfaqja** | `IProjectsFacade` ekspozon nëntë operacionet e SAD §4.2. Operacionet që kryhen në emër të përdoruesit marrin `actorId` si parametrin e parë; `assertProjectRole(projectId, userId, roles): Promise<void>` është asinkron dhe përdoret nga modulet e tjera. Projekti që mungon jep `NotFoundError`; anëtarësia joaktive ose roli i palejuar jep `ForbiddenError`. |
 | **P – Vetitë** | Vetëm pronari aktiv fton, tërheq ftesa ose largon anëtarë. Roli `OWNER` nuk jepet përmes ftesës dhe pronari nuk mund të largohet. Qasje jep vetëm anëtarësia `ACTIVE` me rolin e kërkuar; roli është i kufizuar në projektin përkatës. |
-| **T – Kalimet** | `createProject` krijon `OWNER/ACTIVE`; `inviteMember` krijon `INVITED`; `acceptInvitation` krijon `ACTIVE`; `revokeInvitation` kalon `INVITED → REVOKED`; `removeMember` kalon `ACTIVE → REMOVED`. Kalimet që nuk janë në tabelë refuzohen. |
+| **T – Kalimet** | `createProject` krijon `OWNER/ACTIVE`; `inviteMember` krijon ftesë `INVITED`; `acceptInvitation` vendos `acceptedAt` dhe krijon anëtarësinë `ACTIVE`; `revokeInvitation` kalon `INVITED → REVOKED`; `removeMember` kalon `ACTIVE → REMOVED`. Kalimet që nuk janë në tabelë refuzohen. |
 | **R – Marrëdhëniet** | `Project` ka anëtarësitë dhe ftesat e veta. `ProjectMember` dhe `Invitation` ruajnë `userId`, `projectId`, rolin dhe gjendjen; `User` është koncept i përbashkët dhe D nuk menaxhon autentifikimin. Modulet A, B dhe C thërrasin vetëm `assertProjectRole`; D nuk thërret modulet e tyre. |
 
 ### 1.2 Moduli A: Fazat & Aprovimi
@@ -1139,15 +1143,15 @@ Pas çdo operacioni vlejnë edhe këto rregulla:
 
 | Operacioni | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Krijo projekt | `createProject(name, address, municipality, plannedEndDate): Project` | `AuthService.getCurrentUserId()` kthen një përdorues të autentikuar | Krijohet projekti me `startDate` të ditës aktuale; krijuesi krijohet si `OWNER/ACTIVE`. |
-| Fto anëtar | `inviteMember(projectId, email, role): Invitation` | Përdoruesi i kyçur është pronari aktiv i projektit; `email` i përket një përdoruesi ekzistues; `role` është `COMPANY`, `ARCHITECT` ose `WORKER` | Krijohet ftesa `INVITED`; publikohet `ProjectInvitationCreated(projectId, invitationId, inviteeId, role)`. |
-| Prano ftesën | `acceptInvitation(invitationId): ProjectMember` | Përdoruesi i kyçur përputhet me të ftuarin; ftesa është `INVITED` | Ftesa shënohet e pranuar; krijohet anëtarësia `ACTIVE` me rolin e ftesës; publikohet `ProjectMemberAdded(projectId, ownerId, userId, role)`. |
-| Tërhiq ftesën | `revokeInvitation(invitationId): void` | Përdoruesi i kyçur është pronari i projektit; ftesa është `INVITED` | Ftesa kalon në `REVOKED`; i ftuari nuk fiton qasje. |
-| Largo anëtarin | `removeMember(projectId, memberId): void` | Përdoruesi i kyçur është pronari aktiv; anëtari i synuar është `ACTIVE` dhe nuk është pronari | Anëtarësia kalon në `REMOVED`; kontrolli i radhës përmes `assertProjectRole` refuzohet. |
+| Krijo projekt | `createProject(actorId, name, address, municipality, plannedEndDate): Project` | Kontrolluesi ka verifikuar JWT dhe ka dhënë `actorId`; fushat e tekstit nuk janë bosh dhe data është ISO e sotme ose e ardhshme | Krijohet projekti me `startDate` të ditës aktuale; `actorId` krijohet si `OWNER/ACTIVE`. |
+| Fto anëtar | `inviteMember(actorId, projectId, email, role): Invitation` | Projekti ekziston; `actorId` është pronar aktiv; `email` i përket një përdoruesi ekzistues; `role` është `COMPANY`, `ARCHITECT` ose `WORKER`; përdoruesi nuk është anëtar aktiv | Krijohet ftesa `INVITED`; pas ruajtjes publikohet `ProjectInvitationCreated(projectId, invitationId, inviteeId, role)`. |
+| Prano ftesën | `acceptInvitation(actorId, invitationId): ProjectMember` | Ftesa ekziston; `actorId` përputhet me të ftuarin; ftesa është `INVITED` dhe e papranuar | Në një transaksion ftesa shënohet me `acceptedAt` dhe krijohet anëtarësia `ACTIVE` me rolin e ftesës; pas commit-it publikohet `ProjectMemberAdded(projectId, ownerId, userId, role)`. |
+| Tërhiq ftesën | `revokeInvitation(actorId, invitationId): void` | Ftesa ekziston; projekti ekziston; `actorId` është pronari aktiv; ftesa është `INVITED` dhe e papranuar | Ftesa kalon kushtimisht në `REVOKED`; i ftuari nuk fiton qasje. |
+| Largo anëtarin | `removeMember(actorId, projectId, memberId): void` | Projekti ekziston; `actorId` është pronari aktiv; anëtari i synuar ekziston në projekt, është `ACTIVE` dhe nuk është pronari | Anëtarësia kalon kushtimisht në `REMOVED`; kontrolli i radhës përmes `assertProjectRole` refuzohet. |
 | Listo projektet e mia | `listMyProjects(userId): Project[]` | Përdoruesi i kyçur përputhet me `userId` | Kthehen vetëm projektet me anëtarësi `ACTIVE` për atë përdorues; të dhënat nuk ndryshojnë. |
 | Listo ftesat e mia | `listMyInvitations(userId): Invitation[]` | Përdoruesi i kyçur përputhet me `userId` | Kthehen vetëm ftesat `INVITED` për atë përdorues; të dhënat nuk ndryshojnë. |
-| Listo anëtarët | `listProjectMembers(projectId): ProjectMember[]` | Përdoruesi i kyçur është anëtar aktiv i projektit | Kthehen vetëm anëtarësitë `ACTIVE` dhe rolet e tyre; të dhënat nuk ndryshojnë. |
-| Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): void` | Projekti ekziston; `roles` përmban të paktën një rol të vlefshëm | Përfundon vetëm nëse `userId` është anëtar `ACTIVE` me një nga rolet e kërkuara; përndryshe hidhet gabim autorizimi. |
+| Listo anëtarët | `listProjectMembers(actorId, projectId): ProjectMember[]` | Projekti ekziston; `actorId` është anëtar aktiv i projektit | Kthehen vetëm anëtarësitë `ACTIVE` dhe rolet e tyre; të dhënat nuk ndryshojnë. |
+| Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): Promise<void>` | Projekti ekziston; `roles` përmban të paktën një rol të vlefshëm | Premtimi përfundon vetëm nëse `userId` është anëtar `ACTIVE` me një nga rolet e kërkuara; projekti i munguar jep `NotFoundError`, ndërsa anëtarësia ose roli i palejuar jep `ForbiddenError`. |
 
 #### BudgetService
 <!-- Owner: B -->
@@ -1212,15 +1216,16 @@ Varësitë ndjekin drejtimin `presentation → business → data`. Modulet e tje
 ### 4.1 Facade: ProjectsFacade
 <!-- Owner: D -->
 
-`ProjectsFacade` është hyrja e vetme publike e modulit `projects` dhe zbaton `IProjectsFacade`.
-Ajo delegon nëntë operacionet e SAD §4.2 te `ProjectService`, pa mbajtur rregulla biznesi ose qasje
+`index.ts` krijon dhe eksporton `projectsFacade`, hyrjen e vetme publike të modulit `projects`;
+`ProjectsFacade` zbaton `IProjectsFacade` dhe delegon nëntë operacionet te `ProjectService`, pa mbajtur rregulla biznesi ose qasje
 drejtpërdrejt në databazë. `ProjectController` e përdor për rrugët e projektit dhe të anëtarësisë;
-modulet A, B dhe C e përdorin vetëm për `assertProjectRole(projectId, userId, roles)`.
+modulet A, B dhe C e përdorin vetëm për `assertProjectRole(projectId, userId, roles): Promise<void>`.
 
-Sintaksa e fasadës mbetet saktësisht ajo e SAD-it: nuk shtohet `actorId` në ndërfaqe. Për
-veprimet që kanë nevojë për përdoruesin e kyçur, `ProjectService` e merr atë nga `AuthService`;
-`ProjectController` nuk kalon identitetin si parametër të ri. Klasat `ProjectService`,
-repozitoret dhe llogjika e gjendjeve mbeten të fshehura nga modulet e jashtme.
+Për operacionet që veprojnë në emër të përdoruesit, kontrolluesi verifikon tokenin përmes
+`AuthService.getCurrentUserId(token)` dhe kalon `actorId` si parametrin e parë të fasadës. Kështu
+shërbimi nuk varet nga tokeni ose nga kontekst i fshehur. `assertProjectRole` kthen `Promise<void>`,
+sepse kontrollon anëtarësinë në databazë; thirrësit duhet ta presin me `await` para se të vazhdojnë.
+Klasat `ProjectService`, repozitoret dhe logjika e gjendjeve mbeten të fshehura nga modulet e jashtme.
 
 ### 4.2 Facade: PhasesFacade
 <!-- Owner: A -->
