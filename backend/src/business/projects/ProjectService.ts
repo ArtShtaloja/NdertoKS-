@@ -18,6 +18,9 @@ import type {
   ProjectRole,
 } from "./IProjectsFacade.js";
 
+/** The roles an invitation can give; the event catalog (DomainEvent.ts) uses the same three. */
+type InvitableRole = Exclude<ProjectRole, "OWNER">;
+
 const INVITABLE_ROLES: readonly ProjectRole[] = ["COMPANY", "ARCHITECT", "WORKER"];
 const ALL_ROLES: readonly ProjectRole[] = ["OWNER", ...INVITABLE_ROLES];
 
@@ -91,7 +94,7 @@ export class ProjectService implements IProjectsFacade {
       projectId,
       invitationId: invitation.id,
       inviteeId,
-      role,
+      role: role as InvitableRole,
     });
     return toInvitation(invitation);
   }
@@ -122,7 +125,7 @@ export class ProjectService implements IProjectsFacade {
       projectId: invitation.projectId,
       ownerId: owner.userId,
       userId: actorId,
-      role: invitation.role as ProjectRole,
+      role: invitation.role as InvitableRole,
     });
     return toProjectMember(member);
   }
