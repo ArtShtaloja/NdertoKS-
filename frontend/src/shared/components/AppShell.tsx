@@ -11,11 +11,34 @@ const navigation = [
   { to: "/tasks", key: "navigation.tasks", icon: "☷" },
 ];
 
+interface StoredUser { name?: string }
+
+function getStoredUserName(): string {
+  try {
+    const value = localStorage.getItem("ndertoks_user");
+    if (!value) return "";
+    const user = JSON.parse(value) as StoredUser;
+    return typeof user.name === "string" ? user.name.trim() : "";
+  } catch {
+    return "";
+  }
+}
+
+function initialsFor(name: string): string {
+  const parts = name.trim().split(/\s+/u).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = Array.from(parts[0])[0] ?? "";
+  const last = parts.length > 1 ? Array.from(parts[parts.length - 1])[0] ?? "" : Array.from(parts[0])[1] ?? "";
+  return `${first}${last}`.toLocaleUpperCase();
+}
+
 export function AppShell() {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const userName = getStoredUserName();
+  const userInitials = initialsFor(userName);
   const activeItem = navigation.find((item) => item.to === "/"
     ? location.pathname === "/"
     : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
@@ -60,8 +83,8 @@ export function AppShell() {
         </div>
 
         <div className="sidebar-profile">
-          <span className="avatar avatar-light">AS</span>
-          <span className="profile-copy"><strong>{t("profile.name")}</strong><small>{t("profile.role")}</small></span>
+          <span className="avatar avatar-light">{userInitials}</span>
+          <span className="profile-copy"><strong>{userName || t("profile.defaultName")}</strong><small>{t("profile.role")}</small></span>
           <span className="profile-menu" aria-hidden="true">···</span>
         </div>
       </aside>
@@ -85,7 +108,7 @@ export function AppShell() {
             <button className="language-button" type="button" onClick={toggleLanguage} aria-label={t("topbar.changeLanguage")}>
               <span>◎</span>{i18n.language === "sq" ? "SQ" : "EN"}
             </button>
-            <span className="avatar avatar-blue">AS</span>
+            <span className="avatar avatar-blue">{userInitials}</span>
             <button className="sign-out-button" type="button" onClick={() => { localStorage.removeItem("ndertoks_token"); localStorage.removeItem("ndertoks_user"); navigate("/login"); }}>{t("auth.signOut")}</button>
           </div>
         </header>

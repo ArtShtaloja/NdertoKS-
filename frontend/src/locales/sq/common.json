@@ -42,11 +42,11 @@
     "team": "Ekipi",
     "settings": "Konfigurimet"
   },
-  "profile": { "name": "Arlind Shala", "role": "Anëtar i ekipit" },
+  "profile": { "defaultName": "Llogaria jote", "role": "Anëtar i ekipit" },
   "topbar": { "search": "Kërko në projekt...", "notifications": "Njoftimet", "changeLanguage": "Ndrysho gjuhën" },
   "dashboard": {
     "dateLabel": "E diel, 13 dhjetor 2026",
-    "welcome": "Mirë se erdhe, Arlind 👋",
+    "welcome": "Mirë se erdhe, {{name}} 👋",
     "intro": "Këtu e sheh ecurinë e projektit dhe punët e ekipit.",
     "updated": "Përditësuar së fundmi · sot",
     "newProject": "Projekt i ri",

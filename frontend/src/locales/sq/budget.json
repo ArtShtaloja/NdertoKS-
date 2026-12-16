@@ -1,1 +1,75 @@
-{}
+{
+  "eyebrow": "Financat e projektit",
+  "title": "Buxheti dhe shpenzimet",
+  "subtitle": "Ndiqni buxhetet e planifikuara, kostot e regjistruara dhe faturat sipas fazave.",
+  "project": "Projekti",
+  "chooseProject": "Zgjidh projektin",
+  "loading": "Duke ngarkuar buxhetin…",
+  "actions": {
+    "addExpense": "Shto shpenzim",
+    "close": "Mbyll",
+    "saveExpense": "Regjistro shpenzimin",
+    "set": "Ruaj",
+    "confirm": "Konfirmo",
+    "dispute": "Kundërshto",
+    "disputePrompt": "Pse po e kundërshtoni këtë shpenzim?",
+    "correct": "Korrigjo shpenzimin",
+    "saveCorrection": "Ruaj korrigjimin"
+  },
+  "totals": {
+    "planned": "Planifikuar",
+    "spent": "Shpenzuar",
+    "remaining": "Mbetur"
+  },
+  "phaseBudgets": {
+    "title": "Buxheti sipas fazës",
+    "phase": "Faza",
+    "status": "Treguesi",
+    "setBudget": "Cakto buxhetin (€)",
+    "newAmount": "Shuma e re e planifikuar për {{phase}}"
+  },
+  "expenses": {
+    "title": "Shpenzimet",
+    "count": "{{count}} të regjistruara",
+    "phaseUnknown": "Faza",
+    "disputeReason": "Arsyeja: {{reason}}"
+  },
+  "expenseForm": {
+    "title": "Regjistro një shpenzim",
+    "phase": "Faza",
+    "choosePhase": "Zgjidh fazën",
+    "amount": "Shuma (€)",
+    "category": "Kategoria",
+    "date": "Data",
+    "description": "Përshkrimi"
+  },
+  "categories": { "title": "Shpenzimet sipas kategorisë" },
+  "status": {
+    "WITHIN_BUDGET": "Brenda buxhetit",
+    "NEAR_LIMIT": "Pranë kufirit",
+    "OVER_BUDGET": "Mbi buxhet"
+  },
+  "expenseStatus": {
+    "RECORDED": "Në pritje të shqyrtimit",
+    "CONFIRMED": "Konfirmuar",
+    "DISPUTED": "Kundërshtuar"
+  },
+  "feedback": {
+    "budgetSaved": "Buxheti i fazës u ruajt.",
+    "expenseSaved": "Shpenzimi u regjistrua.",
+    "confirmed": "Shpenzimi u konfirmua.",
+    "disputed": "Shpenzimi u kundërshtua.",
+    "corrected": "Shpenzimi u korrigjua dhe u kthye për shqyrtim."
+  },
+  "empty": {
+    "noProjects": "Krijoni ose bashkohuni me një projekt për të parë buxhetin.",
+    "openProjects": "Hap projektet",
+    "noPhases": "Ky projekt ende nuk ka faza.",
+    "noExpenses": "Nuk ka shpenzime të regjistruara për këtë projekt."
+  },
+  "errors": {
+    "load": "Buxheti nuk u ngarkua.",
+    "projects": "Projektet nuk u ngarkuan.",
+    "save": "Ndryshimet nuk u ruajtën."
+  }
+}
