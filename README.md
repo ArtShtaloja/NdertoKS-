@@ -15,7 +15,7 @@ Each member fills in their own row and commits it from their own account.
 | Gresa Elshani | [Gressa54](https://github.com/Gressa54) | Projekti & Anëtarësia (`projects`) | `backend/src/presentation/projects`, `backend/src/business/projects`, `backend/src/data/projects`, `frontend/src/modules/projects` | `ProjectController`, `IProjectsFacade`, `ProjectsFacade`, `ProjectService`, `Project`, `ProjectMember`, `Invitation`, `ProjectRepository`, `ProjectMemberRepository`, `InvitationRepository` |
 | Art Shtaloja | [ArtShtaloja](https://github.com/ArtShtaloja) | Fazat & Aprovimi (`phases`) | `backend/src/presentation/phases`, `backend/src/business/phases`, `backend/src/data/phases`, `frontend/src/modules/phases` | `PhaseController`, `IPhasesFacade`, `PhasesFacade`, `PhaseService`, `Phase`, `PhaseState` + 5 state classes, `ProgressReport`, `PhaseReview`, `PhaseRepository`, `ProgressReportRepository`, `PhaseReviewRepository` |
 | | | Buxheti & Shpenzimet (`budget`) | | |
-| Arlind Shala | [arliindshala](https://github.com/arliindshala) | Detyrat & Afatet (`tasks`) | | |
+| Arlind Shala | [arliindshala](https://github.com/arliindshala) | Detyrat & Afatet (`tasks`) | `backend/src/presentation/tasks`, `backend/src/business/tasks`, `backend/src/data/tasks`, `frontend/src/modules/tasks` | `TaskController`, `ITasksFacade`, `TasksFacade`, `TaskService`, `TaskActorContext`, `TaskFactory`, `Task`, `CorrectionRequestedHandler`, `PhaseApprovedHandler`, `TaskRepository`, `TaskRecord`, `TaskWorkspacePage` |
 
 ### Puna e përbashkët / Shared work
 
