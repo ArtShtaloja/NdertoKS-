@@ -8,7 +8,7 @@ type Task = { title: string; owner: string; deadline: string; state: string; ton
 type Member = { initials: string; name: string; role: string; tone: string };
 type Activity = { initials: string; name: string; action: string; time: string; tone: string };
 type DashboardContent = {
-  dateLabel: string; welcome: string; intro: string; updated: string; quickTitle: string; quickText: string; quickLink: string;
+  dateLabel: string; intro: string; updated: string; quickTitle: string; quickText: string; quickLink: string;
   project: { tag: string; name: string; description: string; location: string; progress: string; deadline: string };
   stats: Stat[]; modulesTitle: string; modulesHint: string; modules: ModuleCard[];
   progressTitle: string; projectLabel: string; allLink: string; phases: Phase[];
@@ -21,11 +21,21 @@ type DashboardContent = {
 export function DashboardPage() {
   const { t } = useTranslation();
   const data = t("dashboard", { returnObjects: true }) as DashboardContent;
+  let userName = "";
+  try {
+    const storedUser = localStorage.getItem("ndertoks_user");
+    if (storedUser) {
+      const user = JSON.parse(storedUser) as { name?: unknown };
+      if (typeof user.name === "string") userName = user.name.trim();
+    }
+  } catch {
+    // A missing or invalid local session uses the translated generic greeting.
+  }
 
   return (
     <div className="dashboard-page">
       <div className="welcome-row">
-        <div><div className="eyebrow">{data.dateLabel}</div><h1>{data.welcome}</h1><p className="welcome-intro">{data.intro}</p></div>
+        <div><div className="eyebrow">{data.dateLabel}</div><h1>{t("dashboard.welcome", { name: userName || t("profile.defaultName") })}</h1><p className="welcome-intro">{data.intro}</p></div>
         <div className="welcome-actions"><span className="updated-label">{data.updated}</span><Link className="button button-primary" to="/projects"><span aria-hidden="true">＋</span>{t("dashboard.newProject")}</Link></div>
       </div>
 

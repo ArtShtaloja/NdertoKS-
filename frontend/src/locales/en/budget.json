@@ -1,1 +1,75 @@
-{}
+{
+  "eyebrow": "Project finances",
+  "title": "Budget & expenses",
+  "subtitle": "Track planned budgets, recorded costs, and invoices across project phases.",
+  "project": "Project",
+  "chooseProject": "Choose a project",
+  "loading": "Loading budget…",
+  "actions": {
+    "addExpense": "Add expense",
+    "close": "Close",
+    "saveExpense": "Record expense",
+    "set": "Save",
+    "confirm": "Confirm",
+    "dispute": "Dispute",
+    "disputePrompt": "Why are you disputing this expense?",
+    "correct": "Correct expense",
+    "saveCorrection": "Save correction"
+  },
+  "totals": {
+    "planned": "Planned",
+    "spent": "Spent",
+    "remaining": "Remaining"
+  },
+  "phaseBudgets": {
+    "title": "Budget by phase",
+    "phase": "Phase",
+    "status": "Indicator",
+    "setBudget": "Set budget (€)",
+    "newAmount": "New planned amount for {{phase}}"
+  },
+  "expenses": {
+    "title": "Expenses",
+    "count": "{{count}} recorded",
+    "phaseUnknown": "Phase",
+    "disputeReason": "Reason: {{reason}}"
+  },
+  "expenseForm": {
+    "title": "Record an expense",
+    "phase": "Phase",
+    "choosePhase": "Choose phase",
+    "amount": "Amount (€)",
+    "category": "Category",
+    "date": "Date",
+    "description": "Description"
+  },
+  "categories": { "title": "Spending by category" },
+  "status": {
+    "WITHIN_BUDGET": "Within budget",
+    "NEAR_LIMIT": "Near limit",
+    "OVER_BUDGET": "Over budget"
+  },
+  "expenseStatus": {
+    "RECORDED": "Awaiting review",
+    "CONFIRMED": "Confirmed",
+    "DISPUTED": "Disputed"
+  },
+  "feedback": {
+    "budgetSaved": "Phase budget saved.",
+    "expenseSaved": "Expense recorded.",
+    "confirmed": "Expense confirmed.",
+    "disputed": "Expense disputed.",
+    "corrected": "Expense corrected and returned for review."
+  },
+  "empty": {
+    "noProjects": "Create or join a project to see its budget.",
+    "openProjects": "Open projects",
+    "noPhases": "This project has no phases yet.",
+    "noExpenses": "No expenses have been recorded for this project."
+  },
+  "errors": {
+    "load": "Could not load the budget.",
+    "projects": "Could not load projects.",
+    "save": "Could not save these changes."
+  }
+}

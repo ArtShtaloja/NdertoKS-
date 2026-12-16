@@ -42,11 +42,11 @@
     "team": "Team",
     "settings": "Settings"
   },
-  "profile": { "name": "Arlind Shala", "role": "Project member" },
+  "profile": { "defaultName": "Your account", "role": "Project member" },
   "topbar": { "search": "Search this project...", "notifications": "Notifications", "changeLanguage": "Change language" },
   "dashboard": {
     "dateLabel": "Sunday, December 13, 2026",
-    "welcome": "Welcome back, Arlind 👋",
+    "welcome": "Welcome back, {{name}} 👋",
     "intro": "See project progress and your team's work at a glance.",
     "updated": "Last updated · today",
     "newProject": "New project",
