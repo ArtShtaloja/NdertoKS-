@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import i18n from "../i18n";
 
@@ -14,7 +15,10 @@ export function AppShell() {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const activeItem = navigation.find((item) => item.to === location.pathname);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const activeItem = navigation.find((item) => item.to === "/"
+    ? location.pathname === "/"
+    : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
 
   const toggleLanguage = () => {
     void i18n.changeLanguage(i18n.language === "sq" ? "en" : "sq");
@@ -66,6 +70,16 @@ export function AppShell() {
         <header className="topbar">
           <div className="breadcrumb"><span>{t("app.name")}</span><span className="breadcrumb-separator">/</span><strong>{activeItem ? t(activeItem.key) : t("navigation.overview")}</strong></div>
           <div className="top-actions">
+            <button
+              className="mobile-menu-button"
+              type="button"
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-navigation"
+              onClick={() => setIsMobileMenuOpen((open) => !open)}
+            >
+              <span aria-hidden="true">☰</span>
+              {isMobileMenuOpen ? t("navigation.closeMenu") : t("navigation.menu")}
+            </button>
             <div className="search-field"><span aria-hidden="true">⌕</span><span>{t("topbar.search")}</span><kbd>⌘ K</kbd></div>
             <button className="icon-button notification-button" type="button" aria-label={t("topbar.notifications")}>♧<i /></button>
             <button className="language-button" type="button" onClick={toggleLanguage} aria-label={t("topbar.changeLanguage")}>
@@ -75,6 +89,22 @@ export function AppShell() {
             <button className="sign-out-button" type="button" onClick={() => { localStorage.removeItem("ndertoks_token"); localStorage.removeItem("ndertoks_user"); navigate("/login"); }}>{t("auth.signOut")}</button>
           </div>
         </header>
+        {isMobileMenuOpen && (
+          <nav className="mobile-navigation" id="mobile-navigation" aria-label={t("navigation.workspace")}>
+            {navigation.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+                <span>{t(item.key)}</span>
+              </NavLink>
+            ))}
+          </nav>
+        )}
         <div className="page-wrap"><Outlet /></div>
       </main>
     </div>

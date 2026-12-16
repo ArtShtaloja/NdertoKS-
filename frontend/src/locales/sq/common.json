@@ -30,6 +30,8 @@
     }
   },
   "navigation": {
+    "menu": "Menyja",
+    "closeMenu": "Mbyll menynë",
     "workspace": "Hapësira e punës",
     "overview": "Pamja kryesore",
     "projects": "Projektet & Ekipi",
