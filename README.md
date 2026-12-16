@@ -50,7 +50,35 @@ The full package tree is in [`docs/plan/03-architecture.md`](docs/plan/03-archit
 
 ## How to run
 
-<!-- Written on Thu 17 Dec, once the code exists. -->
+You need Node.js 22.12+, 24 or 26 (with npm) and XAMPP.
+
+1. **Database (once).** Start **MySQL** in the XAMPP Control Panel. In phpMyAdmin → SQL, run:
+   ```sql
+   CREATE DATABASE ndertoks CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+2. **Backend.** Copy `backend/.env.example` to `backend/.env` and set `JWT_SECRET` to a long random
+   text. The other values already match XAMPP. Then:
+   ```bash
+   cd backend
+   npm install
+   npm run db:migrate   # creates or updates every table
+   npm run dev          # API on http://127.0.0.1:3100
+   ```
+3. **Frontend**, in a second terminal:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev          # app on http://127.0.0.1:5173
+   ```
+4. Open http://127.0.0.1:5173, create an account and log in.
+
+**After every `git pull`:** run `npm install` again if a `package.json` changed, and `npm run db:migrate`
+in `backend/`.
+
+**Checks:** `npm run typecheck` and `npm test` in `backend/`; `npm run build` in `frontend/`.
+
+The frontend sends `/api` to port 3100 (`frontend/vite.config.ts`). If another program already uses
+port 3100, stop it while NdërtoKS runs.
 
 ## How we work
 

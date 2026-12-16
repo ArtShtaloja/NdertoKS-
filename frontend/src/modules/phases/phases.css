@@ -65,4 +65,4 @@
 .phase-decision{border-color:#f3d9ae}
 
 @media(max-width:850px){.phase-detail-grid{grid-template-columns:1fr}.phase-form-grid{grid-template-columns:1fr}.phase-field.full{grid-column:auto}}
-@media(max-width:560px){.phases-heading{align-items:flex-start;flex-direction:column}.phases-heading-actions{flex-wrap:wrap}.phase-item{flex-wrap:wrap}.phase-item-facts{justify-items:start;width:100%}}
+@media(max-width:560px){.phase-decision .phase-form-actions .button,.phases-heading-actions .button{flex:1;min-height:44px;font-size:12px}.phases-heading{align-items:flex-start;flex-direction:column}.phases-heading-actions{flex-wrap:wrap}.phase-item{flex-wrap:wrap}.phase-item-facts{justify-items:start;width:100%}}

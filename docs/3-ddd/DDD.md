@@ -488,6 +488,7 @@ mund të jetë bosh vetëm kur pronari aprovon pa koment.
 | `ProgressReport`, `PhaseReview` | `business/phases` | klasë domeni |
 | `PhaseDetail`, `ProjectOverview` | `business/phases` | tip rezultati (interface TypeScript) |
 | `InvalidTransitionError` | `business/phases` | klasë gabimi |
+| `TasksFacadeStub`, `BudgetFacadeStub` | `business/phases/stubs` | klasa të përkohshme, deri sa C dhe B të eksportojnë fasadat (§4.2) |
 | `PhaseRepository`, `ProgressReportRepository`, `PhaseReviewRepository` | `data/phases` | klasë |
 | `PhaseRecord`, `ProgressReportRecord`, `PhaseReviewRecord` | `data/phases` | tip të dhënash (interface TypeScript): një rresht tabele |
 
@@ -610,7 +611,8 @@ vetë `PhaseController` kthen 401 dhe nuk e thërret fasadën.
 | `getDetail` | GET | `/api/phases/:phaseId` | — | `getPhaseDetail` | 200 + `PhaseDetail` |
 | `getOverview` | GET | `/api/phases?projectId=:projectId` | — | `getProjectOverview` | 200 + `ProjectOverview` |
 
-Në JSON, `Phase` kthehet me fushën `status` (vlerë e `PhaseStatus`), jo me objektin e gjendjes.
+Në JSON, `Phase` kthehet me fushën `status` (vlerë e `PhaseStatus`), jo me objektin e gjendjes. Këtë e
+bën metoda `Phase.toJSON()`, që `res.json()` e thërret vetë.
 
 **Tipet e rezultatit:**
 
@@ -642,7 +644,7 @@ gjitha zgjerojnë `AppError`, që mban kodin HTTP (`statusCode`). Trajtuesi i p�
 | `ValidationError` | të dhënat nuk vlejnë: emër bosh, `plannedStart` pas `plannedEnd`, koment bosh te korrigjimi | 400 |
 | — (e kthen vetë `PhaseController`) | kreu `Authorization` mungon, ose `AuthService.getCurrentUserId` dështon | 401 |
 | `ForbiddenError` | `assertProjectRole` e refuzon thirrësin | 403 |
-| `NotFoundError` | faza nuk ekziston | 404 |
+| `NotFoundError` | faza nuk ekziston, ose projekti nuk ekziston (e hedh `assertProjectRole` i D-së) | 404 |
 | `ConflictError` | faza ka detyra të hapura, ose gjendja u ndryshua nga një kërkesë tjetër ndërkohë | 409 |
 | `InvalidTransitionError` (zgjeron `ConflictError`) | veprimi nuk lejohet në gjendjen aktuale të fazës | 409 |
 
@@ -1052,7 +1054,7 @@ Përveç klasave, çdo modul i serverit ka dy skedarë lidhës, që nuk janë kl
 | `presentation/tasks` | `TaskController`, `routes.ts` | C |
 | `presentation/shared` | `AuthController`, `authRoutes.ts` (B); `errorHandler.ts`, funksion middleware që i kthen gabimet në kode HTTP (A); rrugët e ngarkimit të dokumenteve (B) | A, B |
 | `business/projects` | `IProjectsFacade`, `ProjectsFacade`, `ProjectService`, `Project`, `ProjectMember`, `Invitation`, `ProjectRole`, `MembershipStatus`, `InvitationStatus`, `index.ts` | D |
-| `business/phases` | `IPhasesFacade`, `PhasesFacade`, `PhaseService`, `Phase`, `PhaseState`, `NotStartedState`, `InProgressState`, `AwaitingApprovalState`, `CorrectionRequestedState`, `ApprovedState`, `PhaseStatus`, `ReviewDecision`, `ProgressReport`, `PhaseReview`, `PhaseDetail`, `ProjectOverview`, `InvalidTransitionError`, `index.ts` | A |
+| `business/phases` | `IPhasesFacade`, `PhasesFacade`, `PhaseService`, `Phase`, `PhaseState`, `NotStartedState`, `InProgressState`, `AwaitingApprovalState`, `CorrectionRequestedState`, `ApprovedState`, `PhaseStatus`, `ReviewDecision`, `ProgressReport`, `PhaseReview`, `PhaseDetail`, `ProjectOverview`, `InvalidTransitionError`, `index.ts`; përkohësisht `stubs/TasksFacadeStub`, `stubs/BudgetFacadeStub` (§4.2) | A |
 | `business/budget` | `IBudgetFacade`, `BudgetFacade`, `BudgetService`, `BudgetAlertStrategy`, `PercentageAlertStrategy`, `PhaseApprovedHandler`, `PhaseBudget`, `Expense`, `PhaseCostSummary`, `ProjectBudgetSummary`, `index.ts` | B |
 | `business/tasks` | `ITasksFacade`, `TasksFacade`, `TaskService`, `TaskFactory`, `Task`, `CorrectionRequestedHandler`, `PhaseApprovedHandler`, `index.ts` | C |
 | `business/shared` | `AuthService`, `AuthError` (B); `EventBus`, `DomainEvent`, `AppError`, `ValidationError`, `ForbiddenError`, `NotFoundError`, `ConflictError` (A); `NotificationService`, `FileStorage` (B) | A, B |
@@ -1094,21 +1096,24 @@ Shënime për tabelën:
 
 | Paketa | Përmbajtja | Pronari |
 |---|---|---|
-| `database/migrations` | Një skript SQL për çdo ndryshim, me emrin `YYYYMMDD_HHMM_<moduli>_<çka>.sql`. Ekziston `20261213_1617_shared_create_users.sql`. | secili për tabelat e veta (`database/README.md`) |
+| `database/migrations` | Një skript SQL për çdo ndryshim, me emrin `YYYYMMDD_HHMM_<moduli>_<çka>.sql`. Në `main` janë `20261213_1617_shared_create_users.sql`, `20261216_0052_projects_create_tables.sql` dhe `20261216_0118_phases_create_tables.sql`; i ekzekuton `npm run db:migrate` (B). | secili për tabelat e veta (`database/README.md`) |
 | `database/seed` | të dhënat për demonstrim | B |
 
 Tabelat e modulit A janë `phases`, `progress_reports` dhe `phase_reviews`, si në `database/README.md`.
-A shton edhe `progress_report_photos`, lidhjen mes raportit dhe fotove (§1.2).
+A shton edhe `progress_report_photos`, lidhjen mes raportit dhe fotove (§1.2). Kolona e renditjes së
+fazës quhet `sort_order`, sepse `order` është fjalë e rezervuar në SQL; `PhaseRepository` e kthen si
+fushën `order` të `PhaseRecord`. `progress_report_photos.photo_id` nuk ka ende çelës të huaj, sepse
+tabela e fotove varet nga pika e hapur 3.
 
 **Pikat e hapura.** Secila duhet mbyllur para se të kodohen modulet që i prek.
 
-| # | Pika | Kush vendos |
-|---|---|---|
-| 1 | **Si e merr çdo modul thirrësin.** A e merr si parametër `actorId`, që ia jep kontrolluesi (§1.2, §4.2). D shkruan te §4.1 që `ProjectService` e merr vetë nga `AuthService`. Por `AuthService.getCurrentUserId(token)` kërkon tokenin, dhe tokenin e ka vetëm kontrolluesi. Të katër modulet duhet ta bëjnë njësoj. | i gjithë ekipi |
-| 2 | **Si e marrin B dhe C `projectId`-në e një faze** për `assertProjectRole`, pa e thirrur A. Propozimi i A: e lexojnë `project_id` nga tabela `phases`, vetëm për lexim. Atëherë kolonat `phases.id` dhe `phases.project_id` bëhen kontratë e përbashkët. | A, B, C |
-| 3 | **Ku qëndron `FileStorage`.** Diagrami i §1.3 e vendos në `business/shared`, dhe kështu e liston edhe kjo tabelë. SAD Tabela 6.2 dhe plani e vendosin në `data/shared`. Po ashtu duhet një metodë që kontrollon se `photoIds` janë foto të ngarkuara në projektin e duhur. Atë e duan A (`addProgressReport`) dhe C (`updateStatus`). Edhe `Photo` dhe `Document` nga diagrami i §1.4 nuk kanë ende paketë. | B, C |
-| 4 | **Çka kthen `getPhaseCostSummary` për një fazë që ende s'ka buxhet.** `getProjectOverview` e thërret për çdo fazë. | B |
-| 5 | **Eksporti i fasadave.** A pret që `index.ts` i çdo moduli ta eksportojë instancën e fasadës: `projectsFacade`, `budgetFacade`, `tasksFacade` (§4.2). | i gjithë ekipi |
+| # | Pika | Kush vendos | Gjendja (16 Dhjetor) |
+|---|---|---|---|
+| 1 | **Si e merr çdo modul thirrësin.** `AuthService.getCurrentUserId(token)` kërkon tokenin, dhe tokenin e ka vetëm kontrolluesi. | i gjithë ekipi | A dhe D: kontrolluesi e merr thirrësin nga tokeni dhe ia jep shërbimit si `actorId` (§1.1, §1.2). C e lexon nga `TaskActorContext`, por ende nuk ka kontrollues që e mbush. B: ende pa kod. |
+| 2 | **Si e marrin B dhe C `projectId`-në e një faze** për `assertProjectRole`, pa e thirrur A. Propozimi i A: e lexojnë `project_id` nga tabela `phases`, vetëm për lexim. Atëherë kolonat `phases.id` dhe `phases.project_id` bëhen kontratë e përbashkët. | A, B, C | C e bën kështu (`TaskRepository`). B ende jo. |
+| 3 | **Ku qëndron `FileStorage`.** Diagrami i §1.3 e vendos në `business/shared`, dhe kështu e liston edhe kjo tabelë. SAD Tabela 6.2 dhe plani e vendosin në `data/shared`. Po ashtu duhet një metodë që kontrollon se `photoIds` janë foto të ngarkuara në projektin e duhur. Atë e duan A (`addProgressReport`) dhe C (`updateStatus`). Edhe `Photo` dhe `Document` nga diagrami i §1.4 nuk kanë ende paketë. | B, C | E hapur. `addProgressReport` ende nuk i kontrollon fotot. |
+| 4 | **Çka kthen `getPhaseCostSummary` për një fazë që ende s'ka buxhet.** `getProjectOverview` e thërret për çdo fazë. | B | E hapur. |
+| 5 | **Eksporti i fasadave.** A pret që `index.ts` i çdo moduli ta eksportojë instancën e fasadës: `projectsFacade`, `budgetFacade`, `tasksFacade` (§4.2). | i gjithë ekipi | `projectsFacade` eksportohet dhe A e përdor. `tasksFacade` dhe `budgetFacade` ende jo, prandaj A përdor stub-e (§4.2). |
 
 ### 2.2 Specifikimet e operacioneve (op-specs)
 <!-- At least one class per module. One row per operation. -->
@@ -1123,14 +1128,14 @@ gabimin që shkruhet në kllapa dhe asgjë nuk ndryshon. "Roli R" do të thotë 
 
 | Operacioni | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Krijo fazë | `createPhase(actorId, projectId, name, order, plannedStart, plannedEnd): Phase` | 1. roli `COMPANY` në `projectId` (`ForbiddenError`); 2. `name` nuk është bosh, `order` është numër i plotë ≥ 1 dhe `plannedStart` ≤ `plannedEnd` (`ValidationError`) | Ekziston një fazë e re e projektit, me `status = NOT_STARTED` dhe me të dhënat e dhëna; kthehet me `id` të ri. Nuk publikohet asnjë ngjarje. |
+| Krijo fazë | `createPhase(actorId, projectId, name, order, plannedStart, plannedEnd): Phase` | 1. projekti ekziston (`NotFoundError`) dhe thirrësi ka rolin `COMPANY` në të (`ForbiddenError`); 2. `name` nuk është bosh, `order` është numër i plotë ≥ 1 dhe `plannedStart` ≤ `plannedEnd` (`ValidationError`) | Ekziston një fazë e re e projektit, me `status = NOT_STARTED` dhe me të dhënat e dhëna; kthehet me `id` të ri. Nuk publikohet asnjë ngjarje. |
 | Fillo fazën | `startPhase(actorId, phaseId): Phase` | 1. faza ekziston (`NotFoundError`); 2. roli `COMPANY` (`ForbiddenError`); 3. gjendja është `NOT_STARTED` (`InvalidTransitionError`) | `status = IN_PROGRESS`; fazat e tjera nuk ndryshojnë; kthehet faza. Nëse gjendja ndryshoi ndërkohë nga një kërkesë tjetër, hidhet `ConflictError` dhe asgjë nuk ruhet. |
 | Shto raport progresi | `addProgressReport(actorId, phaseId, description, photoIds): ProgressReport` | 1. faza ekziston (`NotFoundError`); 2. roli `COMPANY` (`ForbiddenError`); 3. gjendja është `IN_PROGRESS` ose `CORRECTION_REQUESTED` (`InvalidTransitionError`); 4. `description` nuk është bosh dhe çdo `photoId` është foto e ngarkuar në këtë projekt (`ValidationError`) | Ekziston një raport i ri me `authorId = actorId`, `createdAt` = koha e serverit dhe një lidhje për çdo foto. Gjendja e fazës nuk ndryshon. Nuk publikohet asnjë ngjarje. |
 | Dorëzo për aprovim | `submitForApproval(actorId, phaseId): Phase` | 1. faza ekziston (`NotFoundError`); 2. roli `COMPANY` (`ForbiddenError`); 3. gjendja është `IN_PROGRESS` ose `CORRECTION_REQUESTED` (`InvalidTransitionError`); 4. `getPhaseTaskSummary(phaseId).open = 0` (`ConflictError`) | `status = AWAITING_APPROVAL`. Pasi ruhet, publikohet `PhaseSubmitted {phaseId, projectId}`; kthehet faza. Nëse gjendja ndryshoi ndërkohë: `ConflictError`, pa ruajtje dhe pa ngjarje. |
 | Aprovo fazën | `approvePhase(actorId, phaseId, comment?): PhaseReview` | 1. faza ekziston (`NotFoundError`); 2. roli `OWNER` (`ForbiddenError`); 3. gjendja është `AWAITING_APPROVAL` (`InvalidTransitionError`) | Në një transaksion: `status = APPROVED` dhe ekziston vendimi i ri `{decision: APPROVED, comment (tekst bosh kur pronari nuk shkruan koment), decidedBy: actorId, decidedAt: tani}`. Pastaj publikohet `PhaseApproved {phaseId, projectId, ownerId: actorId}`. Kthehet vendimi. Nëse gjendja ndryshoi ndërkohë: `ConflictError`, asgjë nuk ruhet. |
 | Kërko korrigjim | `requestCorrection(actorId, phaseId, comment): PhaseReview` | 1. faza ekziston (`NotFoundError`); 2. roli `OWNER` (`ForbiddenError`); 3. `comment` nuk është bosh (`ValidationError`); 4. gjendja është `AWAITING_APPROVAL` (`InvalidTransitionError`) | Në një transaksion: `status = CORRECTION_REQUESTED` dhe ekziston vendimi i ri me `decision: CORRECTION_REQUESTED`, komentin, `decidedBy` dhe `decidedAt`. Pastaj publikohet `CorrectionRequested {phaseId, projectId, comment}`. Handler-at e ngjarjes, mes tyre krijimi i detyrës korrigjuese nga C, ekzekutohen para se të kthehet përgjigjja (§4.5). Kthehet vendimi. Nëse gjendja ndryshoi ndërkohë: `ConflictError`, asgjë nuk ruhet. |
 | Detajet e fazës | `getPhaseDetail(actorId, phaseId): PhaseDetail` | 1. faza ekziston (`NotFoundError`); 2. çdo rol (`ForbiddenError`) | Kthehet `PhaseDetail`: faza; raportet me `photoIds`, nga më i riu; vendimet, nga më i riu; përmbledhja e detyrave nga C; `costs` nga B vetëm kur `canSeeCosts` kthen `true`, përndryshe `null`. Asgjë nuk ndryshon. |
-| Pamja e projektit | `getProjectOverview(actorId, projectId): ProjectOverview` | 1. çdo rol në `projectId` (`ForbiddenError`) | Kthehen të gjitha fazat e projektit sipas `order` (lista është bosh kur projekti s'ka faza), secila me përmbledhjen e detyrave dhe me `costs` si te detajet. Asgjë nuk ndryshon. |
+| Pamja e projektit | `getProjectOverview(actorId, projectId): ProjectOverview` | 1. projekti ekziston (`NotFoundError`) dhe thirrësi ka çdo rol në të (`ForbiddenError`) | Kthehen të gjitha fazat e projektit sipas `order` (lista është bosh kur projekti s'ka faza), secila me përmbledhjen e detyrave dhe me `costs` si te detajet. Asgjë nuk ndryshon. |
 
 Pas çdo operacioni vlejnë edhe këto rregulla:
 - Çdo fazë është në njërën nga pesë vlerat e `PhaseStatus` dhe ka arritur aty vetëm me kalimet e
@@ -1272,7 +1277,7 @@ Thirrësi kalon si parametër, për dy arsye:
   biznesit nuk e njeh HTTP-në.
 - Testet mund ta thërrasin shërbimin me çfarëdo `actorId`, pa token.
 
-D ka zgjedhur ndryshe te §4.1; shih pikën e hapur 1 te §2.1.
+Edhe D e merr thirrësin si `actorId` (§4.1); gjendja e modulit C dhe B është te pika e hapur 1 (§2.1).
 
 **Ku krijohet.** Në `business/phases/index.ts`, një herë, në startim:
 
@@ -1294,8 +1299,14 @@ export function registerEventHandlers(bus: EventBus): void {
 }
 ```
 
-Deri sa B dhe C të jenë gati, në vend të `tasksFacade` dhe `budgetFacade` vihen stub-e që zbatojnë
-`ITasksFacade` dhe `IBudgetFacade`. Ndryshon vetëm ky skedar.
+`projectsFacade` i D-së është tashmë në përdorim. Deri sa C dhe B të eksportojnë fasadat e tyre, në
+vend të `tasksFacade` dhe `budgetFacade` vihen dy stub-e në `business/phases/stubs/`:
+- `TasksFacadeStub` zbaton `ITasksFacade` dhe kthen 0 detyra për çdo fazë.
+- `BudgetFacadeStub` kthen kosto 0. B ende nuk e ka `IBudgetFacade.ts`, prandaj ky skedar mban
+  përkohësisht tipin `PhaseCostSummary` (si te §1.3) dhe ndërfaqen `PhaseCostSource`, me metodën e
+  vetme që përdor A. Kur B ta shtojë `IBudgetFacade`, skedari fshihet.
+
+Kur një fasadë e vërtetë të jetë gati, ndryshon vetëm `index.ts`.
 
 ### 4.3 Facade: BudgetFacade
 <!-- Owner: B -->
