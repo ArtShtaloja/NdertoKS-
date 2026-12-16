@@ -41,6 +41,7 @@ export interface Invitation {
 /** The only interface other modules may use to access the projects module. */
 export interface IProjectsFacade {
   createProject(
+    actorId: number,
     name: string,
     address: string,
     municipality: string,
@@ -48,26 +49,27 @@ export interface IProjectsFacade {
   ): Promise<Project>;
 
   inviteMember(
+    actorId: number,
     projectId: number,
     email: string,
     role: ProjectRole,
   ): Promise<Invitation>;
 
-  acceptInvitation(invitationId: number): Promise<ProjectMember>;
+  acceptInvitation(actorId: number, invitationId: number): Promise<ProjectMember>;
 
-  revokeInvitation(invitationId: number): Promise<void>;
+  revokeInvitation(actorId: number, invitationId: number): Promise<void>;
 
-  removeMember(projectId: number, memberId: number): Promise<void>;
+  removeMember(actorId: number, projectId: number, memberId: number): Promise<void>;
 
   listMyProjects(userId: number): Promise<Project[]>;
 
   listMyInvitations(userId: number): Promise<Invitation[]>;
 
-  listProjectMembers(projectId: number): Promise<ProjectMember[]>;
+  listProjectMembers(actorId: number, projectId: number): Promise<ProjectMember[]>;
 
   assertProjectRole(
     projectId: number,
     userId: number,
     roles: readonly ProjectRole[],
-  ): void;
+  ): Promise<void>;
 }

@@ -12,7 +12,7 @@ Each member fills in their own row and commits it from their own account.
 
 | Anëtari (Member) | GitHub | Moduli (Module) | Paketat (Packages) | Klasat (Classes) |
 |---|---|---|---|---|
-| Gresa Elshani | [Gressa54](https://github.com/Gressa54) | Projekti & Anëtarësia (`projects`) | `backend/src/business/projects` | `IProjectsFacade`, `Project`, `ProjectMember`, `Invitation`, `ProjectRole`, `MembershipStatus`, `InvitationStatus` |
+| Gresa Elshani | [Gressa54](https://github.com/Gressa54) | Projekti & Anëtarësia (`projects`) | `backend/src/presentation/projects`, `backend/src/business/projects`, `backend/src/data/projects`, `frontend/src/modules/projects` | `ProjectController`, `IProjectsFacade`, `ProjectsFacade`, `ProjectService`, `Project`, `ProjectMember`, `Invitation`, `ProjectRepository`, `ProjectMemberRepository`, `InvitationRepository` |
 | Art Shtaloja | [ArtShtaloja](https://github.com/ArtShtaloja) | Fazat & Aprovimi (`phases`) | `backend/src/presentation/phases`, `backend/src/business/phases`, `backend/src/data/phases`, `frontend/src/modules/phases` | `PhaseController`, `IPhasesFacade`, `PhasesFacade`, `PhaseService`, `Phase`, `PhaseState` + 5 state classes, `ProgressReport`, `PhaseReview`, `PhaseRepository`, `ProgressReportRepository`, `PhaseReviewRepository` |
 | | | Buxheti & Shpenzimet (`budget`) | | |
 | Arlind Shala | [arliindshala](https://github.com/arliindshala) | Detyrat & Afatet (`tasks`) | | |
