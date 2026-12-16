@@ -20,7 +20,7 @@ function makeService() {
   };
   const projects = { assertProjectRole: vi.fn().mockResolvedValue(undefined) };
   const bus = { publish: vi.fn().mockResolvedValue(undefined) };
-  const photos = { assertPhotosBelongToProject: vi.fn().mockResolvedValue(undefined) };
+  const photos = { photoProofRequired: false, assertPhotosBelongToProject: vi.fn().mockResolvedValue(undefined) };
   const service = new TaskService(
     repository as never,
     projects as never,

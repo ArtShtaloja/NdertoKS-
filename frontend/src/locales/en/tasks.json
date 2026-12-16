@@ -1,1 +1,61 @@
-{}
+{
+  "eyebrow": "Tasks and deadlines",
+  "myTasks": {
+    "title": "My tasks",
+    "subtitle": "Review assigned work and update its progress."
+  },
+  "board": {
+    "title": "Phase task board",
+    "subtitle": "Create tasks, assign workers and track deadlines."
+  },
+  "picker": {
+    "project": "Project",
+    "chooseProject": "Choose a project",
+    "phase": "Phase",
+    "choosePhase": "Choose a phase"
+  },
+  "form": { "title": "New task" },
+  "fields": {
+    "title": "Title",
+    "description": "Description",
+    "deadline": "Deadline",
+    "assignee": "Assigned worker",
+    "unassigned": "Unassigned",
+    "worker": "Worker #{{id}}",
+    "status": "Status",
+    "deadlineValue": "Due: {{date}}",
+    "reassign": "Assign to another worker",
+    "chooseWorker": "Choose a worker"
+  },
+  "status": {
+    "TODO": "To do",
+    "IN_PROGRESS": "In progress",
+    "DONE": "Done"
+  },
+  "labels": {
+    "correction": "Correction",
+    "overdue": "Overdue"
+  },
+  "actions": {
+    "myTasks": "My tasks",
+    "create": "Create task",
+    "start": "Start work",
+    "complete": "Mark as done",
+    "reopen": "Reopen task",
+    "close": "Close details"
+  },
+  "detail": { "noDescription": "This task has no description." },
+  "states": {
+    "loading": "Loading tasks…",
+    "emptyMine": "You have no assigned tasks right now.",
+    "emptyBoard": "There are no tasks in this phase yet."
+  },
+  "errors": {
+    "load": "Could not load tasks. Please try again.",
+    "projects": "Could not load projects.",
+    "phases": "Could not load phases.",
+    "save": "Could not save the task.",
+    "status": "Could not update the task status.",
+    "assign": "Could not assign the worker."
+  }
+}

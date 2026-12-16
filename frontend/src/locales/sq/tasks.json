@@ -1,1 +1,61 @@
-{}
+{
+  "eyebrow": "Detyrat dhe afatet",
+  "myTasks": {
+    "title": "Detyrat e mia",
+    "subtitle": "Shiko punët e caktuara dhe përditëso ecurinë e tyre."
+  },
+  "board": {
+    "title": "Tabela e fazës",
+    "subtitle": "Krijo detyra, cakto punëtorë dhe ndiq afatet."
+  },
+  "picker": {
+    "project": "Projekti",
+    "chooseProject": "Zgjidh projektin",
+    "phase": "Faza",
+    "choosePhase": "Zgjidh fazën"
+  },
+  "form": { "title": "Detyrë e re" },
+  "fields": {
+    "title": "Titulli",
+    "description": "Përshkrimi",
+    "deadline": "Afati",
+    "assignee": "Punëtori i caktuar",
+    "unassigned": "Pa caktuar",
+    "worker": "Punëtori #{{id}}",
+    "status": "Gjendja",
+    "deadlineValue": "Afati: {{date}}",
+    "reassign": "Cakto te një punëtor tjetër",
+    "chooseWorker": "Zgjidh punëtorin"
+  },
+  "status": {
+    "TODO": "Për t'u bërë",
+    "IN_PROGRESS": "Në proces",
+    "DONE": "Përfunduar"
+  },
+  "labels": {
+    "correction": "Korrigjim",
+    "overdue": "Me vonesë"
+  },
+  "actions": {
+    "myTasks": "Detyrat e mia",
+    "create": "Krijo detyrën",
+    "start": "Fillo punën",
+    "complete": "Shëno si të përfunduar",
+    "reopen": "Rihap detyrën",
+    "close": "Mbyll detajet"
+  },
+  "detail": { "noDescription": "Nuk ka përshkrim për këtë detyrë." },
+  "states": {
+    "loading": "Duke ngarkuar detyrat…",
+    "emptyMine": "Nuk ke detyra të caktuara për momentin.",
+    "emptyBoard": "Kjo fazë nuk ka ende detyra."
+  },
+  "errors": {
+    "load": "Detyrat nuk u ngarkuan. Provo përsëri.",
+    "projects": "Projektet nuk u ngarkuan.",
+    "phases": "Fazat nuk u ngarkuan.",
+    "save": "Detyra nuk u ruajt.",
+    "status": "Gjendja nuk u përditësua.",
+    "assign": "Punëtori nuk u caktua."
+  }
+}
