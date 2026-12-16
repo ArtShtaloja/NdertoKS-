@@ -3,12 +3,18 @@ import { budgetFacade } from "../../business/budget/index.js";
 import { AuthService } from "../../business/shared/AuthService.js";
 import { BudgetController } from "./BudgetController.js";
 import { ExpenseController } from "./ExpenseController.js";
+import { NotificationRepository } from "../../data/shared/NotificationRepository.js";
+import { NotificationController } from "../shared/NotificationController.js";
 
 /** Routes under /api/budget. app.ts mounts this router; add the module's routes here. */
 export const budgetRoutes = Router();
 const auth = new AuthService();
 const budgetController = new BudgetController(budgetFacade, auth);
 const expenseController = new ExpenseController(budgetFacade, auth);
+const notificationController = new NotificationController(new NotificationRepository(), auth);
+
+budgetRoutes.get("/notifications", notificationController.list);
+budgetRoutes.post("/notifications/:notificationId/read", notificationController.markRead);
 
 budgetRoutes.put("/phases/:phaseId/budget", budgetController.setPhaseBudget);
 budgetRoutes.get("/phases/:phaseId/summary", budgetController.getPhaseCostSummary);

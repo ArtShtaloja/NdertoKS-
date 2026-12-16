@@ -71,5 +71,13 @@
     "load": "Could not load the budget.",
     "projects": "Could not load projects.",
     "save": "Could not save these changes."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "unreadCount": "{{count}} unread",
+    "empty": "You're all caught up.",
+    "budgetThreshold": "{{percent}}% of the budget for {{phase}} in {{project}} has been spent.",
+    "expenseRecorded": "A new expense needs your review in {{phase}} ({{project}}).",
+    "expenseDisputed": "An expense in {{phase}} ({{project}}) was disputed and needs correction."
   }
 }
