@@ -31,12 +31,12 @@ export class TaskService implements ITasksFacade { // Deklaron tipin ose klasën
   public async createTask(phaseId: number, title: string, description: string, deadline: string, assigneeId?: number): Promise<TaskContract> { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
     const actorId = TaskActorContext.current(); // Përgatit vlerën që përdoret në logjikën pasuese.
     const phase = await this.requirePhase(phaseId); // Përgatit vlerën që përdoret në logjikën pasuese.
-    this.projects.assertProjectRole(phase.projectId, actorId, ["COMPANY"]); // Kryen pjesën përkatëse të logjikës së modulit.
+    await this.projects.assertProjectRole(phase.projectId, actorId, ["COMPANY"]); // Pret kontrollin e rolit të kompanisë.
     if (phase.status === "APPROVED" || await this.tasks.isPhaseApproved(phaseId)) throw new ConflictError("The phase is closed for new tasks."); // Kontrollon kushtin para se të vazhdojë.
     const cleanTitle = title.trim(); // Përgatit vlerën që përdoret në logjikën pasuese.
     if (!cleanTitle) throw new ValidationError("The task title must not be empty."); // Kontrollon kushtin para se të vazhdojë.
     if (!isDate(deadline)) throw new ValidationError("The task deadline must be a valid ISO date."); // Kontrollon kushtin para se të vazhdojë.
-    if (assigneeId !== undefined) this.projects.assertProjectRole(phase.projectId, assigneeId, ["WORKER"]); // Kontrollon kushtin para se të vazhdojë.
+    if (assigneeId !== undefined) await this.projects.assertProjectRole(phase.projectId, assigneeId, ["WORKER"]); // Verifikon para caktimit që përdoruesi është punëtor.
     const record = await this.tasks.insert(this.factory.createNormalTask(phaseId, cleanTitle, description.trim(), deadline, assigneeId ?? null)); // Përgatit vlerën që përdoret në logjikën pasuese.
     if (record.assigneeId !== null) await this.bus.publish({ type: "TaskAssigned", taskId: record.id, workerId: record.assigneeId }); // Kontrollon kushtin para se të vazhdojë.
     return new Task(record); // Kthen rezultatin e operacionit.
@@ -45,8 +45,8 @@ export class TaskService implements ITasksFacade { // Deklaron tipin ose klasën
   public async assignTask(taskId: number, workerId: number): Promise<void> { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
     const record = await this.requireTask(taskId); // Përgatit vlerën që përdoret në logjikën pasuese.
     const phase = await this.requirePhase(record.phaseId); // Përgatit vlerën që përdoret në logjikën pasuese.
-    this.projects.assertProjectRole(phase.projectId, TaskActorContext.current(), ["COMPANY"]); // Kryen pjesën përkatëse të logjikës së modulit.
-    this.projects.assertProjectRole(phase.projectId, workerId, ["WORKER"]); // Kryen pjesën përkatëse të logjikës së modulit.
+    await this.projects.assertProjectRole(phase.projectId, TaskActorContext.current(), ["COMPANY"]); // Pret kontrollin e rolit të kompanisë.
+    await this.projects.assertProjectRole(phase.projectId, workerId, ["WORKER"]); // Pret kontrollin e rolit të punëtorit.
     if (phase.status === "APPROVED" || await this.tasks.isPhaseApproved(record.phaseId)) throw new ConflictError("The phase is closed for new task assignments."); // Kontrollon kushtin para se të vazhdojë.
     record.assigneeId = workerId; // Kryen pjesën përkatëse të logjikës së modulit.
     await this.tasks.update(record); // Pret përfundimin e veprimit asinkron.
@@ -57,9 +57,9 @@ export class TaskService implements ITasksFacade { // Deklaron tipin ose klasën
     const record = await this.requireTask(taskId); // Përgatit vlerën që përdoret në logjikën pasuese.
     const phase = await this.requirePhase(record.phaseId); // Përgatit vlerën që përdoret në logjikën pasuese.
     const actorId = TaskActorContext.current(); // Përgatit vlerën që përdoret në logjikën pasuese.
-    const isCompany = this.hasRole(phase.projectId, actorId, "COMPANY"); // Përgatit vlerën që përdoret në logjikën pasuese.
+    const isCompany = await this.hasRole(phase.projectId, actorId, "COMPANY"); // Përcakton rolin pasi të përfundojë verifikimi.
     if (!isCompany && record.assigneeId !== actorId) throw new ForbiddenError(); // Kontrollon kushtin para se të vazhdojë.
-    if (!isCompany) this.projects.assertProjectRole(phase.projectId, actorId, ["WORKER"]); // Kontrollon kushtin para se të vazhdojë.
+    if (!isCompany) await this.projects.assertProjectRole(phase.projectId, actorId, ["WORKER"]); // Pret verifikimin e rolit të punëtorit.
     const valid = (record.status === "TODO" && status === "IN_PROGRESS" && !isCompany) // Përgatit vlerën që përdoret në logjikën pasuese.
       || (record.status === "IN_PROGRESS" && status === "DONE") // Kryen pjesën përkatëse të logjikës së modulit.
       || (record.status === "DONE" && status === "IN_PROGRESS" && isCompany); // Kryen pjesën përkatëse të logjikës së modulit.
@@ -79,7 +79,7 @@ export class TaskService implements ITasksFacade { // Deklaron tipin ose klasën
     const records = await this.tasks.findByAssignee(workerId); // Përgatit vlerën që përdoret në logjikën pasuese.
     for (const record of records) { // Kryen pjesën përkatëse të logjikës së modulit.
       const phase = await this.requirePhase(record.phaseId); // Përgatit vlerën që përdoret në logjikën pasuese.
-      this.projects.assertProjectRole(phase.projectId, actorId, ["WORKER"]); // Kryen pjesën përkatëse të logjikës së modulit.
+      await this.projects.assertProjectRole(phase.projectId, actorId, ["WORKER"]); // Pret kontrollin që punëtori ka ende qasje.
     } // Mbyll bllokun e hapur më sipër.
     return records.map((record) => new Task(record)); // Kthen rezultatin e operacionit.
   } // Mbyll bllokun e hapur më sipër.
@@ -92,7 +92,7 @@ export class TaskService implements ITasksFacade { // Deklaron tipin ose klasën
 
   public async getPhaseTasks(phaseId: number): Promise<PhaseTask[]> { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
     const phase = await this.requirePhase(phaseId); // Përgatit vlerën që përdoret në logjikën pasuese.
-    this.projects.assertProjectRole(phase.projectId, TaskActorContext.current(), ANY_ROLE); // Kryen pjesën përkatëse të logjikës së modulit.
+    await this.projects.assertProjectRole(phase.projectId, TaskActorContext.current(), ANY_ROLE); // Pret kontrollin e anëtarësisë para listimit.
     const now = new Date(); // Përgatit vlerën që përdoret në logjikën pasuese.
     return (await this.tasks.findByPhase(phaseId)).map((record) => { // Kthen rezultatin e operacionit.
       const task = new Task(record); // Përgatit vlerën që përdoret në logjikën pasuese.
@@ -134,9 +134,9 @@ export class TaskService implements ITasksFacade { // Deklaron tipin ose klasën
     }; // Mbyll bllokun e hapur më sipër.
   } // Mbyll bllokun e hapur më sipër.
 
-  private hasRole(projectId: number, userId: number, role: ProjectRole): boolean { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
-    try { this.projects.assertProjectRole(projectId, userId, [role]); return true; } // Nis bllokun që mbron veprimin me databazën.
-    catch (error) { if (error instanceof ForbiddenError) return false; throw error; } // Trajton gabimin dhe lejon rikthimin e transaksionit.
+  private async hasRole(projectId: number, userId: number, role: ProjectRole): Promise<boolean> { // Kontrollon rolin pa humbur gabimet asinkrone.
+    try { await this.projects.assertProjectRole(projectId, userId, [role]); return true; } // Pret përfundimin e verifikimit të rolit.
+    catch (error) { if (error instanceof ForbiddenError) return false; throw error; } // Vetëm refuzimi i qasjes kthehet në false.
   } // Mbyll bllokun e hapur më sipër.
 } // Mbyll bllokun e hapur më sipër.
 
