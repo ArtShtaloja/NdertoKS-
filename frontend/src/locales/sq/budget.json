@@ -71,5 +71,13 @@
     "load": "Buxheti nuk u ngarkua.",
     "projects": "Projektet nuk u ngarkuan.",
     "save": "Ndryshimet nuk u ruajtën."
+  },
+  "notifications": {
+    "title": "Njoftimet",
+    "unreadCount": "{{count}} të palexuara",
+    "empty": "Nuk keni njoftime të reja.",
+    "budgetThreshold": "Është shpenzuar {{percent}}% e buxhetit për fazën {{phase}} në projektin {{project}}.",
+    "expenseRecorded": "Një shpenzim i ri në fazën {{phase}} të projektit {{project}} pret shqyrtimin tuaj.",
+    "expenseDisputed": "Një shpenzim në fazën {{phase}} të projektit {{project}} është kundërshtuar dhe duhet korrigjuar."
   }
 }
