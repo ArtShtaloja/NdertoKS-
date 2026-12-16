@@ -1,5 +1,4 @@
--- Add the budget portion of the demo only after D and A have created the project and phases.
--- The seed runner can be repeated safely; existing budgets and expenses are left in place.
+
 INSERT INTO phase_budgets (phase_id, planned_amount_cents, status)
 SELECT ph.id,
        CASE ph.name
@@ -48,7 +47,6 @@ WHERE NOT EXISTS (
       AND existing_expense.description = demo_expense.description
 );
 
--- Seed the 80% notice because these demonstration expenses were inserted directly, not through BudgetService.
 INSERT INTO notifications (user_id, project_id, phase_id, type, percent)
 SELECT recipient.user_id, ph.project_id, ph.id, 'BUDGET_THRESHOLD', 80
 FROM phases ph

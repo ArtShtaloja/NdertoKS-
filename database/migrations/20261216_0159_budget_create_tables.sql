@@ -1,5 +1,4 @@
--- Module B (budget): planned amounts per phase and recorded expenses.
--- Runs after the shared users/projects tables and A's phases table.
+
 
 CREATE TABLE phase_budgets (
     id INT AUTO_INCREMENT PRIMARY KEY,
