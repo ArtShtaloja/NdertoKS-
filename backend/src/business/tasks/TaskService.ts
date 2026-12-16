@@ -16,6 +16,7 @@ const CORRECTION_DEADLINE_DAYS = 7; // Përgatit vlerën që përdoret në logji
 
 /** Checks photo ownership through the shared upload service adapter supplied at startup. */
 export interface TaskPhotoVerifier { // Deklaron tipin ose klasën kryesore të këtij skedari.
+  readonly photoProofRequired: boolean; // Tregon nëse moduli i ruajtjes së fotove kërkon dëshmi.
   assertPhotosBelongToProject(projectId: number, photoIds: readonly number[]): Promise<void>; // Kryen pjesën përkatëse të logjikës së modulit.
 } // Mbyll bllokun e hapur më sipër.
 
@@ -65,7 +66,7 @@ export class TaskService implements ITasksFacade { // Deklaron tipin ose klasën
       || (record.status === "DONE" && status === "IN_PROGRESS" && isCompany); // Kryen pjesën përkatëse të logjikës së modulit.
     if (!valid) throw new ConflictError("That task status change is not allowed."); // Kontrollon kushtin para se të vazhdojë.
     const uniquePhotoIds = [...new Set(photoIds)]; // Përgatit vlerën që përdoret në logjikën pasuese.
-    if (status === "DONE" && uniquePhotoIds.length === 0) throw new ValidationError("Add at least one photo before completing the task."); // Kontrollon kushtin para se të vazhdojë.
+    if (status === "DONE" && uniquePhotoIds.length === 0 && this.photos.photoProofRequired) throw new ValidationError("Add at least one photo before completing the task."); // Kërkon foto vetëm kur shërbimi i tyre është aktiv.
     if (uniquePhotoIds.length) await this.photos.assertPhotosBelongToProject(phase.projectId, uniquePhotoIds); // Kontrollon kushtin para se të vazhdojë.
     record.status = status; // Kryen pjesën përkatëse të logjikës së modulit.
     record.photoIds = uniquePhotoIds; // Kryen pjesën përkatëse të logjikës së modulit.

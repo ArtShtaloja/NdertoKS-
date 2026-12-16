@@ -9,6 +9,7 @@ import { TaskService, type TaskPhotoVerifier } from "./TaskService.js";
 import { TasksFacade } from "./TasksFacade.js";
 
 class TemporaryTaskPhotoVerifier implements TaskPhotoVerifier {
+  public readonly photoProofRequired = false;
   public async assertPhotosBelongToProject(_projectId: number, _photoIds: readonly number[]): Promise<void> {}
 }
 
