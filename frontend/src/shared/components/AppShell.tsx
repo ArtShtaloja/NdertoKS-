@@ -42,7 +42,8 @@ export function AppShell() {
   const userInitials = initialsFor(userName);
   const activeItem = navigation.find((item) => item.to === "/"
     ? location.pathname === "/"
-    : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
+    : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`))
+    ?? (location.pathname === "/settings" ? { key: "navigation.settings" } : undefined);
 
   const toggleLanguage = () => {
     void i18n.changeLanguage(i18n.language === "sq" ? "en" : "sq");
@@ -80,7 +81,7 @@ export function AppShell() {
         <div className="sidebar-group secondary-nav">
           <div className="nav-label">{t("navigation.teamArea")}</div>
           <Link className="nav-item" to="/projects#team"><span className="nav-icon">♧</span><span>{t("navigation.team")}</span></Link>
-          <Link className="nav-item" to="/"><span className="nav-icon">⚙</span><span>{t("navigation.settings")}</span></Link>
+          <NavLink className={({ isActive }) => `nav-item${isActive ? " active" : ""}`} to="/settings"><span className="nav-icon">⚙</span><span>{t("navigation.settings")}</span></NavLink>
         </div>
 
         <div className="sidebar-profile">

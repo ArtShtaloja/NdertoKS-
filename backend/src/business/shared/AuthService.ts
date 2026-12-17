@@ -49,6 +49,22 @@ export class AuthService {
     return this.createAuthResult(user);
   }
 
+  public async changePassword(userId: number, currentPassword: string, newPassword: string): Promise<void> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new AuthError(401, "The account could not be verified.");
+    if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      throw new AuthError(400, "The current password is incorrect.");
+    }
+    if (currentPassword === newPassword) {
+      throw new AuthError(400, "Choose a password different from the current one.");
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    if (!(await this.users.updatePasswordHash(userId, passwordHash))) {
+      throw new AuthError(401, "The account could not be verified.");
+    }
+  }
+
   public getCurrentUserId(token: string): number {
     const payload = jwt.verify(token, this.getJwtSecret());
     if (typeof payload === "string" || typeof payload.sub !== "string") {

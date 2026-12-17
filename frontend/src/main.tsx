@@ -4,6 +4,9 @@ import { RouterProvider } from "react-router-dom";
 import { router } from "./router";
 import "./styles.css";
 import "./shared/i18n";
+import { initializeTheme } from "./shared/theme";
+
+initializeTheme();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

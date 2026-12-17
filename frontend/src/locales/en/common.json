@@ -43,6 +43,42 @@
     "settings": "Settings"
   },
   "profile": { "defaultName": "Your account", "role": "Project member" },
+  "settings": {
+    "eyebrow": "PREFERENCES",
+    "title": "Settings",
+    "subtitle": "Personalize your workspace and keep your account secure.",
+    "appearance": {
+      "title": "Appearance",
+      "description": "Choose the colors used across your workspace.",
+      "light": "Light",
+      "lightHint": "A bright, clear workspace.",
+      "dark": "Dark",
+      "darkHint": "A darker workspace for low-light settings."
+    },
+    "language": {
+      "title": "Language",
+      "description": "Choose the language used by NdërtoKS.",
+      "albanian": "Albanian",
+      "albanianHint": "Shqip",
+      "english": "English",
+      "englishHint": "English"
+    },
+    "password": {
+      "title": "Change password",
+      "description": "Enter your current password before choosing a new one.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "minimum": "Use at least 8 characters.",
+      "submit": "Update password",
+      "saving": "Updating…",
+      "saved": "Your password has been updated.",
+      "errors": {
+        "mismatch": "The new passwords do not match.",
+        "failed": "Could not update your password. Check your current password and choose a different new one."
+      }
+    }
+  },
   "topbar": { "search": "Search this project...", "notifications": "Notifications", "changeLanguage": "Change language" },
   "dashboard": {
     "dateLabel": "Sunday, December 13, 2026",
