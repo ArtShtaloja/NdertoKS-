@@ -14,7 +14,8 @@
     "dispute": "Kundërshto",
     "disputePrompt": "Pse po e kundërshtoni këtë shpenzim?",
     "correct": "Korrigjo shpenzimin",
-    "saveCorrection": "Ruaj korrigjimin"
+    "saveCorrection": "Ruaj korrigjimin",
+    "viewInvoice": "Shiko faturën"
   },
   "totals": {
     "planned": "Planifikuar",
@@ -71,8 +72,10 @@
   "errors": {
     "load": "Buxheti nuk u ngarkua.",
     "projects": "Projektet nuk u ngarkuan.",
-    "save": "Ndryshimet nuk u ruajtën."
+    "save": "Ndryshimet nuk u ruajtën.",
+    "invoice": "Fatura nuk u ngarkua."
   },
+  "invoicePreview": { "title": "Fatura e shpenzimit", "imageAlt": "Fatura e ngarkuar e shpenzimit" },
   "notifications": {
     "title": "Njoftimet",
     "unreadCount": "{{count}} të palexuara",

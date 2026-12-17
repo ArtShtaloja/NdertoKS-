@@ -14,7 +14,8 @@
     "dispute": "Dispute",
     "disputePrompt": "Why are you disputing this expense?",
     "correct": "Correct expense",
-    "saveCorrection": "Save correction"
+    "saveCorrection": "Save correction",
+    "viewInvoice": "View invoice"
   },
   "totals": {
     "planned": "Planned",
@@ -71,8 +72,10 @@
   "errors": {
     "load": "Could not load the budget.",
     "projects": "Could not load projects.",
-    "save": "Could not save these changes."
+    "save": "Could not save these changes.",
+    "invoice": "Could not load this invoice."
   },
+  "invoicePreview": { "title": "Expense invoice", "imageAlt": "Uploaded expense invoice" },
   "notifications": {
     "title": "Notifications",
     "unreadCount": "{{count}} unread",

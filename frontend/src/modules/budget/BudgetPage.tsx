@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiClient } from "../../shared/ApiClient";
 import "./budget.css";
+import "./invoice-preview.css";
 
 interface Project { id: number; name: string }
 type Indicator = "WITHIN_BUDGET" | "NEAR_LIMIT" | "OVER_BUDGET";
@@ -24,6 +25,12 @@ export function BudgetPage() {
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
+  const [invoicePreview, setInvoicePreview] = useState<{ url: string; mimeType: string } | null>(null);
+
+  useEffect(() => {
+    const url = invoicePreview?.url;
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [invoicePreview?.url]);
 
   const money = useMemo(() => new Intl.NumberFormat(i18n.resolvedLanguage === "sq" ? "sq-XK" : "en-IE", {
     style: "currency", currency: "EUR", minimumFractionDigits: 2,
@@ -120,6 +127,22 @@ export function BudgetPage() {
     finally { setBusy(false); }
   }
 
+  async function viewInvoice(invoiceId: number) {
+    setFeedback("");
+    try {
+      const token = localStorage.getItem("ndertoks_token");
+      if (!token) throw new Error(t("errors.invoice"));
+      const response = await fetch(`/api/budget/documents/${invoiceId}/content`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error(t("errors.invoice"));
+      const file = await response.blob();
+      setInvoicePreview({ url: URL.createObjectURL(file), mimeType: file.type });
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : t("errors.invoice"));
+    }
+  }
+
   async function correctExpense(expenseId: number, event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -197,7 +220,7 @@ export function BudgetPage() {
             <div className="budget-panel-heading"><div><h2>{t("expenses.title")}</h2><span>{t("expenses.count", { count: expenses.length })}</span></div></div>
             {expenses.length === 0 ? <p className="budget-muted">{t("empty.noExpenses")}</p> : <div className="budget-expense-list">
               {expenses.map((expense) => <article key={expense.id} className="budget-expense-row">
-                <div className="budget-expense-main"><strong>{expense.description}</strong><span>{expense.category} · {expense.date} · {summary.phases.find((phase) => phase.phaseId === expense.phaseId)?.phaseName ?? t("expenses.phaseUnknown")}</span>{expense.disputeReason && <small>{t("expenses.disputeReason", { reason: expense.disputeReason })}</small>}</div>
+                <div className="budget-expense-main"><strong>{expense.description}</strong><span>{expense.category} · {expense.date} · {summary.phases.find((phase) => phase.phaseId === expense.phaseId)?.phaseName ?? t("expenses.phaseUnknown")}</span>{expense.disputeReason && <small>{t("expenses.disputeReason", { reason: expense.disputeReason })}</small>}{expense.invoiceId && <button className="button button-small budget-invoice-link" type="button" onClick={() => void viewInvoice(expense.invoiceId!)}>{t("actions.viewInvoice")}</button>}</div>
                 <strong className="budget-expense-amount">{money.format(expense.amountCents / 100)}</strong>
                 <span className={`budget-status ${expense.status.toLowerCase()}`}>{t(`expenseStatus.${expense.status}`)}</span>
                 {expense.status === "RECORDED" && <div className="budget-expense-actions"><button className="button button-small" type="button" disabled={busy} onClick={() => void reviewExpense(expense.id, "confirm")}>{t("actions.confirm")}</button><button className="button button-small button-dispute" type="button" disabled={busy} onClick={() => void reviewExpense(expense.id, "dispute")}>{t("actions.dispute")}</button></div>}
@@ -208,6 +231,16 @@ export function BudgetPage() {
 
           {summary.categories.length > 0 && <div className="budget-panel"><div className="budget-panel-heading"><h2>{t("categories.title")}</h2></div><div className="budget-category-list">{summary.categories.map((category) => <div key={category.category}><span>{category.category}</span><strong>{money.format(category.amountCents / 100)}</strong></div>)}</div></div>}
         </>
+      )}
+      {invoicePreview && (
+        <div className="budget-invoice-backdrop" role="presentation">
+          <section className="budget-invoice-dialog" role="dialog" aria-modal="true" aria-label={t("invoicePreview.title")}>
+            <header><h2>{t("invoicePreview.title")}</h2><button className="button button-small" type="button" onClick={() => setInvoicePreview(null)}>{t("actions.close")}</button></header>
+            {invoicePreview.mimeType === "application/pdf"
+              ? <iframe title={t("invoicePreview.title")} src={invoicePreview.url} />
+              : <img src={invoicePreview.url} alt={t("invoicePreview.imageAlt")} />}
+          </section>
+        </div>
       )}
     </section>
   );
