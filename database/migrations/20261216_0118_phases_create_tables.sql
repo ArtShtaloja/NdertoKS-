@@ -1,6 +1,3 @@
--- Module A (phases): phases, progress reports with their photos, and the owner's decisions.
--- Needs `users` (shared) and `projects` (D) first.
--- Times are stored in UTC (UTC_TIMESTAMP()). Planned dates are plain dates.
 
 CREATE TABLE phases (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -23,7 +20,7 @@ CREATE TABLE progress_reports (
     CONSTRAINT fk_progress_reports_author FOREIGN KEY (author_id) REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- photo_id has no foreign key yet: the photo table is not decided (DDD §2.1, open point 3).
+
 CREATE TABLE progress_report_photos (
     report_id INT NOT NULL,
     photo_id INT NOT NULL,
@@ -31,7 +28,7 @@ CREATE TABLE progress_report_photos (
     CONSTRAINT fk_progress_report_photos_report FOREIGN KEY (report_id) REFERENCES progress_reports (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Decisions are never updated or deleted (DDD §1.2, P).
+
 CREATE TABLE phase_reviews (
     id INT AUTO_INCREMENT PRIMARY KEY,
     phase_id INT NOT NULL,
