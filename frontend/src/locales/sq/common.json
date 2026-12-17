@@ -43,6 +43,42 @@
     "settings": "Konfigurimet"
   },
   "profile": { "defaultName": "Llogaria jote", "role": "Anëtar i ekipit" },
+  "settings": {
+    "eyebrow": "PREFERENCAT",
+    "title": "Konfigurimet",
+    "subtitle": "Personalizo hapësirën dhe mbaje llogarinë të sigurt.",
+    "appearance": {
+      "title": "Pamja",
+      "description": "Zgjidh ngjyrat që përdoren në hapësirën tënde.",
+      "light": "E çelët",
+      "lightHint": "Pamje e ndritshme dhe e qartë.",
+      "dark": "E errët",
+      "darkHint": "Pamje më e errët për mjedise me pak dritë."
+    },
+    "language": {
+      "title": "Gjuha",
+      "description": "Zgjidh gjuhën që përdor NdërtoKS.",
+      "albanian": "Shqip",
+      "albanianHint": "Shqip",
+      "english": "Anglisht",
+      "englishHint": "English"
+    },
+    "password": {
+      "title": "Ndrysho fjalëkalimin",
+      "description": "Shkruaj fjalëkalimin aktual para se të zgjedhësh një të ri.",
+      "current": "Fjalëkalimi aktual",
+      "new": "Fjalëkalimi i ri",
+      "confirm": "Konfirmo fjalëkalimin e ri",
+      "minimum": "Përdor të paktën 8 karaktere.",
+      "submit": "Përditëso fjalëkalimin",
+      "saving": "Po përditësohet…",
+      "saved": "Fjalëkalimi u përditësua.",
+      "errors": {
+        "mismatch": "Fjalëkalimet e reja nuk përputhen.",
+        "failed": "Fjalëkalimi nuk u përditësua. Kontrollo fjalëkalimin aktual dhe zgjidh një të ri, ndryshe."
+      }
+    }
+  },
   "topbar": { "search": "Kërko në projekt...", "notifications": "Njoftimet", "changeLanguage": "Ndrysho gjuhën" },
   "dashboard": {
     "dateLabel": "E diel, 13 dhjetor 2026",

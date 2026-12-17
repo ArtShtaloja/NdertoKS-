@@ -16,10 +16,14 @@ void i18n.use(initReactI18next).init({
     sq: { common: sqCommon, projects: sqProjects, phases: sqPhases, budget: sqBudget, tasks: sqTasks },
     en: { common: enCommon, projects: enProjects, phases: enPhases, budget: enBudget, tasks: enTasks },
   },
-  lng: "sq",
+  lng: typeof localStorage !== "undefined" && localStorage.getItem("ndertoks_language") === "en" ? "en" : "sq",
   fallbackLng: "en",
   defaultNS: "common",
   interpolation: { escapeValue: false },
+});
+
+i18n.on("languageChanged", (language) => {
+  if (typeof localStorage !== "undefined") localStorage.setItem("ndertoks_language", language.startsWith("sq") ? "sq" : "en");
 });
 
 export default i18n;
