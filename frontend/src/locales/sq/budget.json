@@ -41,7 +41,8 @@
     "amount": "Shuma (€)",
     "category": "Kategoria",
     "date": "Data",
-    "description": "Përshkrimi"
+    "description": "Përshkrimi",
+    "invoice": "Fatura (PDF ose imazh, opsionale)"
   },
   "categories": { "title": "Shpenzimet sipas kategorisë" },
   "status": {
@@ -78,6 +79,13 @@
     "empty": "Nuk keni njoftime të reja.",
     "budgetThreshold": "Është shpenzuar {{percent}}% e buxhetit për fazën {{phase}} në projektin {{project}}.",
     "expenseRecorded": "Një shpenzim i ri në fazën {{phase}} të projektit {{project}} pret shqyrtimin tuaj.",
-    "expenseDisputed": "Një shpenzim në fazën {{phase}} të projektit {{project}} është kundërshtuar dhe duhet korrigjuar."
+    "expenseDisputed": "Një shpenzim në fazën {{phase}} të projektit {{project}} është kundërshtuar dhe duhet korrigjuar.",
+    "projectInvitation": "Jeni ftuar t’i bashkoheni projektit {{project}}.",
+    "projectMemberAdded": "Një anëtar i ri iu bashkua projektit {{project}}.",
+    "phaseSubmitted": "Një fazë në projektin {{project}} është gati për shqyrtim.",
+    "phaseApproved": "Një fazë në projektin {{project}} u miratua.",
+    "correctionRequested": "Një fazë në projektin {{project}} ka nevojë për korrigjime.",
+    "taskAssigned": "Ju është caktuar një detyrë në projektin {{project}}.",
+    "taskCompleted": "Një detyrë në projektin {{project}} u përfundua."
   }
 }

@@ -9,6 +9,7 @@ import { PercentageAlertStrategy } from "./PercentageAlertStrategy.js";
 import { PhaseApprovedHandler } from "./PhaseApprovedHandler.js";
 import { NotificationRepository } from "../../data/shared/NotificationRepository.js";
 import { NotificationService } from "../shared/NotificationService.js";
+import { LocalFileStorage } from "../../data/shared/LocalFileStorage.js";
 
 const budgetService = new BudgetService(
   new ExpenseRepository(),
@@ -16,6 +17,7 @@ const budgetService = new BudgetService(
   projectsFacade,
   new PercentageAlertStrategy(),
   SharedEventBus.getInstance(),
+  new LocalFileStorage(),
 );
 
 export const budgetFacade = new BudgetFacade(budgetService);
@@ -28,4 +30,11 @@ export function registerEventHandlers(bus: EventBus): void {
   bus.subscribe("BudgetThresholdReached", notificationService.onBudgetThreshold);
   bus.subscribe("ExpenseRecorded", notificationService.onExpenseRecorded);
   bus.subscribe("ExpenseDisputed", notificationService.onExpenseDisputed);
+  bus.subscribe("ProjectInvitationCreated", notificationService.onProjectInvitationCreated);
+  bus.subscribe("ProjectMemberAdded", notificationService.onProjectMemberAdded);
+  bus.subscribe("PhaseSubmitted", notificationService.onPhaseSubmitted);
+  bus.subscribe("PhaseApproved", notificationService.onPhaseApproved);
+  bus.subscribe("CorrectionRequested", notificationService.onCorrectionRequested);
+  bus.subscribe("TaskAssigned", notificationService.onTaskAssigned);
+  bus.subscribe("TaskCompleted", notificationService.onTaskCompleted);
 }

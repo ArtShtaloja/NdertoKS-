@@ -90,7 +90,17 @@ export function BudgetPage() {
     };
     setBusy(true); setFeedback("");
     try {
-      await apiClient.post(`/budget/phases/${phaseId}/expenses`, values);
+      const invoice = data.get("invoice");
+      let invoiceId: number | undefined;
+      if (invoice instanceof File && invoice.size > 0) {
+        const uploadData = new FormData();
+        uploadData.set("projectId", String(projectId));
+        uploadData.set("category", "INVOICE");
+        uploadData.set("file", invoice);
+        const uploaded = await apiClient.post<{ id: number }>("/budget/documents", uploadData);
+        invoiceId = uploaded.id;
+      }
+      await apiClient.post(`/budget/phases/${phaseId}/expenses`, { ...values, ...(invoiceId ? { invoiceId } : {}) });
       form.reset(); setShowExpenseForm(false); setFeedback(t("feedback.expenseSaved"));
       await load(projectId);
     } catch (error) { setFeedback(error instanceof Error ? error.message : t("errors.save")); }
@@ -157,6 +167,7 @@ export function BudgetPage() {
             <label><span>{t("expenseForm.category")}</span><input name="category" maxLength={120} required /></label>
             <label><span>{t("expenseForm.date")}</span><input name="date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} /></label>
             <label className="full"><span>{t("expenseForm.description")}</span><textarea name="description" maxLength={5000} required rows={3} /></label>
+            <label className="full"><span>{t("expenseForm.invoice")}</span><input name="invoice" type="file" accept="application/pdf,image/jpeg,image/png" /></label>
           </div>
           <div className="budget-form-actions"><button className="button button-primary" type="submit" disabled={busy}>{t("actions.saveExpense")}</button></div>
         </form>

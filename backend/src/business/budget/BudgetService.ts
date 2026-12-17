@@ -4,6 +4,7 @@ import type { ExpenseRepository } from "../../data/budget/ExpenseRepository.js";
 import type { IProjectsFacade } from "../projects/IProjectsFacade.js";
 import { ConflictError } from "../shared/ConflictError.js";
 import type { DomainEvent } from "../shared/DomainEvent.js";
+import type { FileStorage } from "../shared/FileStorage.js";
 import type { EventBus } from "../shared/EventBus.js";
 import { NotFoundError } from "../shared/NotFoundError.js";
 import { ValidationError } from "../shared/ValidationError.js";
@@ -23,6 +24,7 @@ export class BudgetService {
     private readonly projects: IProjectsFacade,
     private readonly alerts: BudgetAlertStrategy,
     private readonly bus: EventBus,
+    private readonly files: FileStorage,
   ) {}
 
   public async setPhaseBudget(actorId: number, phaseId: number, amountCents: number): Promise<PhaseBudget> {
@@ -52,6 +54,7 @@ export class BudgetService {
     await this.projects.assertProjectRole(context.projectId, actorId, ["COMPANY"]);
     const budget = await this.requireOpenBudget(phaseId);
     this.validateExpense(amountCents, category, date, description, invoiceId);
+    if (invoiceId !== undefined) await this.files.assertBelongsToProject(invoiceId, context.projectId, "INVOICE");
     const before = await this.expenses.sumByPhase(phaseId);
     const record = await this.expenses.insert({
       phaseId, amountCents, category: category.trim(), date, description: description.trim(),
@@ -101,6 +104,7 @@ export class BudgetService {
     this.requireStatus(record, "DISPUTED");
     const budget = await this.requireOpenBudget(record.phaseId);
     this.validateExpense(amountCents, category, date, description, invoiceId);
+    if (invoiceId !== undefined) await this.files.assertBelongsToProject(invoiceId, context.projectId, "INVOICE");
     const before = await this.expenses.sumByPhase(record.phaseId);
     const updated: ExpenseRecord = {
       ...record, amountCents, category: category.trim(), date, description: description.trim(),
