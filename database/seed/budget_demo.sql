@@ -20,9 +20,9 @@ WHERE ph.name IN ('Themelet', 'Muret', 'Çatia')
       SELECT 1 FROM phase_budgets existing_budget WHERE existing_budget.phase_id = ph.id
   );
 
-INSERT INTO expenses (phase_id, amount_cents, category, expense_date, description, status, dispute_reason)
+INSERT INTO expenses (phase_id, amount_cents, category, expense_date, description, status, dispute_reason, invoice_id)
 SELECT ph.id, demo_expense.amount_cents, demo_expense.category, CURRENT_DATE, demo_expense.description,
-       'RECORDED', NULL
+       'RECORDED', NULL, invoice.id
 FROM (
     SELECT 'Themelet' AS phase_name, 1200000 AS amount_cents, 'Materials' AS category,
            'Demo expense: cement delivery' AS description
@@ -41,6 +41,8 @@ JOIN project_members owner_member
 JOIN users demo_owner
   ON demo_owner.id = owner_member.user_id
  AND demo_owner.email = 'owner@ndertoks.test'
+LEFT JOIN documents invoice ON invoice.project_id = ph.project_id AND invoice.category = 'INVOICE'
+ AND invoice.stored_name = 'demo-invoice.pdf'
 WHERE NOT EXISTS (
     SELECT 1 FROM expenses existing_expense
     WHERE existing_expense.phase_id = ph.id

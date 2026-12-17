@@ -1,12 +1,14 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import mysql from "mysql2/promise";
-import { readdir, readFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const backendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const seedDirectory = path.resolve(backendDirectory, "../database/seed");
+const uploadDirectory = path.resolve(backendDirectory, "uploads");
+const photoDirectory = path.resolve(backendDirectory, "../frontend/public/photos");
 const password = process.env.DEMO_USER_PASSWORD ?? "BuildDemo2026!";
 const demoUsers = [
   { name: "Arta Owner", email: "owner@ndertoks.test" },
@@ -27,6 +29,10 @@ const connection = await mysql.createConnection({
 });
 
 try {
+  await mkdir(uploadDirectory, { recursive: true });
+  await copyFile(path.join(photoDirectory, "pexels-felix-haumann-1938529-10143241.jpg"), path.join(uploadDirectory, "demo-photo-1.jpg"));
+  await copyFile(path.join(photoDirectory, "pexels-matreding-7108779.jpg"), path.join(uploadDirectory, "demo-photo-2.jpg"));
+  await writeFile(path.join(uploadDirectory, "demo-invoice.pdf"), Buffer.from("%PDF-1.4\n%%EOF\n"));
   const passwordHash = await bcrypt.hash(password, 12);
   for (const user of demoUsers) {
     await connection.execute(
