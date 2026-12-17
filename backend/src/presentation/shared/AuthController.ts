@@ -14,6 +14,11 @@ const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(8).max(128),
+});
+
 export class AuthController {
   public constructor(private readonly auth: AuthService = new AuthService()) {}
 
@@ -46,6 +51,24 @@ export class AuthController {
 
     try {
       response.status(200).json(await this.auth.login(parsed.data.email, parsed.data.password));
+    } catch (error) {
+      this.sendError(response, error);
+    }
+  };
+
+  public changePassword = async (request: Request, response: Response): Promise<void> => {
+    const parsed = changePasswordSchema.safeParse(request.body);
+    if (!parsed.success) {
+      response.status(400).json({ message: "The new password must contain at least 8 characters." });
+      return;
+    }
+
+    try {
+      const authorization = request.headers.authorization;
+      if (!authorization?.startsWith("Bearer ")) throw new AuthError(401, "Authentication is required.");
+      const userId = this.auth.getCurrentUserId(authorization.slice("Bearer ".length));
+      await this.auth.changePassword(userId, parsed.data.currentPassword, parsed.data.newPassword);
+      response.status(204).send();
     } catch (error) {
       this.sendError(response, error);
     }

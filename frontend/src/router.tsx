@@ -6,6 +6,7 @@ import { phasesRoutes } from "./modules/phases/routes";
 import { budgetRoutes } from "./modules/budget/routes";
 import { tasksRoutes } from "./modules/tasks/routes";
 import { AuthPage } from "./shared/pages/AuthPage";
+import { SettingsPage } from "./shared/pages/SettingsPage";
 
 function RequireAuth() {
   return localStorage.getItem("ndertoks_token") ? <Outlet /> : <Navigate to="/login" replace />;
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
       element: <AppShell />,
       children: [
         { index: true, element: <DashboardPage /> },
+        { path: "settings", element: <SettingsPage /> },
         ...projectsRoutes,
         ...phasesRoutes,
         ...budgetRoutes,
