@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../ApiClient";
 
-type NotificationType = "BUDGET_THRESHOLD" | "EXPENSE_RECORDED" | "EXPENSE_DISPUTED";
+type NotificationType = "BUDGET_THRESHOLD" | "EXPENSE_RECORDED" | "EXPENSE_DISPUTED" | "PROJECT_INVITATION"
+  | "PROJECT_MEMBER_ADDED" | "PHASE_SUBMITTED" | "PHASE_APPROVED" | "CORRECTION_REQUESTED" | "TASK_ASSIGNED" | "TASK_COMPLETED";
 interface NotificationItem {
   id: number;
   type: NotificationType;
@@ -50,11 +51,14 @@ export function NotificationBell() {
   }
 
   function messageFor(item: NotificationItem): string {
-    const key = item.type === "BUDGET_THRESHOLD"
-      ? "notifications.budgetThreshold"
-      : item.type === "EXPENSE_RECORDED"
-        ? "notifications.expenseRecorded"
-        : "notifications.expenseDisputed";
+    const keys: Record<NotificationType, string> = {
+      BUDGET_THRESHOLD: "notifications.budgetThreshold", EXPENSE_RECORDED: "notifications.expenseRecorded",
+      EXPENSE_DISPUTED: "notifications.expenseDisputed", PROJECT_INVITATION: "notifications.projectInvitation",
+      PROJECT_MEMBER_ADDED: "notifications.projectMemberAdded", PHASE_SUBMITTED: "notifications.phaseSubmitted",
+      PHASE_APPROVED: "notifications.phaseApproved", CORRECTION_REQUESTED: "notifications.correctionRequested",
+      TASK_ASSIGNED: "notifications.taskAssigned", TASK_COMPLETED: "notifications.taskCompleted",
+    };
+    const key = keys[item.type];
     return t(key, { ns: "budget", percent: item.percent ?? 0, phase: item.phaseName ?? "", project: item.projectName });
   }
 

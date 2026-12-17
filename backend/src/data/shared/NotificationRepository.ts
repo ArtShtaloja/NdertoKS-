@@ -1,7 +1,9 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { Database } from "./Database.js";
 
-export type NotificationType = "BUDGET_THRESHOLD" | "EXPENSE_RECORDED" | "EXPENSE_DISPUTED";
+export type NotificationType = "BUDGET_THRESHOLD" | "EXPENSE_RECORDED" | "EXPENSE_DISPUTED"
+  | "PROJECT_INVITATION" | "PROJECT_MEMBER_ADDED" | "PHASE_SUBMITTED" | "PHASE_APPROVED"
+  | "CORRECTION_REQUESTED" | "TASK_ASSIGNED" | "TASK_COMPLETED";
 export interface NotificationRecord {
   id: number;
   type: NotificationType;
@@ -29,6 +31,40 @@ interface NotificationRow extends RowDataPacket {
 }
 
 export class NotificationRepository {
+  public async createForUser(projectId: number, userId: number, type: NotificationType, phaseId: number | null = null): Promise<void> {
+    await Database.getPool().execute<ResultSetHeader>(
+      "INSERT INTO notifications (user_id, project_id, phase_id, type) VALUES (?, ?, ?, ?)",
+      [userId, projectId, phaseId, type],
+    );
+  }
+
+  public async createForProjectRoles(projectId: number, roles: readonly string[], type: NotificationType, phaseId: number | null = null): Promise<void> {
+    if (!roles.length) return;
+    const placeholders = roles.map(() => "?").join(", ");
+    await Database.getPool().execute<ResultSetHeader>(
+      `INSERT INTO notifications (user_id, project_id, phase_id, type)
+       SELECT DISTINCT pm.user_id, ?, ?, ? FROM project_members pm
+       WHERE pm.project_id = ? AND pm.status = 'ACTIVE' AND pm.role IN (${placeholders})`,
+      [projectId, phaseId, type, projectId, ...roles],
+    );
+  }
+
+  public async createForTaskAssignee(taskId: number): Promise<void> {
+    await Database.getPool().execute<ResultSetHeader>(
+      `INSERT INTO notifications (user_id, project_id, phase_id, type)
+       SELECT DISTINCT t.assignee_id, ph.project_id, ph.id, 'TASK_ASSIGNED'
+       FROM tasks t JOIN phases ph ON ph.id = t.phase_id
+       WHERE t.id = ? AND t.assignee_id IS NOT NULL`, [taskId],
+    );
+  }
+
+  public async findTaskPhase(taskId: number): Promise<Array<{ phaseId: number; projectId: number }>> {
+    const [rows] = await Database.getPool().execute<(RowDataPacket & { phase_id: number; project_id: number })[]>(
+      "SELECT ph.id AS phase_id, ph.project_id FROM tasks t JOIN phases ph ON ph.id = t.phase_id WHERE t.id = ? LIMIT 1", [taskId],
+    );
+    return rows.map((row) => ({ phaseId: row.phase_id, projectId: row.project_id }));
+  }
+
   public async findPhaseForExpense(expenseId: number): Promise<Array<{ phaseId: number }>> {
     const [rows] = await Database.getPool().execute<(RowDataPacket & { phase_id: number })[]>(
       "SELECT phase_id FROM expenses WHERE id = ? LIMIT 1", [expenseId],
