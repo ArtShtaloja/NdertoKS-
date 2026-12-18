@@ -79,7 +79,19 @@
       }
     }
   },
-  "topbar": { "search": "Kërko në projekt...", "notifications": "Njoftimet", "changeLanguage": "Ndrysho gjuhën" },
+  "topbar": { "search": "Kërko projekte, faza, detyra dhe shpenzime…", "notifications": "Njoftimet", "changeLanguage": "Ndrysho gjuhën" },
+  "search": {
+    "title": "Kërko në NdërtoKS",
+    "placeholder": "Kërko sipas emrit, përshkrimit, adresës ose statusit",
+    "loading": "Duke kërkuar në hapësirën tënde…",
+    "error": "Kërkimi nuk mundi të ngarkojë hapësirën tënde.",
+    "retry": "Provo përsëri",
+    "hint": "Shkruaj për të kërkuar në projektet dhe përmbajtjen ku ke qasje.",
+    "empty": "Nuk u gjet asnjë rezultat.",
+    "scope": "Kërkon në projekte, faza, detyra dhe shpenzime",
+    "categories": { "project": "Projekt", "phase": "Fazë", "task": "Detyrë", "expense": "Shpenzim" },
+    "status": { "NOT_STARTED": "Pa filluar", "TODO": "Për t’u bërë", "IN_PROGRESS": "Në proces", "AWAITING_APPROVAL": "Në pritje të aprovimit", "CORRECTION_REQUESTED": "Kërkohet korrigjim", "APPROVED": "Aprovuar", "DONE": "Përfunduar", "RECORDED": "Regjistruar", "CONFIRMED": "Konfirmuar", "DISPUTED": "Kundërshtuar" }
+  },
   "dashboard": {
     "dateLabel": "E diel, 13 dhjetor 2026",
     "welcome": "Mirë se erdhe, {{name}} 👋",

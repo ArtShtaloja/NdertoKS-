@@ -79,7 +79,19 @@
       }
     }
   },
-  "topbar": { "search": "Search this project...", "notifications": "Notifications", "changeLanguage": "Change language" },
+  "topbar": { "search": "Search projects, phases, tasks, and expenses…", "notifications": "Notifications", "changeLanguage": "Change language" },
+  "search": {
+    "title": "Search NdërtoKS",
+    "placeholder": "Search by name, description, address, or status",
+    "loading": "Searching your workspace…",
+    "error": "Search could not load your workspace.",
+    "retry": "Try again",
+    "hint": "Start typing to search your accessible projects and their content.",
+    "empty": "No matches found.",
+    "scope": "Searches projects, phases, tasks, and expenses",
+    "categories": { "project": "Project", "phase": "Phase", "task": "Task", "expense": "Expense" },
+    "status": { "NOT_STARTED": "Not started", "TODO": "To do", "IN_PROGRESS": "In progress", "AWAITING_APPROVAL": "Awaiting approval", "CORRECTION_REQUESTED": "Correction requested", "APPROVED": "Approved", "DONE": "Done", "RECORDED": "Recorded", "CONFIRMED": "Confirmed", "DISPUTED": "Disputed" }
+  },
   "dashboard": {
     "dateLabel": "Sunday, December 13, 2026",
     "welcome": "Welcome back, {{name}} 👋",

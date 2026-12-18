@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import i18n from "../i18n";
 import { NotificationBell } from "./NotificationBell";
+import { GlobalSearch } from "./GlobalSearch";
 
 const navigation = [
   { to: "/", key: "navigation.overview", icon: "▦", end: true },
@@ -105,7 +106,7 @@ export function AppShell() {
               <span aria-hidden="true">☰</span>
               {isMobileMenuOpen ? t("navigation.closeMenu") : t("navigation.menu")}
             </button>
-            <div className="search-field"><span aria-hidden="true">⌕</span><span>{t("topbar.search")}</span><kbd>⌘ K</kbd></div>
+            <GlobalSearch />
             <NotificationBell />
             <button className="language-button" type="button" onClick={toggleLanguage} aria-label={t("topbar.changeLanguage")}>
               <span>◎</span>{i18n.language === "sq" ? "SQ" : "EN"}
