@@ -13,9 +13,9 @@ The code (Requirement 4) must match this document: the same packages, classes an
 ### 1.1 Moduli D: Projekti & Anëtarësia
 <!-- Owner: D -->
 
-#### Diagram klase
+#### Diagram klasash dhe tipesh
 
-**Figura 1.1-a: Klasat e modulit D nëpër shtresa dhe varësitë e tyre**
+**Figura 1.1-a: Klasat, ndërfaqet dhe tipet e modulit D nëpër shtresa dhe varësitë e tyre**
 
 ```mermaid
 classDiagram
@@ -69,6 +69,7 @@ classDiagram
             -assertOwner(projectId, userId) void
         }
         class Project {
+            <<interface>>
             +id: number
             +name: string
             +address: string
@@ -77,6 +78,7 @@ classDiagram
             +plannedEndDate: string
         }
         class ProjectMember {
+            <<interface>>
             +id: number
             +projectId: number
             +userId: number
@@ -85,6 +87,7 @@ classDiagram
             +joinedAt: string
         }
         class Invitation {
+            <<interface>>
             +id: number
             +projectId: number
             +inviteeId: number
@@ -94,19 +97,19 @@ classDiagram
             +acceptedAt: string?
         }
         class ProjectRole {
-            <<enumeration>>
+            <<type>>
             OWNER
             COMPANY
             ARCHITECT
             WORKER
         }
         class MembershipStatus {
-            <<enumeration>>
+            <<type>>
             ACTIVE
             REMOVED
         }
         class InvitationStatus {
-            <<enumeration>>
+            <<type>>
             INVITED
             REVOKED
         }
@@ -179,6 +182,8 @@ classDiagram
     Invitation --> ProjectRole
     Invitation --> InvitationStatus
 ```
+
+`Project`, `ProjectMember` dhe `Invitation` janë `interface` TypeScript që përcaktojnë format e objekteve të domenit të kthyera nga `IProjectsFacade`; zbatimi nuk ka klasa të veçanta domeni me sjellje. `ProjectRole`, `MembershipStatus` dhe `InvitationStatus` janë tipe union me vlerat e treguara në diagram. `ProjectService` zbaton rregullat dhe harton rekordet e shtresës së të dhënave në këto forma të tipizuara.
 
 `ProjectController` nxjerr `actorId` nga header-i `Authorization: Bearer <token>` me
 `AuthService.getCurrentUserId(token)` dhe ia kalon operacioneve të fasadës që veprojnë në emër të
@@ -1054,7 +1059,7 @@ Përveç klasave, çdo modul i serverit ka dy skedarë lidhës, që nuk janë kl
 | `presentation/budget` | `BudgetController`, `ExpenseController`, `routes.ts` | B |
 | `presentation/tasks` | `TaskController`, `routes.ts` | C |
 | `presentation/shared` | `AuthController`, `authRoutes.ts` (B); `errorHandler.ts`, funksion middleware që i kthen gabimet në kode HTTP (A); rrugët e ngarkimit të dokumenteve (B) | A, B |
-| `business/projects` | `IProjectsFacade`, `ProjectsFacade`, `ProjectService`, `Project`, `ProjectMember`, `Invitation`, `ProjectRole`, `MembershipStatus`, `InvitationStatus`, `index.ts` | D |
+| `business/projects` | `IProjectsFacade`, `ProjectsFacade`, `ProjectService`, `Project`, `ProjectMember`, `Invitation` (TypeScript interfaces); `ProjectRole`, `MembershipStatus`, `InvitationStatus` (union types); `index.ts` | D |
 | `business/phases` | `IPhasesFacade`, `PhasesFacade`, `PhaseService`, `Phase`, `PhaseState`, `NotStartedState`, `InProgressState`, `AwaitingApprovalState`, `CorrectionRequestedState`, `ApprovedState`, `PhaseStatus`, `ReviewDecision`, `ProgressReport`, `PhaseReview`, `PhaseDetail`, `ProjectOverview`, `InvalidTransitionError`, `index.ts`; përkohësisht `stubs/TasksFacadeStub`, `stubs/BudgetFacadeStub` (§4.2) | A |
 | `business/budget` | `IBudgetFacade`, `BudgetFacade`, `BudgetService`, `BudgetAlertStrategy`, `PercentageAlertStrategy`, `PhaseApprovedHandler`, `PhaseBudget`, `Expense`, `PhaseCostSummary`, `ProjectBudgetSummary`, `index.ts` | B |
 | `business/tasks` | `ITasksFacade`, `TasksFacade`, `TaskService`, `TaskFactory`, `Task`, `CorrectionRequestedHandler`, `PhaseApprovedHandler`, `index.ts` | C |
