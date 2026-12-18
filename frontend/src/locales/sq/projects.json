@@ -18,11 +18,14 @@
     "user": "Përdoruesi #{{id}}",
     "pageTitle": "Ekipi",
     "summaryLabel": "P?rmbledhje e ekipit",
-    "joined": "U bashkua m? {{date}}"
+    "joined": "U bashkua m? {{date}}",
+    "confirmRemove": "Ta largosh {{user}} nga ekipi?"
   },
   "invite": {
     "title": "Fto anëtar",
-    "sent": "Ftesa u dërgua. Përdoruesi mund ta pranojë nga lista e ftesave."
+    "sent": "Ftesa u dërgua. Përdoruesi mund ta pranojë nga lista e ftesave.",
+    "hint": "Mund t? ftosh vet?m persona q? kan? llogari n? Nd?rtoKS.",
+    "userNotFound": "Nuk u gjet llogari me k?t? email."
   },
   "invitation": {
     "projectFallback": "Projekti #{{id}}",
@@ -64,11 +67,14 @@
     "sendInvite": "Dërgo ftesën",
     "remove": "Largo",
     "backToProjects": "Kthehu te projektet",
-    "retry": "Provo përsëri"
+    "retry": "Provo përsëri",
+    "removing": "Duke larguar?"
   },
   "errors": {
     "load": "Të dhënat nuk u ngarkuan. Kontrollo lidhjen dhe provo përsëri.",
     "save": "Veprimi nuk u krye. Kontrollo të dhënat dhe provo përsëri.",
-    "projectNotFound": "Projekti nuk u gjet ose nuk ke qasje në të."
+    "projectNotFound": "Projekti nuk u gjet ose nuk ke qasje në të.",
+    "conflict": "An?tar?sia ka ndryshuar. Rifresko list?n dhe provo p?rs?ri.",
+    "forbidden": "Nuk ke leje p?r k?t? veprim."
   }
 }

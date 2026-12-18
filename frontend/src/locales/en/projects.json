@@ -18,11 +18,14 @@
     "user": "User #{{id}}",
     "pageTitle": "Team",
     "summaryLabel": "Team summary",
-    "joined": "Joined {{date}}"
+    "joined": "Joined {{date}}",
+    "confirmRemove": "Remove {{user}} from this team?"
   },
   "invite": {
     "title": "Invite a member",
-    "sent": "Invitation sent. The user can accept it from the invitations list."
+    "sent": "Invitation sent. The user can accept it from the invitations list.",
+    "hint": "You can invite people who already have a Nd?rtoKS account.",
+    "userNotFound": "No account was found for this email."
   },
   "invitation": {
     "projectFallback": "Project #{{id}}",
@@ -64,11 +67,14 @@
     "sendInvite": "Send invitation",
     "remove": "Remove",
     "backToProjects": "Back to projects",
-    "retry": "Try again"
+    "retry": "Try again",
+    "removing": "Removing?"
   },
   "errors": {
     "load": "The data could not be loaded. Check your connection and try again.",
     "save": "The action could not be completed. Check the details and try again.",
-    "projectNotFound": "The project was not found or you do not have access to it."
+    "projectNotFound": "The project was not found or you do not have access to it.",
+    "conflict": "Membership changed. Refresh the list and try again.",
+    "forbidden": "You do not have permission to do this."
   }
 }

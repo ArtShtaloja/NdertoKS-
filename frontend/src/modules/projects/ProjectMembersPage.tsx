@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { apiClient } from "../../shared/ApiClient";
+import { ApiError, apiClient } from "../../shared/ApiClient";
 import type { Project, ProjectMember, ProjectRole } from "./types";
 import "./projects.css";
 
@@ -26,8 +26,9 @@ export function ProjectMembersPage() {
   const [members, setMembers] = useState<ProjectMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [feedback, setFeedback] = useState<"" | "sent" | "error">("");
+  const [feedback, setFeedback] = useState<"" | "sent" | "notFound" | "conflict" | "forbidden" | "error">("");
   const [saving, setSaving] = useState(false);
+  const [removingMemberId, setRemovingMemberId] = useState<number | null>(null);
 
   async function loadData() {
     setLoading(true);
@@ -62,19 +63,30 @@ export function ProjectMembersPage() {
       form.reset();
       setFeedback("sent");
       await loadData();
-    } catch {
-      setFeedback("error");
+    } catch (cause) {
+      setFeedback(cause instanceof ApiError && cause.status === 404 ? "notFound"
+        : cause instanceof ApiError && cause.status === 409 ? "conflict"
+        : cause instanceof ApiError && cause.status === 403 ? "forbidden"
+        : "error");
     } finally {
       setSaving(false);
     }
   }
 
   async function removeMember(memberId: number) {
+    const member = members.find((row) => row.id === memberId);
+    if (!member || !window.confirm(t("members.confirmRemove", { user: t("members.user", { id: member.userId }) }))) return;
+    setRemovingMemberId(memberId);
+    setFeedback("");
     try {
       await apiClient.delete<void>(`/projects/${projectId}/members/${memberId}`);
       await loadData();
-    } catch {
-      setFeedback("error");
+    } catch (cause) {
+      setFeedback(cause instanceof ApiError && cause.status === 409 ? "conflict"
+        : cause instanceof ApiError && cause.status === 403 ? "forbidden"
+        : "error");
+    } finally {
+      setRemovingMemberId(null);
     }
   }
 
@@ -125,7 +137,7 @@ export function ProjectMembersPage() {
                   <span className="project-member-copy"><strong>{t("members.user", { id: member.userId })}</strong><span>{t(`membership.${member.status}`)} · {t("members.joined", { date: formatJoinedDate(member.joinedAt, i18n.language) })}</span></span>
                   <span className={`project-role-badge role-${member.role.toLowerCase()}`}>{t(`roles.${member.role}`)}</span>
                   {canManageMembers && member.role !== "OWNER" && member.status === "ACTIVE" && (
-                    <button className="button button-secondary" type="button" onClick={() => void removeMember(member.id)}>{t("actions.remove")}</button>
+                    <button className="button button-secondary" type="button" disabled={removingMemberId === member.id} onClick={() => void removeMember(member.id)}>{removingMemberId === member.id ? t("actions.removing") : t("actions.remove")}</button>
                   )}
                 </div>
               ))}
@@ -136,11 +148,12 @@ export function ProjectMembersPage() {
         {canManageMembers && <section className="project-panel">
           <div className="project-panel-heading"><h2>{t("invite.title")}</h2></div>
           <form onSubmit={(event) => void inviteMember(event)}>
+            <p className="project-form-hint">{t("invite.hint")}</p>
             <div className="project-form-grid">
               <div className="project-field full"><label htmlFor="invite-email">{t("fields.email")}</label><input id="invite-email" name="email" type="email" required autoComplete="email" /></div>
               <div className="project-field full"><label htmlFor="invite-role">{t("fields.role")}</label><select id="invite-role" name="role" required defaultValue="COMPANY">{roles.map((role) => <option value={role} key={role}>{t(`roles.${role}`)}</option>)}</select></div>
             </div>
-            {feedback && <p className={`project-feedback${feedback === "sent" ? " success" : ""}`} role="status">{feedback === "sent" ? t("invite.sent") : t("errors.save")}</p>}
+            {feedback && <p className={`project-feedback${feedback === "sent" ? " success" : ""}`} role="status">{feedback === "sent" ? t("invite.sent") : feedback === "notFound" ? t("invite.userNotFound") : feedback === "conflict" ? t("errors.conflict") : feedback === "forbidden" ? t("errors.forbidden") : t("errors.save")}</p>}
             <div className="project-form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? t("actions.saving") : t("actions.sendInvite")}</button></div>
           </form>
         </section>}
