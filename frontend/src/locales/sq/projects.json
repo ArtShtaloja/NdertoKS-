@@ -17,7 +17,8 @@
     "empty": "Nuk ka anëtarë aktivë për t’u shfaqur.",
     "user": "Përdoruesi #{{id}}",
     "pageTitle": "Ekipi",
-    "summaryLabel": "P?rmbledhje e ekipit"
+    "summaryLabel": "P?rmbledhje e ekipit",
+    "joined": "U bashkua m? {{date}}"
   },
   "invite": {
     "title": "Fto anëtar",

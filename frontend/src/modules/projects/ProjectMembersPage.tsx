@@ -19,7 +19,7 @@ function getCurrentUserId(): number | null {
 }
 
 export function ProjectMembersPage() {
-  const { t } = useTranslation("projects");
+  const { t, i18n } = useTranslation("projects");
   const { projectId: rawProjectId } = useParams();
   const projectId = Number(rawProjectId);
   const [project, setProject] = useState<Project | null>(null);
@@ -121,8 +121,9 @@ export function ProjectMembersPage() {
             <div className="project-member-list">
               {members.map((member) => (
                 <div className="project-member-row" key={member.id}>
-                  <span className="project-member-avatar">{String(member.userId).slice(-2)}</span>
-                  <span className="project-member-copy"><strong>{t("members.user", { id: member.userId })}</strong><span>{t(`roles.${member.role}`)} · {t(`membership.${member.status}`)}</span></span>
+                  <span className={`project-member-avatar role-${member.role.toLowerCase()}`} aria-hidden="true">{member.role.slice(0, 2)}</span>
+                  <span className="project-member-copy"><strong>{t("members.user", { id: member.userId })}</strong><span>{t(`membership.${member.status}`)} · {t("members.joined", { date: formatJoinedDate(member.joinedAt, i18n.language) })}</span></span>
+                  <span className={`project-role-badge role-${member.role.toLowerCase()}`}>{t(`roles.${member.role}`)}</span>
                   {canManageMembers && member.role !== "OWNER" && member.status === "ACTIVE" && (
                     <button className="button button-secondary" type="button" onClick={() => void removeMember(member.id)}>{t("actions.remove")}</button>
                   )}
@@ -146,4 +147,10 @@ export function ProjectMembersPage() {
       </div>
     </section>
   );
+}
+
+function formatJoinedDate(value: string, language: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(language, { year: "numeric", month: "short", day: "numeric" }).format(date);
 }

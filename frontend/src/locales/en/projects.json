@@ -17,7 +17,8 @@
     "empty": "There are no active members to show.",
     "user": "User #{{id}}",
     "pageTitle": "Team",
-    "summaryLabel": "Team summary"
+    "summaryLabel": "Team summary",
+    "joined": "Joined {{date}}"
   },
   "invite": {
     "title": "Invite a member",
