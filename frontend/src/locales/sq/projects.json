@@ -7,13 +7,17 @@
     "projects": "Projektet",
     "invitations": "Ftesat"
   },
-  "create": { "title": "Krijo projekt të ri" },
+  "create": {
+    "title": "Krijo projekt të ri"
+  },
   "members": {
     "eyebrow": "Ekipi i projektit",
     "title": "Anëtarët",
     "count": "{{count}} anëtarë",
     "empty": "Nuk ka anëtarë aktivë për t’u shfaqur.",
-    "user": "Përdoruesi #{{id}}"
+    "user": "Përdoruesi #{{id}}",
+    "pageTitle": "Ekipi",
+    "summaryLabel": "P?rmbledhje e ekipit"
   },
   "invite": {
     "title": "Fto anëtar",
@@ -38,7 +42,10 @@
     "ARCHITECT": "Arkitekt",
     "WORKER": "Punëtor"
   },
-  "membership": { "ACTIVE": "Aktiv", "REMOVED": "Larguar" },
+  "membership": {
+    "ACTIVE": "Aktiv",
+    "REMOVED": "Larguar"
+  },
   "states": {
     "loading": "Duke ngarkuar…",
     "active": "Anëtarësi aktive",

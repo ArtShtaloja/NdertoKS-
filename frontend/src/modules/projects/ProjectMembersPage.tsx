@@ -86,18 +86,32 @@ export function ProjectMembersPage() {
   const canManageMembers = members.some((member) =>
     member.userId === currentUserId && member.role === "OWNER" && member.status === "ACTIVE",
   );
+  const roleCounts = ["OWNER", ...roles] as const;
 
   return (
     <section className="project-members-page">
       <div className="project-toolbar">
         <Link className="project-back-link" to="/projects">← {t("actions.backToProjects")}</Link>
       </div>
-      <div className="projects-heading">
+      <div className="team-page-heading">
         <div>
           <div className="eyebrow">{t("members.eyebrow")}</div>
-          <h1>{project.name}</h1>
-          <p>{project.address}, {project.municipality}</p>
+          <h1>{t("members.pageTitle")}</h1>
+          <p className="team-project-name">{project.name} <span>·</span> {project.address}, {project.municipality}</p>
         </div>
+      </div>
+
+      <div className="team-summary" aria-label={t("members.summaryLabel")}>
+        <article className="team-stat team-stat-total">
+          <strong>{members.length}</strong>
+          <span>{t("members.count", { count: members.length })}</span>
+        </article>
+        {roleCounts.map((role) => (
+          <article className="team-stat" key={role}>
+            <strong>{members.filter((member) => member.role === role).length}</strong>
+            <span>{t(`roles.${role}`)}</span>
+          </article>
+        ))}
       </div>
 
       <div className="project-members-layout">
