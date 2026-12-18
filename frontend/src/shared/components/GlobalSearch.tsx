@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { apiClient } from "../ApiClient";
@@ -161,7 +161,7 @@ export function GlobalSearch() {
     : "Ctrl K";
 
   useEffect(() => {
-    function handleShortcut(event: KeyboardEvent) {
+    function handleShortcut(event: globalThis.KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === "k") {
         event.preventDefault();
         setOpen((current) => !current);
@@ -210,7 +210,7 @@ export function GlobalSearch() {
     navigate(result.href);
   }
 
-  function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+  function handleInputKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (!results.length) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
