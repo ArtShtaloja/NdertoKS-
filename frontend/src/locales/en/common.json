@@ -83,6 +83,7 @@
   "search": {
     "title": "Search NdërtoKS",
     "placeholder": "Search by name, description, address, or status",
+    "close": "Close search",
     "loading": "Searching your workspace…",
     "error": "Search could not load your workspace.",
     "retry": "Try again",

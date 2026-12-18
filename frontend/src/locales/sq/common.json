@@ -83,6 +83,7 @@
   "search": {
     "title": "Kërko në NdërtoKS",
     "placeholder": "Kërko sipas emrit, përshkrimit, adresës ose statusit",
+    "close": "Mbyll kërkimin",
     "loading": "Duke kërkuar në hapësirën tënde…",
     "error": "Kërkimi nuk mundi të ngarkojë hapësirën tënde.",
     "retry": "Provo përsëri",

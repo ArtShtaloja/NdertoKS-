@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { apiClient } from "../ApiClient";
@@ -155,6 +155,10 @@ export function GlobalSearch() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [activeResult, setActiveResult] = useState(0);
+  const shortcutLabel = typeof navigator !== "undefined" && /Mac|iPhone|iPad/u.test(navigator.platform)
+    ? "⌘ K"
+    : "Ctrl K";
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
@@ -173,6 +177,7 @@ export function GlobalSearch() {
     if (!open) return;
     inputRef.current?.focus();
     setQuery("");
+    setActiveResult(0);
     setLoading(true);
     setLoadError(false);
     let cancelled = false;
@@ -205,30 +210,48 @@ export function GlobalSearch() {
     navigate(result.href);
   }
 
+  function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (!results.length) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveResult((index) => (index + 1) % results.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveResult((index) => (index - 1 + results.length) % results.length);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      openResult(results[activeResult] ?? results[0]);
+    }
+  }
+
   return (
     <>
-      <button className="search-field" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <span aria-hidden="true">⌕</span><span>{t("topbar.search")}</span><kbd>⌘ K</kbd>
+      <button className="search-field" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+        <span aria-hidden="true">⌕</span><span>{t("topbar.search")}</span><kbd>{shortcutLabel}</kbd>
       </button>
       {open && (
         <div className="global-search-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
           <section className="global-search-dialog" role="dialog" aria-modal="true" aria-labelledby="global-search-title">
-            <h2 id="global-search-title">{t("search.title")}</h2>
+            <div className="global-search-heading">
+              <h2 id="global-search-title">{t("search.title")}</h2>
+              <button className="global-search-close" type="button" onClick={() => setOpen(false)} aria-label={t("search.close")}>×</button>
+            </div>
             <input
               ref={inputRef}
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => { setQuery(event.target.value); setActiveResult(0); }}
+              onKeyDown={handleInputKeyDown}
               placeholder={t("search.placeholder")}
               aria-label={t("search.placeholder")}
             />
-            {loading ? <p className="global-search-state">{t("search.loading")}</p>
+            {loading ? <p className="global-search-state" role="status" aria-live="polite">{t("search.loading")}</p>
               : loadError ? <div className="global-search-state error" role="alert">{t("search.error")} <button type="button" onClick={() => setReloadKey((key) => key + 1)}>{t("search.retry")}</button></div>
-              : !query.trim() ? <p className="global-search-state">{t("search.hint")}</p>
-              : results.length === 0 ? <p className="global-search-state">{t("search.empty")}</p>
-              : <ul className="global-search-results">{results.map((result) => (
+              : !query.trim() ? <p className="global-search-state" aria-live="polite">{t("search.hint")}</p>
+              : results.length === 0 ? <p className="global-search-state" role="status" aria-live="polite">{t("search.empty")}</p>
+              : <ul className="global-search-results">{results.map((result, index) => (
                 <li key={result.id}>
-                  <button type="button" onClick={() => openResult(result)}>
+                  <button className={activeResult === index ? "active" : ""} type="button" onMouseEnter={() => setActiveResult(index)} onClick={() => openResult(result)}>
                     <span className={`global-search-kind ${result.category}`}>{t(`search.categories.${result.category}`)}</span>
                     <strong>{result.title}</strong>
                     <small>{result.detail}</small>
