@@ -82,6 +82,7 @@ classDiagram
             +id: number
             +projectId: number
             +userId: number
+            +name: string
             +role: ProjectRole
             +status: MembershipStatus
             +joinedAt: string
@@ -185,6 +186,8 @@ classDiagram
 
 `Project`, `ProjectMember` dhe `Invitation` janë `interface` TypeScript që përcaktojnë format e objekteve të domenit të kthyera nga `IProjectsFacade`; zbatimi nuk ka klasa të veçanta domeni me sjellje. `ProjectRole`, `MembershipStatus` dhe `InvitationStatus` janë tipe union me vlerat e treguara në diagram. `ProjectService` zbaton rregullat dhe harton rekordet e shtresës së të dhënave në këto forma të tipizuara.
 
+`ProjectMember` përfshin emrin e llogarisë së përdoruesit. `ProjectMemberRepository` dhe `InvitationRepository` e marrin atë me lidhjen `project_members.user_id = users.id`; emri nuk ruhet kopje në tabelën e anëtarësisë.
+
 `ProjectController` nxjerr `actorId` nga header-i `Authorization: Bearer <token>` me
 `AuthService.getCurrentUserId(token)` dhe ia kalon operacioneve të fasadës që veprojnë në emër të
 përdoruesit. `ProjectService` nuk lexon token ose kontekst të fshehur. `assertProjectRole` është
@@ -204,7 +207,7 @@ në një transaksion.
 | **I – Ndërfaqja** | `IProjectsFacade` ekspozon nëntë operacionet e SAD §4.2. Operacionet që kryhen në emër të përdoruesit marrin `actorId` si parametrin e parë; `assertProjectRole(projectId, userId, roles): Promise<void>` është asinkron dhe përdoret nga modulet e tjera. Projekti që mungon jep `NotFoundError`; anëtarësia joaktive ose roli i palejuar jep `ForbiddenError`. |
 | **P – Vetitë** | Vetëm pronari aktiv fton, tërheq ftesa ose largon anëtarë. Roli `OWNER` nuk jepet përmes ftesës dhe pronari nuk mund të largohet. Qasje jep vetëm anëtarësia `ACTIVE` me rolin e kërkuar; roli është i kufizuar në projektin përkatës. |
 | **T – Kalimet** | `createProject` krijon `OWNER/ACTIVE`; `inviteMember` krijon ftesë `INVITED`; `acceptInvitation` vendos `acceptedAt` dhe krijon anëtarësinë `ACTIVE`; `revokeInvitation` kalon `INVITED → REVOKED`; `removeMember` kalon `ACTIVE → REMOVED`. Kalimet që nuk janë në tabelë refuzohen. |
-| **R – Marrëdhëniet** | `Project` ka anëtarësitë dhe ftesat e veta. `ProjectMember` dhe `Invitation` ruajnë `userId`, `projectId`, rolin dhe gjendjen; `User` është koncept i përbashkët dhe D nuk menaxhon autentifikimin. Modulet A, B dhe C thërrasin vetëm `assertProjectRole`; D nuk thërret modulet e tyre. |
+| **R – Marrëdhëniet** | `Project` ka anëtarësitë dhe ftesat e veta. `ProjectMember` ruan `userId`, `name`, `projectId`, rolin dhe gjendjen; `Invitation` ruan `inviteeId`, `projectId`, rolin dhe gjendjen; `User` është koncept i përbashkët dhe D nuk menaxhon autentifikimin. Modulet A, B dhe C thërrasin vetëm `assertProjectRole`; D nuk thërret modulet e tyre. |
 
 ### 1.2 Moduli A: Fazat & Aprovimi
 <!-- Owner: A -->
@@ -1161,7 +1164,7 @@ Pas çdo operacioni vlejnë edhe këto rregulla:
 | Largo anëtarin | `removeMember(actorId, projectId, memberId): void` | Projekti ekziston; `actorId` është pronari aktiv; anëtari i synuar ekziston në projekt, është `ACTIVE` dhe nuk është pronari | Anëtarësia kalon kushtimisht në `REMOVED`; kontrolli i radhës përmes `assertProjectRole` refuzohet. |
 | Listo projektet e mia | `listMyProjects(userId): Project[]` | Përdoruesi i kyçur përputhet me `userId` | Kthehen vetëm projektet me anëtarësi `ACTIVE` për atë përdorues; të dhënat nuk ndryshojnë. |
 | Listo ftesat e mia | `listMyInvitations(userId): Invitation[]` | Përdoruesi i kyçur përputhet me `userId` | Kthehen vetëm ftesat `INVITED` për atë përdorues; të dhënat nuk ndryshojnë. |
-| Listo anëtarët | `listProjectMembers(actorId, projectId): ProjectMember[]` | Projekti ekziston; `actorId` është anëtar aktiv i projektit | Kthehen vetëm anëtarësitë `ACTIVE` dhe rolet e tyre; të dhënat nuk ndryshojnë. |
+| Listo anëtarët | `listProjectMembers(actorId, projectId): ProjectMember[]` | Projekti ekziston; `actorId` është anëtar aktiv i projektit | Kthehen vetëm anëtarësitë `ACTIVE` dhe emrat e përdoruesve dhe rolet e tyre; të dhënat nuk ndryshojnë. |
 | Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): Promise<void>` | Projekti ekziston; `roles` përmban të paktën një rol të vlefshëm | Premtimi përfundon vetëm nëse `userId` është anëtar `ACTIVE` me një nga rolet e kërkuara; projekti i munguar jep `NotFoundError`, ndërsa anëtarësia ose roli i palejuar jep `ForbiddenError`. |
 
 #### BudgetService
