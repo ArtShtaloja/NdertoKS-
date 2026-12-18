@@ -146,8 +146,7 @@ export function ProjectMembersPage() {
               {visibleMembers.map((member) => (
                 <div className="project-member-row" key={member.id}>
                   <span className={`project-member-avatar role-${member.role.toLowerCase()}`} aria-hidden="true">{getInitials(member.name)}</span>
-                  <span className="project-member-copy"><strong>{member.name}</strong><span>{t(`membership.${member.status}`)} · {t("members.joined", { date: formatJoinedDate(member.joinedAt, i18n.language) })}</span></span>
-                  <span className={`project-role-badge role-${member.role.toLowerCase()}`}>{t(`roles.${member.role}`)}</span>
+                  <span className="project-member-copy"><strong>{member.name}</strong><span>{t(`roles.${member.role}`)} · {t("members.joined", { date: formatJoinedDate(member.joinedAt, i18n.language) })}</span></span>
                   {canManageMembers && member.role !== "OWNER" && member.status === "ACTIVE" && (
                     <button className="button button-secondary" type="button" disabled={removingMemberId === member.id} onClick={() => void removeMember(member.id)}>{removingMemberId === member.id ? t("actions.removing") : t("actions.remove")}</button>
                   )}

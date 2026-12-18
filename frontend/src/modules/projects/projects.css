@@ -58,5 +58,9 @@
 :root[data-theme="dark"] .team-stat strong{background:#263444;color:var(--ink)}
 :root[data-theme="dark"] .team-stat-total strong{background:var(--blue-light);color:var(--blue)}
 :root[data-theme="dark"] .team-stat span{color:var(--muted)}
+:root[data-theme="dark"] .project-member-avatar.role-owner{background:#4b3b21;color:#f2cf85}
+:root[data-theme="dark"] .project-member-avatar.role-company{background:#203b52;color:#a8d5f5}
+:root[data-theme="dark"] .project-member-avatar.role-architect{background:#3b3456;color:#d6cbff}
+:root[data-theme="dark"] .project-member-avatar.role-worker{background:#284438;color:#b7e4c9}
 @media(max-width:850px){.projects-grid{grid-template-columns:1fr}.project-members-layout{grid-template-columns:1fr}.team-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.projects-heading{align-items:flex-start;flex-direction:column}.projects-heading-actions{width:100%}.projects-heading-actions .button{flex:1;justify-content:center}.project-form-grid,.team-member-filters{grid-template-columns:1fr}.project-field.full{grid-column:auto}.project-invitation{align-items:flex-start;flex-wrap:wrap}.project-invitation>.button{margin-left:55px}.project-member-row{flex-wrap:wrap}.project-member-row .button{margin-left:45px}.team-page-heading h1{font-size:23px}.team-project-name{line-height:1.6}.team-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.team-stat{padding:10px}.team-stat-total{grid-column:1/-1}}
