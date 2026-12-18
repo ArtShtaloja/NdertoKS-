@@ -20,8 +20,8 @@
     "summaryLabel": "Team summary",
     "joined": "Joined {{date}}",
     "confirmRemove": "Remove {{user}} from this team?",
-    "searchLabel": "Search by user ID",
-    "searchPlaceholder": "User ID",
+    "searchLabel": "Search by name or ID",
+    "searchPlaceholder": "Name or user ID",
     "roleFilterLabel": "Filter by role",
     "allRoles": "All roles",
     "noMatches": "No team members match these filters."

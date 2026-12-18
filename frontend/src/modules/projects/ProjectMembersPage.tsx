@@ -78,7 +78,7 @@ export function ProjectMembersPage() {
 
   async function removeMember(memberId: number) {
     const member = members.find((row) => row.id === memberId);
-    if (!member || !window.confirm(t("members.confirmRemove", { user: t("members.user", { id: member.userId }) }))) return;
+    if (!member || !window.confirm(t("members.confirmRemove", { user: member.name }))) return;
     setRemovingMemberId(memberId);
     setFeedback("");
     try {
@@ -103,7 +103,8 @@ export function ProjectMembersPage() {
   );
   const roleCounts = allRoles;
   const visibleMembers = members.filter((member) => {
-    const matchesQuery = String(member.userId).includes(memberQuery.trim());
+    const query = memberQuery.trim().toLocaleLowerCase();
+    const matchesQuery = member.name.toLocaleLowerCase().includes(query) || String(member.userId).includes(query);
     return matchesQuery && (roleFilter === "ALL" || member.role === roleFilter);
   });
 
@@ -137,15 +138,15 @@ export function ProjectMembersPage() {
         <section className="project-panel">
           <div className="project-panel-heading"><h2>{t("members.title")}</h2><span>{t("members.count", { count: members.length })}</span></div>
           <div className="team-member-filters">
-            <div className="project-field"><label htmlFor="member-search">{t("members.searchLabel")}</label><input id="member-search" type="search" inputMode="numeric" value={memberQuery} onChange={(event) => setMemberQuery(event.target.value)} placeholder={t("members.searchPlaceholder")} /></div>
+            <div className="project-field"><label htmlFor="member-search">{t("members.searchLabel")}</label><input id="member-search" type="search" value={memberQuery} onChange={(event) => setMemberQuery(event.target.value)} placeholder={t("members.searchPlaceholder")} /></div>
             <div className="project-field"><label htmlFor="member-role-filter">{t("members.roleFilterLabel")}</label><select id="member-role-filter" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as ProjectRole | "ALL")}><option value="ALL">{t("members.allRoles")}</option>{allRoles.map((role) => <option value={role} key={role}>{t(`roles.${role}`)}</option>)}</select></div>
           </div>
           {members.length === 0 ? <div className="project-empty">{t("members.empty")}</div> : visibleMembers.length === 0 ? <div className="project-empty">{t("members.noMatches")}</div> : (
             <div className="project-member-list">
               {visibleMembers.map((member) => (
                 <div className="project-member-row" key={member.id}>
-                  <span className={`project-member-avatar role-${member.role.toLowerCase()}`} aria-hidden="true">{member.role.slice(0, 2)}</span>
-                  <span className="project-member-copy"><strong>{t("members.user", { id: member.userId })}</strong><span>{t(`membership.${member.status}`)} · {t("members.joined", { date: formatJoinedDate(member.joinedAt, i18n.language) })}</span></span>
+                  <span className={`project-member-avatar role-${member.role.toLowerCase()}`} aria-hidden="true">{getInitials(member.name)}</span>
+                  <span className="project-member-copy"><strong>{member.name}</strong><span>{t(`membership.${member.status}`)} · {t("members.joined", { date: formatJoinedDate(member.joinedAt, i18n.language) })}</span></span>
                   <span className={`project-role-badge role-${member.role.toLowerCase()}`}>{t(`roles.${member.role}`)}</span>
                   {canManageMembers && member.role !== "OWNER" && member.status === "ACTIVE" && (
                     <button className="button button-secondary" type="button" disabled={removingMemberId === member.id} onClick={() => void removeMember(member.id)}>{removingMemberId === member.id ? t("actions.removing") : t("actions.remove")}</button>
@@ -177,4 +178,8 @@ function formatJoinedDate(value: string, language: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(language, { year: "numeric", month: "short", day: "numeric" }).format(date);
+}
+
+function getInitials(name: string): string {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toLocaleUpperCase();
 }

@@ -22,6 +22,7 @@ export interface ProjectMember {
   readonly id: number;
   readonly projectId: number;
   readonly userId: number;
+  readonly name: string;
   readonly role: ProjectRole;
   readonly status: MembershipStatus;
   readonly joinedAt: string;

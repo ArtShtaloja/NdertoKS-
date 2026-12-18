@@ -217,6 +217,7 @@ function toProjectMember(record: ProjectMemberRecord): ProjectMember {
     id: record.id,
     projectId: record.projectId,
     userId: record.userId,
+    name: record.userName,
     role: record.role as ProjectRole,
     status: record.status as MembershipStatus,
     joinedAt: record.joinedAt,

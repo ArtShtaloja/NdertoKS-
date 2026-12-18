@@ -20,8 +20,8 @@
     "summaryLabel": "Përmbledhje e ekipit",
     "joined": "U bashkua më {{date}}",
     "confirmRemove": "Ta largosh {{user}} nga ekipi?",
-    "searchLabel": "Kërko sipas ID-së",
-    "searchPlaceholder": "ID e përdoruesit",
+    "searchLabel": "Kërko sipas emrit ose ID-së",
+    "searchPlaceholder": "Emër ose ID e përdoruesit",
     "roleFilterLabel": "Filtro sipas rolit",
     "allRoles": "Të gjitha rolet",
     "noMatches": "Nuk u gjetën anëtarë me këto kritere."

@@ -71,7 +71,7 @@ export class InvitationRepository {
 
   public async acceptWithMember(
     invitationId: number,
-    member: Omit<ProjectMemberRecord, "id" | "joinedAt">,
+    member: Omit<ProjectMemberRecord, "id" | "joinedAt" | "userName">,
   ): Promise<ProjectMemberRecord | null> {
     const connection = await Database.getPool().getConnection();
     try {
@@ -90,9 +90,10 @@ export class InvitationRepository {
         [member.projectId, member.userId, member.role, member.status],
       );
       const [rows] = await connection.execute<ProjectMemberRow[]>(
-        `SELECT id, project_id, user_id, role, status,
-                DATE_FORMAT(joined_at, '%Y-%m-%dT%H:%i:%sZ') AS joined_at
-         FROM project_members WHERE id = ? LIMIT 1`,
+        `SELECT pm.id, pm.project_id, pm.user_id, u.name AS user_name, pm.role, pm.status,
+                DATE_FORMAT(pm.joined_at, '%Y-%m-%dT%H:%i:%sZ') AS joined_at
+         FROM project_members pm INNER JOIN users u ON u.id = pm.user_id
+         WHERE pm.id = ? LIMIT 1`,
         [insert.insertId],
       );
       await connection.commit();
@@ -122,6 +123,7 @@ export class InvitationRepository {
       id: row.id,
       projectId: row.project_id,
       userId: row.user_id,
+      userName: row.user_name,
       role: row.role,
       status: row.status,
       joinedAt: row.joined_at,
@@ -133,6 +135,7 @@ interface ProjectMemberRow extends RowDataPacket {
   id: number;
   project_id: number;
   user_id: number;
+  user_name: string;
   role: string;
   status: string;
   joined_at: string;

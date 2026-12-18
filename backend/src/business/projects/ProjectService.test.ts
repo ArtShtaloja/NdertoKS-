@@ -35,10 +35,11 @@ class FakeProjects {
 class FakeMembers {
   public rows: ProjectMemberRecord[] = [];
 
-  public async insert(member: Omit<ProjectMemberRecord, "id" | "joinedAt">): Promise<ProjectMemberRecord> {
+  public async insert(member: Omit<ProjectMemberRecord, "id" | "joinedAt" | "userName">): Promise<ProjectMemberRecord> {
     const record: ProjectMemberRecord = {
       id: this.rows.length + 1,
       ...member,
+      userName: member.userId === 1 ? "Arta Owner" : member.userId === 2 ? "Blerim Company" : "Drita Architect",
       joinedAt: "2026-12-16T10:00:00Z",
     };
     this.rows.push(record);
@@ -105,7 +106,7 @@ class FakeInvitations {
 
   public async acceptWithMember(
     invitationId: number,
-    member: Omit<ProjectMemberRecord, "id" | "joinedAt">,
+    member: Omit<ProjectMemberRecord, "id" | "joinedAt" | "userName">,
   ): Promise<ProjectMemberRecord | null> {
     const invitation = this.rows.find((row) => row.id === invitationId && row.status === "INVITED" && row.acceptedAt === null);
     if (!invitation) return null;
