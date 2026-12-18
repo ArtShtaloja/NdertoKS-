@@ -38,6 +38,18 @@ export class ApiClient {
     return this.request<TResponse>(path, { ...options, method: "DELETE" });
   }
 
+  public async getBlob(path: string): Promise<Blob> {
+    const headers = new Headers({ Accept: "application/octet-stream" });
+    const token = typeof localStorage === "undefined" ? null : localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    const response = await fetch(this.buildUrl(path), { method: "GET", headers });
+    if (!response.ok) {
+      const body = await this.readResponseBody(response);
+      throw new ApiError(response.status, this.getErrorMessage(body, response.statusText), body);
+    }
+    return response.blob();
+  }
+
   public async request<TResponse>(path: string, options: ApiRequestOptions = {}): Promise<TResponse> {
     const { body, headers: requestHeaders, ...requestOptions } = options;
     const headers = new Headers(requestHeaders);

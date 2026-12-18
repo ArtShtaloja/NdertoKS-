@@ -19,7 +19,7 @@ export function TaskWorkspacePage() {
   const phaseId = Number(searchParams.get("phaseId"));
   const hasPhase = Number.isInteger(phaseId) && phaseId > 0;
   const [projects, setProjects] = useState<ProjectOption[]>([]);
-  const [projectId, setProjectId] = useState("");
+  const [projectId, setProjectId] = useState(() => searchParams.get("projectId") ?? "");
   const [phases, setPhases] = useState<PhaseOption[]>([]);
   const [phaseName, setPhaseName] = useState("");
   const [members, setMembers] = useState<ProjectMember[]>([]);
@@ -150,7 +150,7 @@ export function TaskWorkspacePage() {
         <div className="task-picker task-card">
           <label>
             <span>{t("picker.project")}</span>
-            <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+            <select value={projectId} onChange={(event) => { const value = event.target.value; setProjectId(value); setSearchParams(value ? { projectId: value } : {}); }}>
               <option value="">{t("picker.chooseProject")}</option>
               {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
             </select>

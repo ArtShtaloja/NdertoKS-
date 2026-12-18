@@ -38,6 +38,8 @@ export function AppShell() {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
+  const selectedProjectId = new URLSearchParams(location.search).get("projectId");
+  const scopedNavigation = navigation.map((item) => ({ ...item, to: selectedProjectId && item.to !== "/" ? `${item.to}?projectId=${selectedProjectId}` : item.to }));
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const userName = getStoredUserName();
   const userInitials = initialsFor(userName);
@@ -65,7 +67,7 @@ export function AppShell() {
         <div className="sidebar-group">
           <div className="nav-label">{t("navigation.workspace")}</div>
           <nav className="side-nav" aria-label={t("navigation.workspace")}>
-            {navigation.map((item) => (
+            {scopedNavigation.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -81,7 +83,7 @@ export function AppShell() {
 
         <div className="sidebar-group secondary-nav">
           <div className="nav-label">{t("navigation.teamArea")}</div>
-          <Link className="nav-item" to="/projects#team"><span className="nav-icon">♧</span><span>{t("navigation.team")}</span></Link>
+          <Link className="nav-item" to={selectedProjectId ? `/projects?projectId=${selectedProjectId}#team` : "/projects#team"}><span className="nav-icon">♧</span><span>{t("navigation.team")}</span></Link>
           <NavLink className={({ isActive }) => `nav-item${isActive ? " active" : ""}`} to="/settings"><span className="nav-icon">⚙</span><span>{t("navigation.settings")}</span></NavLink>
         </div>
 
@@ -117,7 +119,7 @@ export function AppShell() {
         </header>
         {isMobileMenuOpen && (
           <nav className="mobile-navigation" id="mobile-navigation" aria-label={t("navigation.workspace")}>
-            {navigation.map((item) => (
+            {scopedNavigation.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}

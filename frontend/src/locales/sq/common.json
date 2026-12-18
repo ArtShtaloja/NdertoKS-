@@ -1,5 +1,7 @@
 {
-  "app": { "name": "NdërtoKS" },
+  "app": {
+    "name": "NdërtoKS"
+  },
   "auth": {
     "storyLabel": "Hapësira e projektit NdërtoKS",
     "storyEyebrow": "NDËRTO ME BESIM",
@@ -42,7 +44,10 @@
     "team": "Ekipi",
     "settings": "Konfigurimet"
   },
-  "profile": { "defaultName": "Llogaria jote", "role": "Anëtar i ekipit" },
+  "profile": {
+    "defaultName": "Llogaria jote",
+    "role": "Anëtar i ekipit"
+  },
   "settings": {
     "eyebrow": "PREFERENCAT",
     "title": "Konfigurimet",
@@ -79,7 +84,11 @@
       }
     }
   },
-  "topbar": { "search": "Kërko projekte, faza, detyra dhe shpenzime…", "notifications": "Njoftimet", "changeLanguage": "Ndrysho gjuhën" },
+  "topbar": {
+    "search": "Kërko projekte, faza, detyra dhe shpenzime…",
+    "notifications": "Njoftimet",
+    "changeLanguage": "Ndrysho gjuhën"
+  },
   "search": {
     "title": "Kërko në NdërtoKS",
     "placeholder": "Kërko sipas emrit, përshkrimit, adresës ose statusit",
@@ -90,100 +99,162 @@
     "hint": "Shkruaj për të kërkuar në projektet dhe përmbajtjen ku ke qasje.",
     "empty": "Nuk u gjet asnjë rezultat.",
     "scope": "Kërkon në projekte, faza, detyra dhe shpenzime",
-    "categories": { "project": "Projekt", "phase": "Fazë", "task": "Detyrë", "expense": "Shpenzim" },
-    "status": { "NOT_STARTED": "Pa filluar", "TODO": "Për t’u bërë", "IN_PROGRESS": "Në proces", "AWAITING_APPROVAL": "Në pritje të aprovimit", "CORRECTION_REQUESTED": "Kërkohet korrigjim", "APPROVED": "Aprovuar", "DONE": "Përfunduar", "RECORDED": "Regjistruar", "CONFIRMED": "Konfirmuar", "DISPUTED": "Kundërshtuar" }
+    "categories": {
+      "project": "Projekt",
+      "phase": "Fazë",
+      "task": "Detyrë",
+      "expense": "Shpenzim"
+    },
+    "status": {
+      "NOT_STARTED": "Pa filluar",
+      "TODO": "Për t’u bërë",
+      "IN_PROGRESS": "Në proces",
+      "AWAITING_APPROVAL": "Në pritje të aprovimit",
+      "CORRECTION_REQUESTED": "Kërkohet korrigjim",
+      "APPROVED": "Aprovuar",
+      "DONE": "Përfunduar",
+      "RECORDED": "Regjistruar",
+      "CONFIRMED": "Konfirmuar",
+      "DISPUTED": "Kundërshtuar"
+    }
   },
   "dashboard": {
-    "dateLabel": "E diel, 13 dhjetor 2026",
     "welcome": "Mirë se erdhe, {{name}} 👋",
+    "dateLabel": "Sot",
     "intro": "Këtu e sheh ecurinë e projektit dhe punët e ekipit.",
-    "updated": "Përditësuar së fundmi · sot",
+    "updated": "Të dhënat e projektit",
     "newProject": "Projekt i ri",
-    "heroAlt": "Ndërtesë e madhe në ndërtim gjatë muzgut",
     "openProject": "Hap projektin",
+    "selectedProject": "Projekti i zgjedhur",
+    "chooseProject": "Zgjidh projektin",
+    "searchProjects": "Kërko projekte…",
+    "currentProject": "Projekti aktual",
+    "loading": "Duke ngarkuar të dhënat e projektit…",
+    "errorTitle": "Të dhënat nuk u ngarkuan",
+    "errorText": "Kontrollo lidhjen dhe provo përsëri.",
+    "retry": "Provo përsëri",
+    "emptyTitle": "Nuk keni asnjë projekt ende",
+    "emptyText": "Krijo një projekt ose kërko nga pronari i ekipit të të shtojë si anëtar.",
+    "createFirst": "Krijo projektin e parë",
+    "noLocation": "Lokacioni nuk është dhënë",
+    "noDeadline": "Pa afat të caktuar",
+    "projectDescription": "Përmbledhja e fazave, buxhetit dhe punëve të ekipit.",
+    "progressLabel": "Progresi {{value}}",
+    "deadlineLabel": "Afati: {{value}}",
     "quickTitle": "Përmbledhja e projektit",
-    "quickText": "Fokusi i javës: konstruksioni dhe aprovimet.",
+    "quickText": "Shiko ecurinë, detyrat dhe buxhetin e këtij projekti.",
     "quickLink": "Shiko detyrat",
-    "project": {
-      "tag": "PROJEKT AKTIV",
-      "name": "Ndërtimi i objektit banesor “Dardania”",
-      "description": "Një pamje e përmbledhur e fazave, buxhetit dhe punëve të ekipit në një vend.",
-      "location": "Prishtinë, Kosovë",
-      "progress": "Progresi 64%",
-      "deadline": "Afati: 30.06.2027"
-    },
     "statsTitle": "Treguesit e projektit",
-    "stats": [
-      { "label": "Progresi i projektit", "value": "64%", "trend": "+8%", "note": "nga muaji i kaluar", "icon": "◉" },
-      { "label": "Faza aktive", "value": "3 nga 6", "note": "Struktura dhe konstruksioni", "icon": "◷" },
-      { "label": "Buxheti i përdorur", "value": "64.000 €", "note": "nga gjithsej 100.000 €", "icon": "€" },
-      { "label": "Detyra të hapura", "value": "12", "note": "3 me afat këtë javë", "icon": "☷" }
-    ],
+    "kpi": {
+      "progress": "Progresi i projektit",
+      "progressHint": "Nga detyrat e përfunduara në faza",
+      "phase": "Faza aktive",
+      "budget": "Buxheti i përdorur",
+      "tasks": "Detyra të hapura",
+      "progressChange": "nga muaji i kaluar",
+      "progressChangeUnavailable": "Historia mujore do të shfaqet muajin tjetër"
+    },
+    "of": "nga",
+    "outOf": "nga gjithsej {{amount}}",
+    "dueThisWeek": "{{count}} me afat këtë javë",
     "modulesTitle": "Modulet e projektit",
     "modulesHint": "Katër pjesë të punës, të lidhura në një hapësirë të vetme.",
     "modulesCount": "MODULE",
     "openModule": "Hap modulin",
-    "modules": [
-      { "key": "projects", "title": "Projekti & Anëtarësia", "description": "Detajet e projektit, rolet dhe ekipi.", "icon": "▣", "path": "/projects", "badge": "01" },
-      { "key": "phases", "title": "Fazat & Aprovimi", "description": "Planifikimi, progresi dhe miratimet.", "icon": "◷", "path": "/phases", "badge": "02" },
-      { "key": "budget", "title": "Buxheti & Shpenzimet", "description": "Kostot, faturat dhe buxheti i mbetur.", "icon": "€", "path": "/budget", "badge": "03" },
-      { "key": "tasks", "title": "Detyrat & Afatet", "description": "Puna e ekipit dhe datat e dorëzimit.", "icon": "☷", "path": "/tasks", "badge": "04" }
-    ],
+    "modules": {
+      "projects": {
+        "title": "Projekti & Anëtarësia",
+        "description": "Detajet e projektit, rolet dhe ekipi."
+      },
+      "phases": {
+        "title": "Fazat & Aprovimi",
+        "description": "Planifikimi, progresi dhe miratimet."
+      },
+      "budget": {
+        "title": "Buxheti & Shpenzimet",
+        "description": "Kostot, faturat dhe buxheti i mbetur."
+      },
+      "tasks": {
+        "title": "Detyrat & Afatet",
+        "description": "Puna e ekipit dhe datat e dorëzimit."
+      }
+    },
     "progressTitle": "Ecuria dhe puna e ekipit",
-    "projectLabel": "Projekti: Dardania",
+    "projectLabel": "Projekti: {{name}}",
     "allLink": "Shiko të gjitha",
     "phasePlan": "Fazat e projektit",
     "phasePlanHint": "Planifikimi kundrejt progresit aktual",
     "overallProgress": "Progresi i përgjithshëm",
-    "phases": [
-      { "name": "Planifikimi", "progress": 100, "state": "Përfunduar" },
-      { "name": "Përgatitja", "progress": 100, "state": "Përfunduar" },
-      { "name": "Konstruksioni", "progress": 68, "state": "Në proces" },
-      { "name": "Instalimet", "progress": 18, "state": "Në pritje" },
-      { "name": "Përfundimi", "progress": 0, "state": "Në pritje" }
-    ],
+    "phaseStatus": {
+      "NOT_STARTED": "Në pritje",
+      "IN_PROGRESS": "Në proces",
+      "AWAITING_APPROVAL": "Në pritje të aprovimit",
+      "CORRECTION_REQUESTED": "Kërkohet korrigjim",
+      "APPROVED": "Përfunduar"
+    },
+    "noPhases": "Ky projekt nuk ka faza ende.",
     "nextTasksTitle": "Detyrat e radhës",
-    "tasksHint": "Afatet dhe përgjegjësit për këtë javë",
-    "tasks": [
-      { "title": "Kontrolli i armaturës në katin e dytë", "owner": "Besnik K.", "deadline": "15 dhjetor", "state": "Në proces", "tone": "amber" },
-      { "title": "Aprovimi i planit të instalimeve", "owner": "Arlind S.", "deadline": "16 dhjetor", "state": "Në pritje", "tone": "blue" },
-      { "title": "Porosia e materialit për fasadë", "owner": "Gresa E.", "deadline": "18 dhjetor", "state": "Në proces", "tone": "amber" }
-    ],
+    "tasksHint": "Detyrat e hapura me afatet më të afërta",
+    "noTasks": "Nuk ka detyra të hapura.",
+    "assigned": "I caktuar",
+    "unassigned": "Pa përgjegjës",
+    "correction": "KORRIGJIM",
+    "overdue": "Me vonesë",
+    "taskStatus": {
+      "TODO": "Në pritje",
+      "IN_PROGRESS": "Në proces",
+      "DONE": "Përfunduar"
+    },
     "teamTitle": "Ekipi i projektit",
-    "memberCount": "4 anëtarë aktivë",
+    "memberCount": "{{count}} anëtarë aktivë",
     "active": "Aktiv",
-    "members": [
-      { "initials": "AS", "name": "Arlind Shala", "role": "Pronari i projektit", "tone": "avatar-blue" },
-      { "initials": "GS", "name": "Gresa Elshani", "role": "Menaxhere projekti", "tone": "avatar-pink" },
-      { "initials": "AJ", "name": "Art Shtaloja", "role": "Arkitekt", "tone": "avatar-violet" },
-      { "initials": "JA", "name": "Jon Aliu", "role": "Inxhinier", "tone": "avatar-green" }
-    ],
+    "noMembers": "Nuk ka anëtarë të tjerë në ekip.",
+    "roles": {
+      "OWNER": "Pronari i projektit",
+      "COMPANY": "Kompania",
+      "ARCHITECT": "Arkitekt",
+      "WORKER": "Punëtor"
+    },
     "budgetTitle": "Përmbledhje e buxhetit",
-    "budgetHint": "Shpenzimet kundrejt planit",
-    "budgetState": "Brenda buxhetit",
-    "total": "100.000 €",
-    "spent": "64.000 €",
-    "remaining": "36.000 €",
+    "budgetHint": "Shpenzimet krahasuar me planin",
+    "withinBudget": "Brenda buxhetit",
+    "overBudget": "Mbi buxhet",
     "spentLabel": "Shpenzuar",
     "remainingLabel": "Në dispozicion",
-    "budgetCategory": "Konstruksioni & materialet",
+    "budgetUsed": "Buxheti i përdorur",
     "galleryTitle": "Galeria e projektit",
-    "galleryHint": "Pamje ilustruese nga punimet në terren.",
+    "galleryHint": "Fotot e fundit nga projekti.",
     "projectPhotos": "Fotot e projektit",
-    "gallery": [
-      { "src": "/photos/pexels-njeromin-12314551.jpg", "title": "Puna në terren", "caption": "Ekipi gjatë punimeve në objekt" },
-      { "src": "/photos/pexels-matreding-7108784.jpg", "title": "Struktura e objektit", "caption": "Pamje nga konstruksioni" },
-      { "src": "/photos/pexels-matreding-7108779.jpg", "title": "Punimet e jashtme", "caption": "Progresi në kantier" }
-    ],
+    "noPhotos": "Fotot do të shfaqen këtu kur të jenë të disponueshme.",
     "activityTitle": "Aktiviteti i fundit",
-    "activityHint": "Përditësimet e fundit nga anëtarët e ekipit.",
-    "liveSample": "Pamje shembull",
-    "activity": [
-      { "initials": "AJ", "name": "Art Shtaloja", "action": "aprovon planin e themeleve.", "time": "Sot · 09:42", "tone": "avatar-violet" },
-      { "initials": "GS", "name": "Gresa Elshani", "action": "përditëson progresin e fazës së konstruksionit.", "time": "Dje · 16:10", "tone": "avatar-pink" },
-      { "initials": "JA", "name": "Jon Aliu", "action": "shton raportin javor të punimeve.", "time": "Dje · 11:25", "tone": "avatar-green" }
-    ],
-    "footer": "NdërtoKS · Pamje paraprake me të dhëna shembull"
+    "activityHint": "Përditësimet e fundit të projektit.",
+    "activityEmpty": "Pa përditësime",
+    "noActivity": "Nuk ka aktivitet të regjistruar ende.",
+    "footer": "NdërtoKS · Përmbledhja e projektit",
+    "status": {
+      "active": "PROJEKT AKTIV",
+      "pending": "NË PRITJE",
+      "completed": "PËRFUNDUAR"
+    },
+    "noActivePhase": "Nuk ka fazë aktive",
+    "today": "Sot",
+    "yesterday": "Dje",
+    "activityLive": "Përditësimet",
+    "activityEvents": {
+      "BUDGET_THRESHOLD": "arriti pragun e buxhetit në fazën {{phase}}.",
+      "EXPENSE_RECORDED": "regjistroi një shpenzim në fazën {{phase}}.",
+      "EXPENSE_DISPUTED": "kundërshtoi një shpenzim në fazën {{phase}}.",
+      "PROJECT_INVITATION": "u ftua në projekt.",
+      "PROJECT_MEMBER_ADDED": "shtoi një anëtar në ekip.",
+      "PHASE_SUBMITTED": "dorëzoi fazën {{phase}} për aprovim.",
+      "PHASE_APPROVED": "aprovoi fazën {{phase}}.",
+      "CORRECTION_REQUESTED": "kërkoi korrigjime për fazën {{phase}}.",
+      "TASK_ASSIGNED": "caktoi një detyrë.",
+      "TASK_COMPLETED": "përfundoi një detyrë."
+    },
+    "restricted": "I kufizuar",
+    "budgetRestricted": "Nuk keni leje për të parë të dhënat e buxhetit.",
+    "heroAlt": "Pamje e objektit në ndërtim"
   },
   "modulePreview": {
     "eyebrow": "Hapësira e modulit",
@@ -194,9 +265,45 @@
     "backToOverview": "Kthehu te pamja kryesore"
   },
   "modules": {
-    "projects": { "title": "Projekti & Anëtarësia", "description": "Të dhënat e projektit, rolet dhe anëtarët e ekipit.", "icon": "▣", "previewItems": ["Projektet e mia", "Anëtarët e ekipit", "Ftesat në pritje"] },
-    "phases": { "title": "Fazat & Aprovimi", "description": "Fazat e punës, raportet e progresit dhe vendimet.", "icon": "◷", "previewItems": ["Fazat e projektit", "Raportet e progresit", "Aprovimet në pritje"] },
-    "budget": { "title": "Buxheti & Shpenzimet", "description": "Buxheti i planifikuar dhe shpenzimet e projektit.", "icon": "€", "previewItems": ["Përmbledhja e buxhetit", "Shpenzimet e fundit", "Faturat në shqyrtim"] },
-    "tasks": { "title": "Detyrat & Afatet", "description": "Detyrat, përgjegjësit dhe afatet e ekipit.", "icon": "☷", "previewItems": ["Detyrat e mia", "Detyrat sipas fazës", "Afatet e ardhshme"] }
+    "projects": {
+      "title": "Projekti & Anëtarësia",
+      "description": "Të dhënat e projektit, rolet dhe anëtarët e ekipit.",
+      "icon": "▣",
+      "previewItems": [
+        "Projektet e mia",
+        "Anëtarët e ekipit",
+        "Ftesat në pritje"
+      ]
+    },
+    "phases": {
+      "title": "Fazat & Aprovimi",
+      "description": "Fazat e punës, raportet e progresit dhe vendimet.",
+      "icon": "◷",
+      "previewItems": [
+        "Fazat e projektit",
+        "Raportet e progresit",
+        "Aprovimet në pritje"
+      ]
+    },
+    "budget": {
+      "title": "Buxheti & Shpenzimet",
+      "description": "Buxheti i planifikuar dhe shpenzimet e projektit.",
+      "icon": "€",
+      "previewItems": [
+        "Përmbledhja e buxhetit",
+        "Shpenzimet e fundit",
+        "Faturat në shqyrtim"
+      ]
+    },
+    "tasks": {
+      "title": "Detyrat & Afatet",
+      "description": "Detyrat, përgjegjësit dhe afatet e ekipit.",
+      "icon": "☷",
+      "previewItems": [
+        "Detyrat e mia",
+        "Detyrat sipas fazës",
+        "Afatet e ardhshme"
+      ]
+    }
   }
 }

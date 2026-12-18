@@ -32,6 +32,9 @@ try {
   await mkdir(uploadDirectory, { recursive: true });
   await copyFile(path.join(photoDirectory, "pexels-felix-haumann-1938529-10143241.jpg"), path.join(uploadDirectory, "demo-photo-1.jpg"));
   await copyFile(path.join(photoDirectory, "pexels-matreding-7108779.jpg"), path.join(uploadDirectory, "demo-photo-2.jpg"));
+  await copyFile(path.join(photoDirectory, "pexels-njeromin-12314551.jpg"), path.join(uploadDirectory, "dardania-cover.jpg"));
+  await copyFile(path.join(photoDirectory, "pexels-matreding-7108784.jpg"), path.join(uploadDirectory, "dardania-photo-1.jpg"));
+  await copyFile(path.join(photoDirectory, "pexels-matreding-7108779.jpg"), path.join(uploadDirectory, "dardania-photo-2.jpg"));
   const invoicePath = path.join(uploadDirectory, "demo-invoice.pdf");
   const invoicePdf = createDemoInvoicePdf();
   await writeFile(invoicePath, invoicePdf);
