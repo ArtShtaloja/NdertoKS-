@@ -56,9 +56,15 @@ interface ExpenseRow {
   date: string;
 }
 
+interface SearchMember {
+  userId: number;
+  name: string;
+}
+
 interface ProjectIndex {
   project: ProjectRow;
   phases: PhaseRow[];
+  members: SearchMember[];
 }
 
 const normalize = (value: string): string => value
@@ -74,12 +80,11 @@ async function fetchSearchIndex(
   const accessibleProjects = await apiClient.get<ProjectRow[]>("/projects");
   const projects = selectedProjectId ? accessibleProjects.filter((project) => project.id === selectedProjectId) : accessibleProjects;
   const projectIndexes = await Promise.all(projects.map(async (project): Promise<ProjectIndex> => {
-    try {
-      const overview = await apiClient.get<ProjectOverview>(`/phases?projectId=${project.id}`);
-      return { project, phases: overview.phases.map((item) => item.phase) };
-    } catch {
-      return { project, phases: [] };
-    }
+    const [overview, members] = await Promise.all([
+      apiClient.get<ProjectOverview>(`/phases?projectId=${project.id}`).catch(() => ({ phases: [] })),
+      apiClient.get<SearchMember[]>(`/projects/${project.id}/members`).catch(() => []),
+    ]);
+    return { project, phases: overview.phases.map((item) => item.phase), members };
   }));
 
   const phaseRows = projectIndexes.flatMap(({ project, phases }) =>
@@ -89,14 +94,19 @@ async function fetchSearchIndex(
     Promise.all(phaseRows.map(async ({ project, phase }) => {
       try {
         const tasks = await apiClient.get<TaskRow[]>(`/tasks?phaseId=${phase.id}`);
-        return tasks.map((task): SearchResult => ({
-          id: `task-${task.id}`,
-          category: "task",
-          title: task.title,
-          detail: `${project.name} · ${phase.name} · ${translate(`search.status.${task.status}`)}`,
-          href: `/tasks?phaseId=${phase.id}`,
-          terms: `${task.id} ${task.title} ${task.description} ${task.status} ${task.deadline} ${task.assigneeId ?? ""} ${phase.name} ${project.name} ${translate("search.categories.task")}`,
-        }));
+        const members = projectIndexes.find((item) => item.project.id === project.id)?.members ?? [];
+        const memberNames = new Map(members.map((member) => [member.userId, member.name]));
+        return tasks.map((task): SearchResult => {
+          const assigneeName = task.assigneeId === null ? "" : memberNames.get(task.assigneeId) ?? "";
+          return {
+            id: `task-${task.id}`,
+            category: "task",
+            title: task.title,
+            detail: [project.name, phase.name, translate(`search.status.${task.status}`), assigneeName].filter(Boolean).join(" · "),
+            href: `/tasks?phaseId=${phase.id}&projectId=${project.id}`,
+            terms: `${task.id} ${task.title} ${task.description} ${task.status} ${task.deadline} ${task.assigneeId ?? ""} ${assigneeName} ${phase.name} ${project.name} ${translate("search.categories.task")}`,
+          };
+        });
       } catch {
         return [];
       }
