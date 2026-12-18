@@ -13,6 +13,10 @@ function formatDate(value: string): string {
   return new Date(`${value}T00:00:00`).toLocaleDateString();
 }
 
+function normalizeName(value: string): string {
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase();
+}
+
 export function TaskWorkspacePage() {
   const { t } = useTranslation("tasks");
   const [searchParams, setSearchParams] = useSearchParams();
@@ -30,6 +34,8 @@ export function TaskWorkspacePage() {
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [workerSearch, setWorkerSearch] = useState("");
+  const [reassignSearch, setReassignSearch] = useState("");
 
   const loadMyTasks = useCallback(async () => {
     setLoadError("");
@@ -83,6 +89,14 @@ export function TaskWorkspacePage() {
   }, [hasPhase, loadBoard]);
 
   const displayedTasks = useMemo(() => hasPhase ? boardTasks : myTasks, [boardTasks, hasPhase, myTasks]);
+  const filteredWorkers = useMemo(() => {
+    const query = normalizeName(workerSearch.trim());
+    return members.filter((member) => !query || normalizeName(member.name).includes(query));
+  }, [members, workerSearch]);
+  const filteredReassignWorkers = useMemo(() => {
+    const query = normalizeName(reassignSearch.trim());
+    return members.filter((member) => !query || normalizeName(member.name).includes(query));
+  }, [members, reassignSearch]);
 
   async function createTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -160,7 +174,7 @@ export function TaskWorkspacePage() {
             <select
               value=""
               disabled={!phases.length}
-              onChange={(event) => setSearchParams({ phaseId: event.target.value })}
+              onChange={(event) => setSearchParams({ phaseId: event.target.value, ...(projectId ? { projectId } : {}) })}
             >
               <option value="">{t("picker.choosePhase")}</option>
               {phases.map((phase) => <option key={phase.id} value={phase.id}>{phase.name}</option>)}
@@ -177,9 +191,11 @@ export function TaskWorkspacePage() {
           <div className="task-form-row">
             <label><span>{t("fields.deadline")}</span><input name="deadline" type="date" required /></label>
             <label><span>{t("fields.assignee")}</span>
+              <input type="search" value={workerSearch} onChange={(event) => setWorkerSearch(event.target.value)} placeholder={t("fields.searchWorker")} aria-label={t("fields.searchWorker")} />
               <select name="assigneeId" defaultValue="">
                 <option value="">{t("fields.unassigned")}</option>
-                {members.map((member) => <option key={member.id} value={member.userId}>{t("fields.worker", { id: member.userId })}</option>)}
+                {filteredWorkers.map((member) => <option key={member.id} value={member.userId}>{member.name}</option>)}
+                {filteredWorkers.length === 0 && <option value="" disabled>{t("states.noWorkersMatch")}</option>}
               </select>
             </label>
           </div>
@@ -227,7 +243,7 @@ export function TaskWorkspacePage() {
               <dl>
                 <dt>{t("fields.status")}</dt><dd>{t(`status.${selectedTask.status}`)}</dd>
                 <dt>{t("fields.deadline")}</dt><dd>{formatDate(selectedTask.deadline)}</dd>
-                <dt>{t("fields.assignee")}</dt><dd>{selectedTask.assigneeId ?? t("fields.unassigned")}</dd>
+                <dt>{t("fields.assignee")}</dt><dd>{members.find((member) => member.userId === selectedTask.assigneeId)?.name ?? (selectedTask.assigneeId === null ? t("fields.unassigned") : `#${selectedTask.assigneeId}`)}</dd>
               </dl>
               {actionError && <p className="task-error">{actionError}</p>}
               <div className="task-detail-actions">
@@ -237,9 +253,11 @@ export function TaskWorkspacePage() {
               </div>
               {hasPhase && members.length > 0 && (
                 <label className="task-reassign"><span>{t("fields.reassign")}</span>
+                  <input type="search" value={reassignSearch} onChange={(event) => setReassignSearch(event.target.value)} placeholder={t("fields.searchWorker")} aria-label={t("fields.searchWorker")} />
                   <select value="" onChange={(event) => { const workerId = Number(event.target.value); if (workerId) void assign(selectedTask, workerId); }}>
                     <option value="">{t("fields.chooseWorker")}</option>
-                    {members.map((member) => <option key={member.id} value={member.userId}>{t("fields.worker", { id: member.userId })}</option>)}
+                    {filteredReassignWorkers.map((member) => <option key={member.id} value={member.userId}>{member.name}</option>)}
+                    {filteredReassignWorkers.length === 0 && <option value="" disabled>{t("states.noWorkersMatch")}</option>}
                   </select>
                 </label>
               )}

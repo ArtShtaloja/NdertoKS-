@@ -22,6 +22,7 @@ export interface ProjectOption {
 export interface ProjectMember {
   id: number;
   userId: number;
+  name: string;
   role: "OWNER" | "COMPANY" | "ARCHITECT" | "WORKER";
   status: "ACTIVE" | "REMOVED";
 }

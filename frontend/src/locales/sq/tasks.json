@@ -21,7 +21,7 @@
     "deadline": "Afati",
     "assignee": "Punëtori i caktuar",
     "unassigned": "Pa caktuar",
-    "worker": "Punëtori #{{id}}",
+    "searchWorker": "Kërko punëtorin sipas emrit",
     "status": "Gjendja",
     "deadlineValue": "Afati: {{date}}",
     "reassign": "Cakto te një punëtor tjetër",
@@ -48,7 +48,8 @@
   "states": {
     "loading": "Duke ngarkuar detyrat…",
     "emptyMine": "Nuk ke detyra të caktuara për momentin.",
-    "emptyBoard": "Kjo fazë nuk ka ende detyra."
+    "emptyBoard": "Kjo fazë nuk ka ende detyra.",
+    "noWorkersMatch": "Nuk u gjet punëtor me këtë emër."
   },
   "errors": {
     "load": "Detyrat nuk u ngarkuan. Provo përsëri.",

@@ -21,7 +21,7 @@
     "deadline": "Deadline",
     "assignee": "Assigned worker",
     "unassigned": "Unassigned",
-    "worker": "Worker #{{id}}",
+    "searchWorker": "Search workers by name",
     "status": "Status",
     "deadlineValue": "Due: {{date}}",
     "reassign": "Assign to another worker",
@@ -48,7 +48,8 @@
   "states": {
     "loading": "Loading tasks…",
     "emptyMine": "You have no assigned tasks right now.",
-    "emptyBoard": "There are no tasks in this phase yet."
+    "emptyBoard": "There are no tasks in this phase yet.",
+    "noWorkersMatch": "No worker with that name was found."
   },
   "errors": {
     "load": "Could not load tasks. Please try again.",
