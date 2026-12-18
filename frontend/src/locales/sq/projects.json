@@ -7,17 +7,30 @@
     "projects": "Projektet",
     "invitations": "Ftesat"
   },
-  "create": { "title": "Krijo projekt të ri" },
+  "create": {
+    "title": "Krijo projekt të ri"
+  },
   "members": {
     "eyebrow": "Ekipi i projektit",
     "title": "Anëtarët",
     "count": "{{count}} anëtarë",
     "empty": "Nuk ka anëtarë aktivë për t’u shfaqur.",
-    "user": "Përdoruesi #{{id}}"
+    "user": "Përdoruesi #{{id}}",
+    "pageTitle": "Ekipi",
+    "summaryLabel": "Përmbledhje e ekipit",
+    "joined": "U bashkua më {{date}}",
+    "confirmRemove": "Ta largosh {{user}} nga ekipi?",
+    "searchLabel": "Kërko sipas emrit ose ID-së",
+    "searchPlaceholder": "Emër ose ID e përdoruesit",
+    "roleFilterLabel": "Filtro sipas rolit",
+    "allRoles": "Të gjitha rolet",
+    "noMatches": "Nuk u gjetën anëtarë me këto kritere."
   },
   "invite": {
     "title": "Fto anëtar",
-    "sent": "Ftesa u dërgua. Përdoruesi mund ta pranojë nga lista e ftesave."
+    "sent": "Ftesa u dërgua. Përdoruesi mund ta pranojë nga lista e ftesave.",
+    "hint": "Mund të ftosh vetëm persona që kanë llogari në NdërtoKS.",
+    "userNotFound": "Nuk u gjet llogari me këtë email."
   },
   "invitation": {
     "projectFallback": "Projekti #{{id}}",
@@ -38,7 +51,10 @@
     "ARCHITECT": "Arkitekt",
     "WORKER": "Punëtor"
   },
-  "membership": { "ACTIVE": "Aktiv", "REMOVED": "Larguar" },
+  "membership": {
+    "ACTIVE": "Aktiv",
+    "REMOVED": "Larguar"
+  },
   "states": {
     "loading": "Duke ngarkuar…",
     "active": "Anëtarësi aktive",
@@ -56,11 +72,14 @@
     "sendInvite": "Dërgo ftesën",
     "remove": "Largo",
     "backToProjects": "Kthehu te projektet",
-    "retry": "Provo përsëri"
+    "retry": "Provo përsëri",
+    "removing": "Duke larguar…"
   },
   "errors": {
     "load": "Të dhënat nuk u ngarkuan. Kontrollo lidhjen dhe provo përsëri.",
     "save": "Veprimi nuk u krye. Kontrollo të dhënat dhe provo përsëri.",
-    "projectNotFound": "Projekti nuk u gjet ose nuk ke qasje në të."
+    "projectNotFound": "Projekti nuk u gjet ose nuk ke qasje në të.",
+    "conflict": "Anëtarësia ka ndryshuar. Rifresko listën dhe provo përsëri.",
+    "forbidden": "Nuk ke leje për këtë veprim."
   }
 }

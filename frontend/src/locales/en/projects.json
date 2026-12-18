@@ -7,17 +7,30 @@
     "projects": "Projects",
     "invitations": "Invitations"
   },
-  "create": { "title": "Create a new project" },
+  "create": {
+    "title": "Create a new project"
+  },
   "members": {
     "eyebrow": "Project team",
     "title": "Members",
     "count": "{{count}} members",
     "empty": "There are no active members to show.",
-    "user": "User #{{id}}"
+    "user": "User #{{id}}",
+    "pageTitle": "Team",
+    "summaryLabel": "Team summary",
+    "joined": "Joined {{date}}",
+    "confirmRemove": "Remove {{user}} from this team?",
+    "searchLabel": "Search by name or ID",
+    "searchPlaceholder": "Name or user ID",
+    "roleFilterLabel": "Filter by role",
+    "allRoles": "All roles",
+    "noMatches": "No team members match these filters."
   },
   "invite": {
     "title": "Invite a member",
-    "sent": "Invitation sent. The user can accept it from the invitations list."
+    "sent": "Invitation sent. The user can accept it from the invitations list.",
+    "hint": "You can invite people who already have a NdërtoKS account.",
+    "userNotFound": "No account was found for this email."
   },
   "invitation": {
     "projectFallback": "Project #{{id}}",
@@ -38,7 +51,10 @@
     "ARCHITECT": "Architect",
     "WORKER": "Worker"
   },
-  "membership": { "ACTIVE": "Active", "REMOVED": "Removed" },
+  "membership": {
+    "ACTIVE": "Active",
+    "REMOVED": "Removed"
+  },
   "states": {
     "loading": "Loading…",
     "active": "Active membership",
@@ -56,11 +72,14 @@
     "sendInvite": "Send invitation",
     "remove": "Remove",
     "backToProjects": "Back to projects",
-    "retry": "Try again"
+    "retry": "Try again",
+    "removing": "Removing…"
   },
   "errors": {
     "load": "The data could not be loaded. Check your connection and try again.",
     "save": "The action could not be completed. Check the details and try again.",
-    "projectNotFound": "The project was not found or you do not have access to it."
+    "projectNotFound": "The project was not found or you do not have access to it.",
+    "conflict": "Membership changed. Refresh the list and try again.",
+    "forbidden": "You do not have permission to do this."
   }
 }

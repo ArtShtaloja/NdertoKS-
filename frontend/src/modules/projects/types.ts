@@ -15,6 +15,7 @@ export interface ProjectMember {
   id: number;
   projectId: number;
   userId: number;
+  name: string;
   role: ProjectRole;
   status: MembershipStatus;
   joinedAt: string;
