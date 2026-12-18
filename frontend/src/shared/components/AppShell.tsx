@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import i18n from "../i18n";
+import { apiClient } from "../ApiClient";
 import { NotificationBell } from "./NotificationBell";
 import { GlobalSearch } from "./GlobalSearch";
 
@@ -13,7 +14,10 @@ const navigation = [
   { to: "/tasks", key: "navigation.tasks", icon: "☷" },
 ];
 
-interface StoredUser { name?: string }
+interface StoredUser { id?: number; name?: string }
+interface UserProject { id: number }
+interface UserProjectMember { userId: number; role: string }
+interface UserProjectsResponse { projects: UserProject[]; selectedProjectId: number | null }
 
 function getStoredUserName(): string {
   try {
@@ -23,6 +27,17 @@ function getStoredUserName(): string {
     return typeof user.name === "string" ? user.name.trim() : "";
   } catch {
     return "";
+  }
+}
+
+function getStoredUserId(): number | null {
+  try {
+    const value = localStorage.getItem("ndertoks_user");
+    if (!value) return null;
+    const user = JSON.parse(value) as StoredUser;
+    return typeof user.id === "number" ? user.id : null;
+  } catch {
+    return null;
   }
 }
 
@@ -41,8 +56,25 @@ export function AppShell() {
   const selectedProjectId = new URLSearchParams(location.search).get("projectId");
   const scopedNavigation = navigation.map((item) => ({ ...item, to: selectedProjectId && item.to !== "/" ? `${item.to}?projectId=${selectedProjectId}` : item.to }));
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [userRole, setUserRole] = useState("");
   const userName = getStoredUserName();
   const userInitials = initialsFor(userName);
+  useEffect(() => {
+    let cancelled = false;
+    const pathProjectId = location.pathname.match(/^\/projects\/(\d+)/)?.[1];
+    const requestedProjectId = Number(selectedProjectId || pathProjectId) || null;
+    const userId = getStoredUserId();
+    apiClient.get<UserProjectsResponse>("/dashboard/projects").then(async ({ projects, selectedProjectId: preferredId }) => {
+      if (cancelled) return;
+      const project = projects.find((row) => row.id === requestedProjectId)
+        ?? projects.find((row) => row.id === preferredId)
+        ?? projects[0];
+      if (!project || userId === null) { setUserRole(""); return; }
+      const members = await apiClient.get<UserProjectMember[]>(`/projects/${project.id}/members`);
+      if (!cancelled) setUserRole(members.find((member) => member.userId === userId)?.role ?? "");
+    }).catch(() => { if (!cancelled) setUserRole(""); });
+    return () => { cancelled = true; };
+  }, [location.pathname, selectedProjectId]);
   const activeItem = navigation.find((item) => item.to === "/"
     ? location.pathname === "/"
     : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`))
@@ -89,7 +121,7 @@ export function AppShell() {
 
         <div className="sidebar-profile">
           <span className="avatar avatar-light">{userInitials}</span>
-          <span className="profile-copy"><strong>{userName || t("profile.defaultName")}</strong><small>{t("profile.role")}</small></span>
+          <span className="profile-copy"><strong>{userName || t("profile.defaultName")}</strong><small>{userRole ? t(`roles.${userRole}`, { ns: "projects" }) : t("profile.role")}</small></span>
           <span className="profile-menu" aria-hidden="true">···</span>
         </div>
       </aside>

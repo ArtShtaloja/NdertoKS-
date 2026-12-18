@@ -13,6 +13,7 @@
 :root[data-theme="dark"] .auth-error{background:#3a2525;color:#ffd7d3;border-color:#75413e}
 :root[data-theme="dark"] .project-card,:root[data-theme="dark"] .project-panel,:root[data-theme="dark"] .project-form-card,:root[data-theme="dark"] .project-invitation,:root[data-theme="dark"] .project-empty,:root[data-theme="dark"] .project-message,:root[data-theme="dark"] .budget-panel,:root[data-theme="dark"] .budget-total-card,:root[data-theme="dark"] .budget-message,:root[data-theme="dark"] .phase-card,:root[data-theme="dark"] .phase-empty,:root[data-theme="dark"] .phase-project-link,:root[data-theme="dark"] .task-card,:root[data-theme="dark"] .task-empty{background-color:#192330;color:#d7e1ec}
 :root[data-theme="dark"] .project-member-avatar{background:var(--blue-light);color:var(--blue)}
+:root[data-theme="dark"] .avatar-light{background:#263e58;color:#c4def8}
 :root[data-theme="dark"] .avatar-blue{background:#263e58;color:#c4def8}
 :root[data-theme="dark"] .avatar-pink{background:#432f3a;color:#f0c2d4}
 :root[data-theme="dark"] .avatar-violet{background:#37324f;color:#d0c8ff}
