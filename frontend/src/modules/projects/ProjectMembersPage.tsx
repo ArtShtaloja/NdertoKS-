@@ -6,6 +6,7 @@ import type { Project, ProjectMember, ProjectRole } from "./types";
 import "./projects.css";
 
 const roles: ProjectRole[] = ["COMPANY", "ARCHITECT", "WORKER"];
+const allRoles: ProjectRole[] = ["OWNER", ...roles];
 
 function getCurrentUserId(): number | null {
   const storedUser = localStorage.getItem("ndertoks_user");
@@ -29,6 +30,8 @@ export function ProjectMembersPage() {
   const [feedback, setFeedback] = useState<"" | "sent" | "notFound" | "conflict" | "forbidden" | "error">("");
   const [saving, setSaving] = useState(false);
   const [removingMemberId, setRemovingMemberId] = useState<number | null>(null);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<ProjectRole | "ALL">("ALL");
 
   async function loadData() {
     setLoading(true);
@@ -98,7 +101,11 @@ export function ProjectMembersPage() {
   const canManageMembers = members.some((member) =>
     member.userId === currentUserId && member.role === "OWNER" && member.status === "ACTIVE",
   );
-  const roleCounts = ["OWNER", ...roles] as const;
+  const roleCounts = allRoles;
+  const visibleMembers = members.filter((member) => {
+    const matchesQuery = String(member.userId).includes(memberQuery.trim());
+    return matchesQuery && (roleFilter === "ALL" || member.role === roleFilter);
+  });
 
   return (
     <section className="project-members-page">
@@ -129,9 +136,13 @@ export function ProjectMembersPage() {
       <div className="project-members-layout">
         <section className="project-panel">
           <div className="project-panel-heading"><h2>{t("members.title")}</h2><span>{t("members.count", { count: members.length })}</span></div>
-          {members.length === 0 ? <div className="project-empty">{t("members.empty")}</div> : (
+          <div className="team-member-filters">
+            <div className="project-field"><label htmlFor="member-search">{t("members.searchLabel")}</label><input id="member-search" type="search" inputMode="numeric" value={memberQuery} onChange={(event) => setMemberQuery(event.target.value)} placeholder={t("members.searchPlaceholder")} /></div>
+            <div className="project-field"><label htmlFor="member-role-filter">{t("members.roleFilterLabel")}</label><select id="member-role-filter" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as ProjectRole | "ALL")}><option value="ALL">{t("members.allRoles")}</option>{allRoles.map((role) => <option value={role} key={role}>{t(`roles.${role}`)}</option>)}</select></div>
+          </div>
+          {members.length === 0 ? <div className="project-empty">{t("members.empty")}</div> : visibleMembers.length === 0 ? <div className="project-empty">{t("members.noMatches")}</div> : (
             <div className="project-member-list">
-              {members.map((member) => (
+              {visibleMembers.map((member) => (
                 <div className="project-member-row" key={member.id}>
                   <span className={`project-member-avatar role-${member.role.toLowerCase()}`} aria-hidden="true">{member.role.slice(0, 2)}</span>
                   <span className="project-member-copy"><strong>{t("members.user", { id: member.userId })}</strong><span>{t(`membership.${member.status}`)} · {t("members.joined", { date: formatJoinedDate(member.joinedAt, i18n.language) })}</span></span>
