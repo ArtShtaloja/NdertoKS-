@@ -142,6 +142,7 @@ classDiagram
         }
         class ProjectMemberRecord {
             <<interface>>
+            +userName: string
         }
         class InvitationRecord {
             <<interface>>
@@ -1164,7 +1165,7 @@ Pas çdo operacioni vlejnë edhe këto rregulla:
 | Largo anëtarin | `removeMember(actorId, projectId, memberId): void` | Projekti ekziston; `actorId` është pronari aktiv; anëtari i synuar ekziston në projekt, është `ACTIVE` dhe nuk është pronari | Anëtarësia kalon kushtimisht në `REMOVED`; kontrolli i radhës përmes `assertProjectRole` refuzohet. |
 | Listo projektet e mia | `listMyProjects(userId): Project[]` | Përdoruesi i kyçur përputhet me `userId` | Kthehen vetëm projektet me anëtarësi `ACTIVE` për atë përdorues; të dhënat nuk ndryshojnë. |
 | Listo ftesat e mia | `listMyInvitations(userId): Invitation[]` | Përdoruesi i kyçur përputhet me `userId` | Kthehen vetëm ftesat `INVITED` për atë përdorues; të dhënat nuk ndryshojnë. |
-| Listo anëtarët | `listProjectMembers(actorId, projectId): ProjectMember[]` | Projekti ekziston; `actorId` është anëtar aktiv i projektit | Kthehen vetëm anëtarësitë `ACTIVE` dhe emrat e përdoruesve dhe rolet e tyre; të dhënat nuk ndryshojnë. |
+| Listo anëtarët | `listProjectMembers(actorId, projectId): ProjectMember[]` | Projekti ekziston; `actorId` është anëtar aktiv i projektit | Kthehen vetëm anëtarësitë `ACTIVE`, me emrat e përdoruesve dhe rolet e tyre; të dhënat nuk ndryshojnë. |
 | Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): Promise<void>` | Projekti ekziston; `roles` përmban të paktën një rol të vlefshëm | Premtimi përfundon vetëm nëse `userId` është anëtar `ACTIVE` me një nga rolet e kërkuara; projekti i munguar jep `NotFoundError`, ndërsa anëtarësia ose roli i palejuar jep `ForbiddenError`. |
 
 #### BudgetService
