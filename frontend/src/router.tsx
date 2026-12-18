@@ -5,6 +5,7 @@ import { projectsRoutes } from "./modules/projects/routes";
 import { phasesRoutes } from "./modules/phases/routes";
 import { budgetRoutes } from "./modules/budget/routes";
 import { tasksRoutes } from "./modules/tasks/routes";
+import { calendarRoutes } from "./modules/calendar/routes";
 import { AuthPage } from "./shared/pages/AuthPage";
 import { SettingsPage } from "./shared/pages/SettingsPage";
 
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
         ...phasesRoutes,
         ...budgetRoutes,
         ...tasksRoutes,
+        ...calendarRoutes,
       ],
     }],
   },

@@ -10,11 +10,13 @@ import sqBudget from "../locales/sq/budget.json";
 import enBudget from "../locales/en/budget.json";
 import sqTasks from "../locales/sq/tasks.json";
 import enTasks from "../locales/en/tasks.json";
+import sqCalendar from "../locales/sq/calendar.json";
+import enCalendar from "../locales/en/calendar.json";
 
 void i18n.use(initReactI18next).init({
   resources: {
-    sq: { common: sqCommon, projects: sqProjects, phases: sqPhases, budget: sqBudget, tasks: sqTasks },
-    en: { common: enCommon, projects: enProjects, phases: enPhases, budget: enBudget, tasks: enTasks },
+    sq: { common: sqCommon, projects: sqProjects, phases: sqPhases, budget: sqBudget, tasks: sqTasks, calendar: sqCalendar },
+    en: { common: enCommon, projects: enProjects, phases: enPhases, budget: enBudget, tasks: enTasks, calendar: enCalendar },
   },
   lng: typeof localStorage !== "undefined" && localStorage.getItem("ndertoks_language") === "en" ? "en" : "sq",
   fallbackLng: "en",
