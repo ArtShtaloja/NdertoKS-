@@ -11,6 +11,7 @@ import { projectsRoutes } from "./presentation/projects/routes.js";
 import { authRoutes } from "./presentation/shared/authRoutes.js";
 import { errorHandler, notFoundHandler } from "./presentation/shared/errorHandler.js";
 import { tasksRoutes } from "./presentation/tasks/routes.js";
+import { dashboardRoutes } from "./presentation/dashboard/routes.js";
 
 export const app = express();
 
@@ -25,6 +26,7 @@ app.use("/api/projects", projectsRoutes);
 app.use("/api/phases", phasesRoutes);
 app.use("/api/budget", budgetRoutes);
 app.use("/api/tasks", tasksRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 
 app.use("/api", notFoundHandler);
 app.use(errorHandler);

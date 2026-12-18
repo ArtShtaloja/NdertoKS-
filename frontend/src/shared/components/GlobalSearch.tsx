@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { apiClient } from "../ApiClient";
 import "./global-search.css";
 
@@ -69,8 +69,10 @@ const normalize = (value: string): string => value
 async function fetchSearchIndex(
   translate: (key: string) => string,
   language: string,
+  selectedProjectId?: number,
 ): Promise<SearchResult[]> {
-  const projects = await apiClient.get<ProjectRow[]>("/projects");
+  const accessibleProjects = await apiClient.get<ProjectRow[]>("/projects");
+  const projects = selectedProjectId ? accessibleProjects.filter((project) => project.id === selectedProjectId) : accessibleProjects;
   const projectIndexes = await Promise.all(projects.map(async (project): Promise<ProjectIndex> => {
     try {
       const overview = await apiClient.get<ProjectOverview>(`/phases?projectId=${project.id}`);
@@ -148,6 +150,8 @@ async function fetchSearchIndex(
 export function GlobalSearch() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
+  const selectedProjectId = Number(new URLSearchParams(location.search).get("projectId")) || undefined;
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -156,10 +160,6 @@ export function GlobalSearch() {
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [activeResult, setActiveResult] = useState(0);
-  const shortcutLabel = typeof navigator !== "undefined" && /Mac|iPhone|iPad/u.test(navigator.platform)
-    ? "⌘ K"
-    : "Ctrl K";
-
   useEffect(() => {
     function handleShortcut(event: globalThis.KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === "k") {
@@ -181,12 +181,12 @@ export function GlobalSearch() {
     setLoading(true);
     setLoadError(false);
     let cancelled = false;
-    void fetchSearchIndex(t, i18n.resolvedLanguage ?? i18n.language)
+    void fetchSearchIndex(t, i18n.resolvedLanguage ?? i18n.language, selectedProjectId)
       .then((rows) => { if (!cancelled) setIndex(rows); })
       .catch(() => { if (!cancelled) setLoadError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [i18n.language, i18n.resolvedLanguage, open, reloadKey, t]);
+  }, [i18n.language, i18n.resolvedLanguage, location.search, open, reloadKey, selectedProjectId, t]);
 
   const results = useMemo(() => {
     const normalizedQuery = normalize(query.trim());
@@ -226,8 +226,8 @@ export function GlobalSearch() {
 
   return (
     <>
-      <button className="search-field" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
-        <span aria-hidden="true">⌕</span><span>{t("topbar.search")}</span><kbd>{shortcutLabel}</kbd>
+      <button className="search-field" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog">
+        <span aria-hidden="true">⌕</span><span>{t("topbar.search")}</span>
       </button>
       {open && (
         <div className="global-search-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
@@ -258,7 +258,7 @@ export function GlobalSearch() {
                   </button>
                 </li>
               ))}</ul>}
-            <div className="global-search-footer"><span>{t("search.scope")}</span><kbd>ESC</kbd></div>
+            <div className="global-search-footer"><span>{t("search.scope")}</span></div>
           </section>
         </div>
       )}

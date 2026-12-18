@@ -1,5 +1,7 @@
 {
-  "app": { "name": "NdërtoKS" },
+  "app": {
+    "name": "NdërtoKS"
+  },
   "auth": {
     "storyLabel": "NdërtoKS project workspace",
     "storyEyebrow": "BUILD WITH CONFIDENCE",
@@ -42,7 +44,10 @@
     "team": "Team",
     "settings": "Settings"
   },
-  "profile": { "defaultName": "Your account", "role": "Project member" },
+  "profile": {
+    "defaultName": "Your account",
+    "role": "Project member"
+  },
   "settings": {
     "eyebrow": "PREFERENCES",
     "title": "Settings",
@@ -79,7 +84,11 @@
       }
     }
   },
-  "topbar": { "search": "Search projects, phases, tasks, and expenses…", "notifications": "Notifications", "changeLanguage": "Change language" },
+  "topbar": {
+    "search": "Search projects, phases, tasks, and expenses…",
+    "notifications": "Notifications",
+    "changeLanguage": "Change language"
+  },
   "search": {
     "title": "Search NdërtoKS",
     "placeholder": "Search by name, description, address, or status",
@@ -90,100 +99,162 @@
     "hint": "Start typing to search your accessible projects and their content.",
     "empty": "No matches found.",
     "scope": "Searches projects, phases, tasks, and expenses",
-    "categories": { "project": "Project", "phase": "Phase", "task": "Task", "expense": "Expense" },
-    "status": { "NOT_STARTED": "Not started", "TODO": "To do", "IN_PROGRESS": "In progress", "AWAITING_APPROVAL": "Awaiting approval", "CORRECTION_REQUESTED": "Correction requested", "APPROVED": "Approved", "DONE": "Done", "RECORDED": "Recorded", "CONFIRMED": "Confirmed", "DISPUTED": "Disputed" }
+    "categories": {
+      "project": "Project",
+      "phase": "Phase",
+      "task": "Task",
+      "expense": "Expense"
+    },
+    "status": {
+      "NOT_STARTED": "Not started",
+      "TODO": "To do",
+      "IN_PROGRESS": "In progress",
+      "AWAITING_APPROVAL": "Awaiting approval",
+      "CORRECTION_REQUESTED": "Correction requested",
+      "APPROVED": "Approved",
+      "DONE": "Done",
+      "RECORDED": "Recorded",
+      "CONFIRMED": "Confirmed",
+      "DISPUTED": "Disputed"
+    }
   },
   "dashboard": {
-    "dateLabel": "Sunday, December 13, 2026",
     "welcome": "Welcome back, {{name}} 👋",
-    "intro": "See project progress and your team's work at a glance.",
-    "updated": "Last updated · today",
+    "dateLabel": "Today",
+    "intro": "See project progress and your team’s work at a glance.",
+    "updated": "Project data",
     "newProject": "New project",
-    "heroAlt": "Large building under construction at dusk",
     "openProject": "Open project",
+    "selectedProject": "Selected project",
+    "chooseProject": "Choose a project",
+    "searchProjects": "Search projects…",
+    "currentProject": "Current project",
+    "loading": "Loading project data…",
+    "errorTitle": "Project data could not load",
+    "errorText": "Check your connection and try again.",
+    "retry": "Try again",
+    "emptyTitle": "You don’t have any projects yet",
+    "emptyText": "Create a project or ask a team owner to add you as a member.",
+    "createFirst": "Create your first project",
+    "noLocation": "Location not provided",
+    "noDeadline": "No deadline set",
+    "projectDescription": "A summary of this project’s phases, budget, and team work.",
+    "progressLabel": "{{value}} complete",
+    "deadlineLabel": "Due: {{value}}",
     "quickTitle": "Project overview",
-    "quickText": "This week's focus: construction and approvals.",
+    "quickText": "View progress, tasks, and budget for this project.",
     "quickLink": "View tasks",
-    "project": {
-      "tag": "ACTIVE PROJECT",
-      "name": "Dardania residential building",
-      "description": "A single view of the project phases, budget and team work.",
-      "location": "Prishtina, Kosovo",
-      "progress": "64% complete",
-      "deadline": "Due: 30 Jun 2027"
-    },
     "statsTitle": "Project indicators",
-    "stats": [
-      { "label": "Project progress", "value": "64%", "trend": "+8%", "note": "since last month", "icon": "◉" },
-      { "label": "Active phase", "value": "3 of 6", "note": "Structure and construction", "icon": "◷" },
-      { "label": "Budget used", "value": "€64,000", "note": "of €100,000 total", "icon": "€" },
-      { "label": "Open tasks", "value": "12", "note": "3 due this week", "icon": "☷" }
-    ],
+    "kpi": {
+      "progress": "Project progress",
+      "progressHint": "From completed tasks across phases",
+      "phase": "Active phase",
+      "budget": "Budget used",
+      "tasks": "Open tasks",
+      "progressChange": "since last month",
+      "progressChangeUnavailable": "Monthly history will be available next month"
+    },
+    "of": "of",
+    "outOf": "of {{amount}} total",
+    "dueThisWeek": "{{count}} due this week",
     "modulesTitle": "Project modules",
     "modulesHint": "Four parts of the work, connected in one workspace.",
     "modulesCount": "MODULES",
     "openModule": "Open module",
-    "modules": [
-      { "key": "projects", "title": "Projects & Membership", "description": "Project details, roles and team.", "icon": "▣", "path": "/projects", "badge": "01" },
-      { "key": "phases", "title": "Phases & Approval", "description": "Planning, progress and approvals.", "icon": "◷", "path": "/phases", "badge": "02" },
-      { "key": "budget", "title": "Budget & Expenses", "description": "Costs, invoices and remaining budget.", "icon": "€", "path": "/budget", "badge": "03" },
-      { "key": "tasks", "title": "Tasks & Deadlines", "description": "Team work and delivery dates.", "icon": "☷", "path": "/tasks", "badge": "04" }
-    ],
+    "modules": {
+      "projects": {
+        "title": "Projects & Membership",
+        "description": "Project details, roles, and team."
+      },
+      "phases": {
+        "title": "Phases & Approval",
+        "description": "Planning, progress, and approvals."
+      },
+      "budget": {
+        "title": "Budget & Expenses",
+        "description": "Costs, invoices, and remaining budget."
+      },
+      "tasks": {
+        "title": "Tasks & Deadlines",
+        "description": "Team work and due dates."
+      }
+    },
     "progressTitle": "Progress and team work",
-    "projectLabel": "Project: Dardania",
+    "projectLabel": "Project: {{name}}",
     "allLink": "View all",
     "phasePlan": "Project phases",
     "phasePlanHint": "Plan compared with current progress",
     "overallProgress": "Overall progress",
-    "phases": [
-      { "name": "Planning", "progress": 100, "state": "Complete" },
-      { "name": "Preparation", "progress": 100, "state": "Complete" },
-      { "name": "Construction", "progress": 68, "state": "In progress" },
-      { "name": "Installations", "progress": 18, "state": "Upcoming" },
-      { "name": "Finishing", "progress": 0, "state": "Upcoming" }
-    ],
+    "phaseStatus": {
+      "NOT_STARTED": "Upcoming",
+      "IN_PROGRESS": "In progress",
+      "AWAITING_APPROVAL": "Awaiting approval",
+      "CORRECTION_REQUESTED": "Correction requested",
+      "APPROVED": "Complete"
+    },
+    "noPhases": "This project has no phases yet.",
     "nextTasksTitle": "Upcoming tasks",
-    "tasksHint": "Owners and due dates for this week",
-    "tasks": [
-      { "title": "Inspect second-floor reinforcement", "owner": "Besnik K.", "deadline": "Dec 15", "state": "In progress", "tone": "amber" },
-      { "title": "Approve the installations plan", "owner": "Arlind S.", "deadline": "Dec 16", "state": "Waiting", "tone": "blue" },
-      { "title": "Order facade materials", "owner": "Gresa E.", "deadline": "Dec 18", "state": "In progress", "tone": "amber" }
-    ],
+    "tasksHint": "Open tasks with the nearest due dates",
+    "noTasks": "There are no open tasks.",
+    "assigned": "Assigned",
+    "unassigned": "Unassigned",
+    "correction": "CORRECTION",
+    "overdue": "Overdue",
+    "taskStatus": {
+      "TODO": "To do",
+      "IN_PROGRESS": "In progress",
+      "DONE": "Done"
+    },
     "teamTitle": "Project team",
-    "memberCount": "4 active members",
+    "memberCount": "{{count}} active members",
     "active": "Active",
-    "members": [
-      { "initials": "AS", "name": "Arlind Shala", "role": "Project owner", "tone": "avatar-blue" },
-      { "initials": "GS", "name": "Gresa Elshani", "role": "Project manager", "tone": "avatar-pink" },
-      { "initials": "AJ", "name": "Art Shtaloja", "role": "Architect", "tone": "avatar-violet" },
-      { "initials": "JA", "name": "Jon Aliu", "role": "Engineer", "tone": "avatar-green" }
-    ],
+    "noMembers": "There are no other team members.",
+    "roles": {
+      "OWNER": "Project owner",
+      "COMPANY": "Company",
+      "ARCHITECT": "Architect",
+      "WORKER": "Worker"
+    },
     "budgetTitle": "Budget summary",
     "budgetHint": "Expenses compared with plan",
-    "budgetState": "Within budget",
-    "total": "€100,000",
-    "spent": "€64,000",
-    "remaining": "€36,000",
+    "withinBudget": "Within budget",
+    "overBudget": "Over budget",
     "spentLabel": "Spent",
     "remainingLabel": "Available",
-    "budgetCategory": "Construction & materials",
+    "budgetUsed": "Budget used",
     "galleryTitle": "Project gallery",
-    "galleryHint": "Illustrative views of the work on site.",
+    "galleryHint": "Latest photos from the project.",
     "projectPhotos": "Project photos",
-    "gallery": [
-      { "src": "/photos/pexels-njeromin-12314551.jpg", "title": "Work on site", "caption": "The team working on the building" },
-      { "src": "/photos/pexels-matreding-7108784.jpg", "title": "Building structure", "caption": "Construction progress" },
-      { "src": "/photos/pexels-matreding-7108779.jpg", "title": "Exterior work", "caption": "Progress at the site" }
-    ],
+    "noPhotos": "Project photos will appear here when available.",
     "activityTitle": "Recent activity",
-    "activityHint": "Latest updates from the project team.",
-    "liveSample": "Sample view",
-    "activity": [
-      { "initials": "AJ", "name": "Art Shtaloja", "action": "approved the foundation plan.", "time": "Today · 09:42", "tone": "avatar-violet" },
-      { "initials": "GS", "name": "Gresa Elshani", "action": "updated construction phase progress.", "time": "Yesterday · 16:10", "tone": "avatar-pink" },
-      { "initials": "JA", "name": "Jon Aliu", "action": "added the weekly work report.", "time": "Yesterday · 11:25", "tone": "avatar-green" }
-    ],
-    "footer": "NdërtoKS · Preview with sample data"
+    "activityHint": "Latest project updates.",
+    "activityEmpty": "No updates",
+    "noActivity": "No project activity has been recorded yet.",
+    "footer": "NdërtoKS · Project overview",
+    "status": {
+      "active": "ACTIVE PROJECT",
+      "pending": "PENDING",
+      "completed": "COMPLETED"
+    },
+    "noActivePhase": "No active phase",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "activityLive": "Live updates",
+    "activityEvents": {
+      "BUDGET_THRESHOLD": "reached a budget threshold in {{phase}}.",
+      "EXPENSE_RECORDED": "recorded an expense in {{phase}}.",
+      "EXPENSE_DISPUTED": "disputed an expense in {{phase}}.",
+      "PROJECT_INVITATION": "was invited to the project.",
+      "PROJECT_MEMBER_ADDED": "added a team member.",
+      "PHASE_SUBMITTED": "submitted {{phase}} for approval.",
+      "PHASE_APPROVED": "approved {{phase}}.",
+      "CORRECTION_REQUESTED": "requested corrections for {{phase}}.",
+      "TASK_ASSIGNED": "assigned a task.",
+      "TASK_COMPLETED": "completed a task."
+    },
+    "restricted": "Restricted",
+    "budgetRestricted": "You do not have permission to view budget data.",
+    "heroAlt": "Building under construction"
   },
   "modulePreview": {
     "eyebrow": "Module workspace",
@@ -194,9 +265,45 @@
     "backToOverview": "Back to overview"
   },
   "modules": {
-    "projects": { "title": "Projects & Membership", "description": "Project details, roles and team members.", "icon": "▣", "previewItems": ["My projects", "Team members", "Pending invitations"] },
-    "phases": { "title": "Phases & Approval", "description": "Work phases, progress reports and decisions.", "icon": "◷", "previewItems": ["Project phases", "Progress reports", "Pending approvals"] },
-    "budget": { "title": "Budget & Expenses", "description": "Planned budget and project expenses.", "icon": "€", "previewItems": ["Budget summary", "Recent expenses", "Invoices to review"] },
-    "tasks": { "title": "Tasks & Deadlines", "description": "Team tasks, owners and deadlines.", "icon": "☷", "previewItems": ["My tasks", "Tasks by phase", "Upcoming deadlines"] }
+    "projects": {
+      "title": "Projects & Membership",
+      "description": "Project details, roles and team members.",
+      "icon": "▣",
+      "previewItems": [
+        "My projects",
+        "Team members",
+        "Pending invitations"
+      ]
+    },
+    "phases": {
+      "title": "Phases & Approval",
+      "description": "Work phases, progress reports and decisions.",
+      "icon": "◷",
+      "previewItems": [
+        "Project phases",
+        "Progress reports",
+        "Pending approvals"
+      ]
+    },
+    "budget": {
+      "title": "Budget & Expenses",
+      "description": "Planned budget and project expenses.",
+      "icon": "€",
+      "previewItems": [
+        "Budget summary",
+        "Recent expenses",
+        "Invoices to review"
+      ]
+    },
+    "tasks": {
+      "title": "Tasks & Deadlines",
+      "description": "Team tasks, owners and deadlines.",
+      "icon": "☷",
+      "previewItems": [
+        "My tasks",
+        "Tasks by phase",
+        "Upcoming deadlines"
+      ]
+    }
   }
 }
