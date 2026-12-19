@@ -1,4 +1,5 @@
 const TOKEN_STORAGE_KEY = "ndertoks_token";
+const USER_STORAGE_KEY = "ndertoks_user";
 
 export type ApiRequestOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
@@ -44,6 +45,7 @@ export class ApiClient {
     if (token) headers.set("Authorization", `Bearer ${token}`);
     const response = await fetch(this.buildUrl(path), { method: "GET", headers });
     if (!response.ok) {
+      this.signOutIfUnauthorized(response.status, token);
       const body = await this.readResponseBody(response);
       throw new ApiError(response.status, this.getErrorMessage(body, response.statusText), body);
     }
@@ -82,10 +84,19 @@ export class ApiClient {
 
     const responseBody = await this.readResponseBody(response);
     if (!response.ok) {
+      this.signOutIfUnauthorized(response.status, token);
       throw new ApiError(response.status, this.getErrorMessage(responseBody, response.statusText), responseBody);
     }
 
     return responseBody as TResponse;
+  }
+
+  /** An expired or invalid token is removed, and the user is sent back to the login page. */
+  private signOutIfUnauthorized(status: number, token: string | null): void {
+    if (status !== 401 || !token) return;
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(USER_STORAGE_KEY);
+    window.location.assign("/login");
   }
 
   private buildUrl(path: string): string {

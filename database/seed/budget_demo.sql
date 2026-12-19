@@ -8,6 +8,7 @@ SELECT ph.id,
        END,
        'OPEN'
 FROM phases ph
+JOIN projects demo_project ON demo_project.id = ph.project_id AND demo_project.name = 'Shtëpia Demo'
 JOIN project_members owner_member
   ON owner_member.project_id = ph.project_id
  AND owner_member.role = 'OWNER'
@@ -34,6 +35,7 @@ FROM (
     SELECT 'Çatia', 750000, 'Materials', 'Demo expense: roof materials'
 ) demo_expense
 JOIN phases ph ON ph.name = demo_expense.phase_name
+JOIN projects demo_project ON demo_project.id = ph.project_id AND demo_project.name = 'Shtëpia Demo'
 JOIN project_members owner_member
   ON owner_member.project_id = ph.project_id
  AND owner_member.role = 'OWNER'
@@ -52,6 +54,7 @@ WHERE NOT EXISTS (
 INSERT INTO notifications (user_id, project_id, phase_id, type, percent)
 SELECT recipient.user_id, ph.project_id, ph.id, 'BUDGET_THRESHOLD', 80
 FROM phases ph
+JOIN projects demo_project ON demo_project.id = ph.project_id AND demo_project.name = 'Shtëpia Demo'
 JOIN project_members owner_member
   ON owner_member.project_id = ph.project_id
  AND owner_member.role = 'OWNER'

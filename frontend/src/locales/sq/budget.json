@@ -27,7 +27,8 @@
     "phase": "Faza",
     "status": "Treguesi",
     "setBudget": "Cakto buxhetin (€)",
-    "newAmount": "Shuma e re e planifikuar për {{phase}}"
+    "newAmount": "Shuma e re e planifikuar për {{phase}}",
+    "closed": "Buxheti është mbyllur: faza është aprovuar."
   },
   "expenses": {
     "title": "Shpenzimet",

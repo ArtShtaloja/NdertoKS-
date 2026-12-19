@@ -59,7 +59,7 @@ export class TaskDashboardRepository {
               DATE_FORMAT(p.planned_end_date, '%Y-%m-%d') AS planned_end_date,
               COALESCE(progress.progress, 0) AS progress,
               DATE_FORMAT(rec.last_opened_at, '%Y-%m-%dT%H:%i:%sZ') AS last_opened_at,
-              DATE_FORMAT(COALESCE(m.updated_at, p.updated_at), '%Y-%m-%dT%H:%i:%sZ') AS updated_at,
+              DATE_FORMAT(CONVERT_TZ(COALESCE(m.updated_at, p.updated_at), @@session.time_zone, '+00:00'), '%Y-%m-%dT%H:%i:%sZ') AS updated_at,
               previous_progress.progress_percent AS previous_progress,
               pm.role, m.cover_document_id, NULL AS cover_title, NULL AS cover_uploaded_at
        FROM projects p
@@ -102,10 +102,10 @@ export class TaskDashboardRepository {
               DATE_FORMAT(p.planned_end_date, '%Y-%m-%d') AS planned_end_date,
               COALESCE(progress.progress, 0) AS progress,
               DATE_FORMAT(rec.last_opened_at, '%Y-%m-%dT%H:%i:%sZ') AS last_opened_at,
-              DATE_FORMAT(COALESCE(m.updated_at, p.updated_at), '%Y-%m-%dT%H:%i:%sZ') AS updated_at,
+              DATE_FORMAT(CONVERT_TZ(COALESCE(m.updated_at, p.updated_at), @@session.time_zone, '+00:00'), '%Y-%m-%dT%H:%i:%sZ') AS updated_at,
               previous_progress.progress_percent AS previous_progress,
               m.cover_document_id, cover.original_name AS cover_title,
-              DATE_FORMAT(cover.uploaded_at, '%Y-%m-%dT%H:%i:%sZ') AS cover_uploaded_at
+              DATE_FORMAT(CONVERT_TZ(cover.uploaded_at, @@session.time_zone, '+00:00'), '%Y-%m-%dT%H:%i:%sZ') AS cover_uploaded_at
        FROM projects p
        JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = ? AND pm.status = 'ACTIVE'
        LEFT JOIN project_dashboard_metadata m ON m.project_id = p.id
@@ -164,15 +164,15 @@ export class TaskDashboardRepository {
         `SELECT COALESCE(SUM(pb.planned_amount_cents), 0) AS planned,
                 COALESCE(SUM(expense_totals.spent), 0) AS spent
          FROM phases ph LEFT JOIN phase_budgets pb ON pb.phase_id = ph.id
-         LEFT JOIN (SELECT phase_id, SUM(amount_cents) AS spent FROM expenses WHERE status <> 'DISPUTED' GROUP BY phase_id) expense_totals ON expense_totals.phase_id = ph.id
+         LEFT JOIN (SELECT phase_id, SUM(amount_cents) AS spent FROM expenses GROUP BY phase_id) expense_totals ON expense_totals.phase_id = ph.id
          WHERE ph.project_id = ?`, [projectId],
       ),
       Database.getPool().execute<PhotoSqlRow[]>(
-        `SELECT id, original_name, DATE_FORMAT(uploaded_at, '%Y-%m-%dT%H:%i:%sZ') AS uploaded_at
+        `SELECT id, original_name, DATE_FORMAT(CONVERT_TZ(uploaded_at, @@session.time_zone, '+00:00'), '%Y-%m-%dT%H:%i:%sZ') AS uploaded_at
          FROM documents WHERE project_id = ? AND category = 'PHOTO' ORDER BY uploaded_at DESC, id DESC LIMIT 3`, [projectId],
       ),
       Database.getPool().execute<ActivitySqlRow[]>(
-        `SELECT n.id, n.type, ph.name AS phase_name, DATE_FORMAT(n.created_at, '%Y-%m-%dT%H:%i:%sZ') AS created_at
+        `SELECT n.id, n.type, ph.name AS phase_name, DATE_FORMAT(CONVERT_TZ(n.created_at, @@session.time_zone, '+00:00'), '%Y-%m-%dT%H:%i:%sZ') AS created_at
          FROM notifications n LEFT JOIN phases ph ON ph.id = n.phase_id
          WHERE n.project_id = ? AND n.user_id = ? GROUP BY n.id, n.type, ph.name, n.created_at
          ORDER BY n.created_at DESC, n.id DESC LIMIT 5`, [projectId, userId],

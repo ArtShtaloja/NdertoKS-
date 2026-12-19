@@ -27,7 +27,7 @@ export function ProjectMembersPage() {
   const [members, setMembers] = useState<ProjectMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [feedback, setFeedback] = useState<"" | "sent" | "notFound" | "conflict" | "forbidden" | "error">("");
+  const [feedback, setFeedback] = useState<"" | "sent" | "notFound" | "conflict" | "companyHasWorkers" | "forbidden" | "error">("");
   const [saving, setSaving] = useState(false);
   const [removingMemberId, setRemovingMemberId] = useState<number | null>(null);
   const [memberQuery, setMemberQuery] = useState("");
@@ -44,8 +44,14 @@ export function ProjectMembersPage() {
       ]);
       setProject(projects.find((row) => row.id === projectId) ?? null);
       setMembers(memberRows);
-    } catch {
-      setError(true);
+    } catch (cause) {
+      // 403/404 means no access or no such project; retrying will not help, so show the "not found" state.
+      if (cause instanceof ApiError && (cause.status === 403 || cause.status === 404)) {
+        setProject(null);
+        setMembers([]);
+      } else {
+        setError(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -91,7 +97,10 @@ export function ProjectMembersPage() {
       await apiClient.delete<void>(`/projects/${projectId}/members/${memberId}`);
       await loadData();
     } catch (cause) {
-      setFeedback(cause instanceof ApiError && cause.status === 409 ? "conflict"
+      // A company that still has active workers cannot be removed until they are reassigned or removed.
+      const hasActiveWorkers = members.some((row) => row.role === "WORKER" && row.status === "ACTIVE" && row.companyMemberId === memberId);
+      setFeedback(cause instanceof ApiError && cause.status === 409 && hasActiveWorkers ? "companyHasWorkers"
+        : cause instanceof ApiError && cause.status === 409 ? "conflict"
         : cause instanceof ApiError && cause.status === 403 ? "forbidden"
         : "error");
     } finally {
@@ -124,7 +133,10 @@ export function ProjectMembersPage() {
     : currentMember?.role === "WORKER"
       ? members.filter((member) => member.id === currentMember.id || member.id === currentMember.companyMemberId)
       : members;
-  const roleCounts = allRoles;
+  // Company and worker views see only part of the team, so they get tiles only for the roles in their list.
+  const roleCounts = canManageMembers || currentMember?.role === "ARCHITECT"
+    ? allRoles
+    : allRoles.filter((role) => scopedMembers.some((member) => member.role === role));
   const visibleMembers = scopedMembers.filter((member) => {
     const query = memberQuery.trim().toLocaleLowerCase();
     const matchesQuery = member.name.toLocaleLowerCase().includes(query) || String(member.userId).includes(query);
@@ -189,7 +201,7 @@ export function ProjectMembersPage() {
               {canManageMembers && <div className="project-field full"><label htmlFor="invite-role">{t("fields.role")}</label><select id="invite-role" value={role} onChange={(event) => setRole(event.target.value as ProjectRole)}>{ownerRoles.map((item) => <option value={item} key={item}>{t(`roles.${item}`)}</option>)}</select></div>}
               {role === "WORKER" && canManageMembers && <div className="project-field full"><label htmlFor="invite-company">{t("fields.company")}</label><select id="invite-company" name="companyMemberId" required defaultValue="">{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select></div>}
             </div>
-            {feedback && <p className={`project-feedback${feedback === "sent" ? " success" : ""}`} role="status">{feedback === "sent" ? t("invite.sent") : feedback === "notFound" ? t("invite.userNotFound") : feedback === "conflict" ? t("errors.conflict") : feedback === "forbidden" ? t("errors.forbidden") : t("errors.save")}</p>}
+            {feedback && <p className={`project-feedback${feedback === "sent" ? " success" : ""}`} role="status">{feedback === "sent" ? t("invite.sent") : feedback === "notFound" ? t("invite.userNotFound") : feedback === "conflict" ? t("errors.conflict") : feedback === "companyHasWorkers" ? t("errors.companyHasWorkers") : feedback === "forbidden" ? t("errors.forbidden") : t("errors.save")}</p>}
             <div className="project-form-actions"><button className="button button-primary" type="submit" disabled={saving || (canManageMembers && role === "WORKER" && companies.length === 0)}>{saving ? t("actions.saving") : t("actions.sendInvite")}</button></div>
           </form>
         </section>}

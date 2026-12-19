@@ -27,7 +27,8 @@
     "phase": "Phase",
     "status": "Indicator",
     "setBudget": "Set budget (€)",
-    "newAmount": "New planned amount for {{phase}}"
+    "newAmount": "New planned amount for {{phase}}",
+    "closed": "Budget closed: the phase is approved."
   },
   "expenses": {
     "title": "Expenses",

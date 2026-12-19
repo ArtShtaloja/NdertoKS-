@@ -10,7 +10,8 @@ type LanguagePreference = "sq" | "en";
 export function SettingsPage() {
   const { t } = useTranslation();
   const [theme, setTheme] = useState<ThemePreference>(getThemePreference);
-  const [language, setLanguage] = useState<LanguagePreference>(i18n.language.startsWith("sq") ? "sq" : "en");
+  // Read the language on every render, so the topbar SQ/EN toggle is reflected here too.
+  const language: LanguagePreference = i18n.language.startsWith("sq") ? "sq" : "en";
   const [passwordMessage, setPasswordMessage] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
@@ -21,7 +22,6 @@ export function SettingsPage() {
   }
 
   function chooseLanguage(value: LanguagePreference) {
-    setLanguage(value);
     void i18n.changeLanguage(value);
   }
 

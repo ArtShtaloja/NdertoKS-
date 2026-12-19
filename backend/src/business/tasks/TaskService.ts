@@ -78,7 +78,7 @@ export class TaskService implements ITasksFacade { // Deklaron tipin ose klasën
     if (status === "DONE" && uniquePhotoIds.length === 0 && this.photos.photoProofRequired) throw new ValidationError("Add at least one photo before completing the task."); // Kërkon foto vetëm kur shërbimi i tyre është aktiv.
     if (uniquePhotoIds.length) await this.photos.assertPhotosBelongToProject(phase.projectId, uniquePhotoIds); // Kontrollon kushtin para se të vazhdojë.
     record.status = status; // Kryen pjesën përkatëse të logjikës së modulit.
-    record.photoIds = uniquePhotoIds; // Kryen pjesën përkatëse të logjikës së modulit.
+    if (status === "DONE") record.photoIds = uniquePhotoIds; // Reopening a task keeps its evidence photos.
     await this.tasks.update(record); // Pret përfundimin e veprimit asinkron.
     if (status === "DONE") await this.bus.publish({ type: "TaskCompleted", taskId, phaseId: record.phaseId }); // Kontrollon kushtin para se të vazhdojë.
   } // Mbyll bllokun e hapur më sipër.
@@ -96,7 +96,9 @@ export class TaskService implements ITasksFacade { // Deklaron tipin ose klasën
   } // Mbyll bllokun e hapur më sipër.
 
   public async getPhaseTaskSummary(phaseId: number): Promise<PhaseTaskSummary> { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
-    await this.requirePhase(phaseId); // Pret përfundimin e veprimit asinkron.
+    const phase = await this.requirePhase(phaseId); // Pret përfundimin e veprimit asinkron.
+    const actorId = TaskActorContext.currentOrNull(); // Null when another module (PhaseService) asks for the summary.
+    if (actorId !== null) await this.projects.assertProjectRole(phase.projectId, actorId, ANY_ROLE); // A signed-in caller must be a project member.
     const records = await this.tasks.findByPhase(phaseId); // Përgatit vlerën që përdoret në logjikën pasuese.
     return this.summarize(records); // Kthen rezultatin e operacionit.
   } // Mbyll bllokun e hapur më sipër.

@@ -8,7 +8,9 @@ import "./tasks.css";
 type TaskDisplay = Task & { projectName?: string; phaseName?: string; phaseStatus?: string };
 
 function isOverdue(task: Task): boolean {
-  return task.status !== "DONE" && task.deadline < new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return task.status !== "DONE" && task.deadline < today;
 }
 
 function formatDate(value: string): string {
@@ -260,6 +262,7 @@ export function TaskWorkspacePage() {
     try {
       await apiClient.post<void>(`/tasks/${task.id}/assign`, { workerId });
       await loadBoard();
+      setSelectedTask((current) => current && current.id === task.id ? { ...current, assigneeId: workerId } : current);
     } catch {
       setActionError(t("errors.assign"));
     } finally {
@@ -311,7 +314,7 @@ export function TaskWorkspacePage() {
         <div className="task-picker task-card">
           <label>
             <span>{t("picker.project")}</span>
-            <select value={projectId} onChange={(event) => { const value = event.target.value; setProjectId(value); setSearchParams(value ? { projectId: value } : {}); }}>
+            <select value={projectId} onChange={(event) => { const value = event.target.value; setProjectId(value); setPhases([]); if (currentMember?.role === "OWNER") { setMembers([]); setOwnerProjectTasks([]); } setSearchParams(value ? { projectId: value } : {}); }}>
               <option value="">{t("picker.chooseProject")}</option>
               {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
             </select>
@@ -371,7 +374,7 @@ export function TaskWorkspacePage() {
                   <span className={`task-status-dot task-status-${task.status.toLowerCase()}`} />
                   <span className="task-row-copy">
                     <strong>{task.title}</strong>
-                    <small>{t("fields.projectValue", { project: task.projectName ?? projectNamesByPhaseId[task.phaseId] ?? t("states.projectUnknown") })}</small>
+                    <small>{t("fields.projectValue", { project: task.projectName ?? projectNamesByPhaseId[task.phaseId] ?? (hasPhase ? projects.find((project) => project.id === Number(projectId))?.name : undefined) ?? t("states.projectUnknown") })}</small>
                     {task.phaseName && <small>{t("fields.phaseValue", { phase: task.phaseName })}</small>}
                     <small>{t("fields.deadlineValue", { date: formatDate(task.deadline) })}</small>
                   </span>
@@ -418,7 +421,7 @@ export function TaskWorkspacePage() {
                 {selectedTask.status === "IN_PROGRESS" && ((currentMember?.role === "WORKER" && selectedTask.assigneeId === currentMember.userId) || currentMember?.role === "COMPANY") && <button className="button button-primary" disabled={saving || uploadedPhotoIds.length === 0} onClick={() => void changeStatus(selectedTask, "DONE")}>{t("actions.complete")}</button>}
                 {selectedTask.status === "DONE" && currentMember?.role === "COMPANY" && <button className="button button-secondary" disabled={saving} onClick={() => void changeStatus(selectedTask, "IN_PROGRESS")}>{t("actions.reopen")}</button>}
               </div>
-              {hasPhase && currentMember?.role === "COMPANY" && workers.length > 0 && (
+              {hasPhase && currentMember?.role === "COMPANY" && phaseStatus !== "APPROVED" && workers.length > 0 && (
                 <label className="task-reassign"><span>{t("fields.reassign")}</span>
                   <select value="" onChange={(event) => { const workerId = Number(event.target.value); if (workerId) void assign(selectedTask, workerId); }}>
                     <option value="">{t("fields.chooseWorker")}</option>

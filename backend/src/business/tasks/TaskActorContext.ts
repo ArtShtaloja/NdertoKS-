@@ -13,4 +13,9 @@ export class TaskActorContext { // Deklaron tipin ose klasën kryesore të këti
     if (!actorId) throw new Error("A signed-in user is required for this task operation."); // Kontrollon kushtin para se të vazhdojë.
     return actorId; // Kthen rezultatin e operacionit.
   } // Mbyll bllokun e hapur më sipër.
+
+  /** Returns null when the call does not come from a signed-in task request, e.g. from PhaseService. */
+  public static currentOrNull(): number | null {
+    return this.storage.getStore() ?? null;
+  }
 } // Mbyll bllokun e hapur më sipër.

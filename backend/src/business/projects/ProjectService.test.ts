@@ -163,7 +163,9 @@ async function createOwnedProject(): Promise<number> {
 describe("ProjectService", () => {
   it("creates the caller as the active project owner", async () => {
     const project = await service.createProject(1, "House", "Main street", "Prishtina", "2027-12-20");
-    expect(project.startDate).toBe(new Date().toISOString().slice(0, 10));
+    const today = new Date();
+    const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    expect(project.startDate).toBe(localDate);
     expect(members.rows).toHaveLength(1);
     expect(members.rows[0]).toMatchObject({ projectId: project.id, userId: 1, role: "OWNER", status: "ACTIVE" });
   });

@@ -27,6 +27,7 @@ export class Task { // Deklaron tipin ose klasën kryesore të këtij skedari.
   } // Mbyll bllokun e hapur më sipër.
 
   public isOverdue(now: Date): boolean { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
-    return this.status !== "DONE" && this.deadline < now.toISOString().slice(0, 10); // Kthen rezultatin e operacionit.
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; // Local calendar date, like the deadline.
+    return this.status !== "DONE" && this.deadline < today; // Kthen rezultatin e operacionit.
   } // Mbyll bllokun e hapur më sipër.
 } // Mbyll bllokun e hapur më sipër.

@@ -164,6 +164,7 @@ export function AppShell() {
               </NavLink>
             ))}
           <NavLink className={({ isActive }) => `nav-item${isActive ? " active" : ""}`} to={selectedProjectId ? `/calendar?projectId=${selectedProjectId}` : "/calendar"} onClick={() => setIsMobileMenuOpen(false)}><span className="nav-icon">▦</span><span>{t("navigation.calendar")}</span></NavLink>
+          <NavLink className={({ isActive }) => `nav-item${isActive ? " active" : ""}`} to="/settings" onClick={() => setIsMobileMenuOpen(false)}><span className="nav-icon">⚙</span><span>{t("navigation.settings")}</span></NavLink>
           </nav>
         )}
         <div className="page-wrap"><Outlet /></div>
