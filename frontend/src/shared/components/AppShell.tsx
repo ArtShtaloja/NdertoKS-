@@ -78,7 +78,7 @@ export function AppShell() {
   const activeItem = navigation.find((item) => item.to === "/"
     ? location.pathname === "/"
     : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`))
-    ?? (location.pathname === "/settings" ? { key: "navigation.settings" } : undefined);
+    ?? (location.pathname === "/settings" ? { key: "navigation.settings" } : location.pathname === "/calendar" ? { key: "navigation.calendar" } : undefined);
 
   const toggleLanguage = () => {
     void i18n.changeLanguage(i18n.language === "sq" ? "en" : "sq");
@@ -115,7 +115,7 @@ export function AppShell() {
 
         <div className="sidebar-group secondary-nav">
           <div className="nav-label">{t("navigation.teamArea")}</div>
-          <Link className="nav-item" to={selectedProjectId ? `/projects?projectId=${selectedProjectId}#team` : "/projects#team"}><span className="nav-icon">♧</span><span>{t("navigation.team")}</span></Link>
+          <NavLink className={({ isActive }) => `nav-item${isActive ? " active" : ""}`} to={selectedProjectId ? `/calendar?projectId=${selectedProjectId}` : "/calendar"}><span className="nav-icon">▦</span><span>{t("navigation.calendar")}</span></NavLink>
           <NavLink className={({ isActive }) => `nav-item${isActive ? " active" : ""}`} to="/settings"><span className="nav-icon">⚙</span><span>{t("navigation.settings")}</span></NavLink>
         </div>
 
@@ -163,6 +163,7 @@ export function AppShell() {
                 <span>{t(item.key)}</span>
               </NavLink>
             ))}
+          <NavLink className={({ isActive }) => `nav-item${isActive ? " active" : ""}`} to={selectedProjectId ? `/calendar?projectId=${selectedProjectId}` : "/calendar"} onClick={() => setIsMobileMenuOpen(false)}><span className="nav-icon">▦</span><span>{t("navigation.calendar")}</span></NavLink>
           </nav>
         )}
         <div className="page-wrap"><Outlet /></div>
