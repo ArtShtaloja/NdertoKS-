@@ -6,6 +6,7 @@ import { errorText, formatDate, formatDateTime, formatMoney } from "./format";
 import { OwnerDecisionPanel } from "./OwnerDecisionPanel";
 import { PhaseStatusChip } from "./PhaseStatusChip";
 import { ProgressReportForm } from "./ProgressReportForm";
+import { ReportPhotos } from "./ReportPhotos";
 import type { Phase, PhaseDetail } from "./types";
 import "./phases.css";
 
@@ -91,7 +92,7 @@ export function PhaseDetailPage() {
 
       <div className="phase-detail-grid">
         <div className="phase-detail-main">
-          {working && <ProgressReportForm phaseId={phase.id} onSaved={load} />}
+          {working && <ProgressReportForm phaseId={phase.id} projectId={phase.projectId} onSaved={load} />}
 
           <div className="phase-card phase-panel">
             <h2>{t("detail.reports")}</h2>
@@ -99,6 +100,7 @@ export function PhaseDetailPage() {
             {reports.map((report) => (
               <article key={report.id} className="phase-entry">
                 <p>{report.description}</p>
+                <ReportPhotos photoIds={report.photoIds} />
                 <span className="phase-muted">
                   {formatDateTime(report.createdAt)}
                   {report.photoIds.length > 0 && ` · ${t("detail.photos", { count: report.photoIds.length })}`}

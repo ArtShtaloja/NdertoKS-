@@ -64,7 +64,11 @@
     "title": "Raport progresi",
     "description": "Çka u bë",
     "placeholder": "Përshkruani punën e kryer...",
-    "send": "Ruaj raportin"
+    "send": "Ruaj raportin",
+    "photos": "Foto (opsionale)",
+    "photosHint": "JPG, PNG ose WEBP, deri në 20 foto, secila deri në 10 MB.",
+    "photoError": "Një foto nuk u ngarkua. Kontrolloni llojin dhe madhësinë e saj, pastaj provoni përsëri.",
+    "tooManyPhotos": "Zgjidhni jo më shumë se {{max}} foto për një raport."
   },
   "decision": {
     "title": "Vendimi juaj",
@@ -87,7 +91,8 @@
     "photos_one": "{{count}} foto",
     "photos_other": "{{count}} foto",
     "decisions": "Vendimet e pronarit",
-    "noDecisions": "Ende nuk ka vendime."
+    "noDecisions": "Ende nuk ka vendime.",
+    "photoAlt": "Foto {{index}} e raportit"
   },
   "errors": {
     "invalid": "Të dhënat nuk janë në rregull. Kontrolloni fushat.",
