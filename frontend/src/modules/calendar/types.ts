@@ -18,7 +18,9 @@ export interface CalendarEvent {
   repeat: "none" | "daily" | "weekly" | "monthly";
   taskId?: number;
   phaseId?: number;
+  expenseId?: number;
   completed?: boolean;
+  seriesId?: string;
 }
 
 export interface CalendarProject { id: number; name: string }
