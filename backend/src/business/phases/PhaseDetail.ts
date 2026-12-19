@@ -1,8 +1,8 @@
+import type { PhaseCostSummary } from "../budget/PhaseCostSummary.js";
 import type { PhaseTaskSummary } from "../tasks/ITasksFacade.js";
 import type { Phase } from "./Phase.js";
 import type { PhaseReview } from "./PhaseReview.js";
 import type { ProgressReport } from "./ProgressReport.js";
-import type { PhaseCostSummary } from "./stubs/BudgetFacadeStub.js";
 
 /** Everything the phase page shows, collected from A, B and C (DDD §1.2 I). */
 export interface PhaseDetail {
