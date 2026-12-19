@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import i18n from "../i18n";
 import { apiClient } from "../ApiClient";
@@ -57,8 +57,17 @@ export function AppShell() {
   const scopedNavigation = navigation.map((item) => ({ ...item, to: selectedProjectId && item.to !== "/" ? `${item.to}?projectId=${selectedProjectId}` : item.to }));
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [userRole, setUserRole] = useState("");
+  const profileActionsRef = useRef<HTMLDetailsElement>(null);
   const userName = getStoredUserName();
   const userInitials = initialsFor(userName);
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const menu = profileActionsRef.current;
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
+  }, []);
   useEffect(() => {
     let cancelled = false;
     const pathProjectId = location.pathname.match(/^\/projects\/(\d+)/)?.[1];
@@ -122,7 +131,13 @@ export function AppShell() {
         <div className="sidebar-profile">
           <span className="avatar avatar-light">{userInitials}</span>
           <span className="profile-copy"><strong>{userName || t("profile.defaultName")}</strong><small>{userRole ? t(`roles.${userRole}`, { ns: "projects" }) : t("profile.role")}</small></span>
-          <span className="profile-menu" aria-hidden="true">···</span>
+          <details className="profile-actions" ref={profileActionsRef}>
+            <summary className="profile-menu" aria-label={t("profile.menu")}>···</summary>
+            <div className="profile-actions-menu">
+              <Link to="/settings">{t("navigation.settings")}</Link>
+              <button type="button" onClick={() => { localStorage.removeItem("ndertoks_token"); localStorage.removeItem("ndertoks_user"); navigate("/login"); }}>{t("auth.signOut")}</button>
+            </div>
+          </details>
         </div>
       </aside>
 

@@ -45,6 +45,7 @@
     "settings": "Settings"
   },
   "profile": {
+    "menu": "Profile actions",
     "defaultName": "Your account",
     "role": "Project member"
   },
