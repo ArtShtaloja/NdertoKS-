@@ -62,7 +62,7 @@ WHERE t.title IN ('Pour the foundation', 'Finish exterior walls')
 AND NOT EXISTS (SELECT 1 FROM task_photos tp WHERE tp.task_id = t.id AND tp.photo_id = d.id);
 
 INSERT INTO progress_reports (phase_id, author_id, description, created_at)
-SELECT ph.id, u.id, 'Demo update: the site work is progressing as planned.', CURRENT_TIMESTAMP
+SELECT ph.id, u.id, 'Demo update: the site work is progressing as planned.', UTC_TIMESTAMP()
 FROM phases ph JOIN projects p ON p.id = ph.project_id AND p.name = 'Shtëpia Demo'
 JOIN users u ON u.email = 'company@ndertoks.test'
 WHERE ph.name = 'Themelet' AND NOT EXISTS (SELECT 1 FROM progress_reports pr WHERE pr.phase_id = ph.id AND pr.description LIKE 'Demo update:%');

@@ -32,7 +32,8 @@ export class DocumentController {
     if (!Number.isSafeInteger(documentId) || documentId < 1) throw new ValidationError("A valid document id is required.");
     const document = await this.storage.findById(documentId);
     if (!document) throw new NotFoundError("The document does not exist.");
-    await this.projects.assertProjectRole(document.projectId, actorId, roles);
+    // Invoices show costs, and costs are only for the owner and the company (DDD), so other roles get 403.
+    await this.projects.assertProjectRole(document.projectId, actorId, document.category === "INVOICE" ? ["OWNER", "COMPANY"] : roles);
     const file = this.storage.getAbsolutePath(document);
     await access(file, constants.R_OK).catch(() => { throw new NotFoundError("The document file is missing."); });
     response.type(document.mimeType).download(file, document.originalName);

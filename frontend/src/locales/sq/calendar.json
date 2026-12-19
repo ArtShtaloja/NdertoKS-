@@ -30,6 +30,17 @@
   "conflict": "Përplasje në orar",
   "conflictHint": "Një anëtar ka më shumë se një ngjarje në të njëjtën kohë.",
   "late": "E vonuar",
+  "moreEvents": "+{{n}} të tjera",
+  "phaseEvent": {
+    "approvalTitle": "Aprovim: {{name}}",
+    "phaseTitle": "Faza: {{name}}",
+    "description": "Data e planifikuar e përfundimit të fazës {{name}}."
+  },
+  "expenseStatus": {
+    "RECORDED": "Në pritje të shqyrtimit",
+    "CONFIRMED": "Konfirmuar",
+    "DISPUTED": "Kundërshtuar"
+  },
   "eventTypes": {
     "TASK": "Afat detyre",
     "PHASE": "Fazë / aprovim",

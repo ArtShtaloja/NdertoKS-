@@ -12,13 +12,28 @@ interface PhaseBudgetSummary { phaseId: number; phaseName: string; planned: numb
 interface ProjectBudgetSummary { projectId: number; planned: number; spent: number; remaining: number; phases: PhaseBudgetSummary[]; categories: Array<{ category: string; amountCents: number }> }
 interface Expense { id: number; phaseId: number; amountCents: number; category: string; date: string; description: string; status: ExpenseStatus; disputeReason: string | null; invoiceId: number | null }
 interface ExpenseFormData { amountCents: number; category: string; date: string; description: string }
+interface Member { userId: number; role: string; status: string }
+interface PhaseOverview { phases: Array<{ phase: { id: number; status: string } }> }
+
+function getStoredUserId(): number | null {
+  try {
+    const user = JSON.parse(localStorage.getItem("ndertoks_user") ?? "{}") as { id?: number };
+    return typeof user.id === "number" ? user.id : null;
+  } catch {
+    return null;
+  }
+}
 
 export function BudgetPage() {
   const { t, i18n } = useTranslation("budget");
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialProjectId = Number(searchParams.get("projectId"));
+  const urlProjectId = Number(searchParams.get("projectId"));
   const [projects, setProjects] = useState<Project[]>([]);
-  const [projectId, setProjectId] = useState(Number.isInteger(initialProjectId) && initialProjectId > 0 ? initialProjectId : 0);
+  const [projectId, setProjectId] = useState(Number.isInteger(urlProjectId) && urlProjectId > 0 ? urlProjectId : 0);
+  // The viewer's role in the selected project decides which actions are shown.
+  const [role, setRole] = useState<string | null>(null);
+  // Approved phases have a closed budget, so their budget and expenses can no longer change.
+  const [approvedPhaseIds, setApprovedPhaseIds] = useState<Set<number>>(new Set());
   const [summary, setSummary] = useState<ProjectBudgetSummary | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loadError, setLoadError] = useState("");
@@ -62,6 +77,31 @@ export function BudgetPage() {
   }, [projectId, setSearchParams, t]);
 
   useEffect(() => { void load(projectId); }, [load, projectId]);
+
+  // A search-only navigation (global search, Back/Forward) keeps this page mounted, so copy the URL project into the state.
+  useEffect(() => {
+    if (Number.isInteger(urlProjectId) && urlProjectId > 0 && urlProjectId !== projectId) {
+      setProjectId(urlProjectId);
+      setSummary(null);
+      setExpenses([]);
+      setShowExpenseForm(false);
+    }
+  }, [urlProjectId]);
+
+  useEffect(() => {
+    if (!projectId) return;
+    let cancelled = false;
+    setRole(null);
+    setApprovedPhaseIds(new Set());
+    const userId = getStoredUserId();
+    apiClient.get<Member[]>(`/projects/${projectId}/members`)
+      .then((members) => { if (!cancelled) setRole(members.find((member) => member.userId === userId && member.status === "ACTIVE")?.role ?? null); })
+      .catch(() => { if (!cancelled) setRole(null); });
+    apiClient.get<PhaseOverview>(`/phases?projectId=${projectId}`)
+      .then((overview) => { if (!cancelled) setApprovedPhaseIds(new Set(overview.phases.filter(({ phase }) => phase.status === "APPROVED").map(({ phase }) => phase.id))); })
+      .catch(() => { if (!cancelled) setApprovedPhaseIds(new Set()); });
+    return () => { cancelled = true; };
+  }, [projectId]);
 
   function chooseProject(value: string) {
     const nextId = Number(value);
@@ -160,6 +200,9 @@ export function BudgetPage() {
   }
 
   const selectedProject = projects.find((project) => project.id === projectId);
+  // Today's local date (toISOString would give the UTC date, which is yesterday just after midnight).
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   return (
     <section className="budget-page">
@@ -172,7 +215,7 @@ export function BudgetPage() {
               {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
             </select>
           </label>
-          {projectId > 0 && <button className="button button-primary" type="button" onClick={() => setShowExpenseForm((open) => !open)}>{showExpenseForm ? t("actions.close") : t("actions.addExpense")}</button>}
+          {projectId > 0 && role === "COMPANY" && <button className="button button-primary" type="button" onClick={() => setShowExpenseForm((open) => !open)}>{showExpenseForm ? t("actions.close") : t("actions.addExpense")}</button>}
         </div>
       </div>
 
@@ -181,14 +224,14 @@ export function BudgetPage() {
       {!loadError && projects.length > 0 && projectId > 0 && !summary && <div className="budget-message">{t("loading")}</div>}
 
       {feedback && <div className="budget-feedback" role="status">{feedback}</div>}
-      {showExpenseForm && summary && (
+      {showExpenseForm && summary && role === "COMPANY" && (
         <form className="budget-panel budget-form" onSubmit={(event) => void submitExpense(event)}>
           <div className="budget-panel-heading"><h2>{t("expenseForm.title")}</h2></div>
           <div className="budget-form-grid">
-            <label><span>{t("expenseForm.phase")}</span><select name="phaseId" required defaultValue=""><option value="" disabled>{t("expenseForm.choosePhase")}</option>{summary.phases.map((phase) => <option key={phase.phaseId} value={phase.phaseId}>{phase.phaseName}</option>)}</select></label>
+            <label><span>{t("expenseForm.phase")}</span><select name="phaseId" required defaultValue=""><option value="" disabled>{t("expenseForm.choosePhase")}</option>{summary.phases.filter((phase) => !approvedPhaseIds.has(phase.phaseId)).map((phase) => <option key={phase.phaseId} value={phase.phaseId}>{phase.phaseName}</option>)}</select></label>
             <label><span>{t("expenseForm.amount")}</span><input name="amountEuros" type="number" min="0.01" step="0.01" required /></label>
             <label><span>{t("expenseForm.category")}</span><input name="category" maxLength={120} required /></label>
-            <label><span>{t("expenseForm.date")}</span><input name="date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} /></label>
+            <label><span>{t("expenseForm.date")}</span><input name="date" type="date" required defaultValue={today} /></label>
             <label className="full"><span>{t("expenseForm.description")}</span><textarea name="description" maxLength={5000} required rows={3} /></label>
             <label className="full"><span>{t("expenseForm.invoice")}</span><input name="invoice" type="file" accept="application/pdf,image/jpeg,image/png" /></label>
           </div>
@@ -207,11 +250,11 @@ export function BudgetPage() {
           <div className="budget-panel">
             <div className="budget-panel-heading"><div><h2>{t("phaseBudgets.title")}</h2><span>{selectedProject?.name}</span></div></div>
             {summary.phases.length === 0 ? <p className="budget-muted">{t("empty.noPhases")}</p> : (
-              <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>{t("phaseBudgets.phase")}</th><th>{t("totals.planned")}</th><th>{t("totals.spent")}</th><th>{t("totals.remaining")}</th><th>{t("phaseBudgets.status")}</th><th>{t("phaseBudgets.setBudget")}</th></tr></thead>
+              <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>{t("phaseBudgets.phase")}</th><th>{t("totals.planned")}</th><th>{t("totals.spent")}</th><th>{t("totals.remaining")}</th><th>{t("phaseBudgets.status")}</th>{role === "OWNER" && <th>{t("phaseBudgets.setBudget")}</th>}</tr></thead>
                 <tbody>{summary.phases.map((phase) => <tr key={phase.phaseId}>
                   <td><strong>{phase.phaseName}</strong></td><td>{money.format(phase.planned / 100)}</td><td>{money.format(phase.spent / 100)}</td><td>{money.format(phase.remaining / 100)}</td>
                   <td><span className={`budget-status ${phase.status.toLowerCase()}`}>{t(`status.${phase.status}`)}</span></td>
-                  <td><form className="budget-inline-form" onSubmit={(event) => void updateBudget(phase.phaseId, event)}><input aria-label={t("phaseBudgets.newAmount", { phase: phase.phaseName })} name="plannedEuros" type="number" min="0.01" step="0.01" defaultValue={phase.planned ? (phase.planned / 100).toFixed(2) : ""} required /><button className="button button-small" type="submit" disabled={busy}>{t("actions.set")}</button></form></td>
+                  {role === "OWNER" && <td>{approvedPhaseIds.has(phase.phaseId) ? <span className="budget-muted">{t("phaseBudgets.closed")}</span> : <form className="budget-inline-form" onSubmit={(event) => void updateBudget(phase.phaseId, event)}><input aria-label={t("phaseBudgets.newAmount", { phase: phase.phaseName })} name="plannedEuros" type="number" min="0.01" step="0.01" defaultValue={phase.planned ? (phase.planned / 100).toFixed(2) : ""} required /><button className="button button-small" type="submit" disabled={busy}>{t("actions.set")}</button></form>}</td>}
                 </tr>)}</tbody></table></div>
             )}
           </div>
@@ -223,8 +266,9 @@ export function BudgetPage() {
                 <div className="budget-expense-main"><strong>{expense.description}</strong><span>{expense.category} · {expense.date} · {summary.phases.find((phase) => phase.phaseId === expense.phaseId)?.phaseName ?? t("expenses.phaseUnknown")}</span>{expense.disputeReason && <small>{t("expenses.disputeReason", { reason: expense.disputeReason })}</small>}{expense.invoiceId && <button className="button button-small budget-invoice-link" type="button" onClick={() => void viewInvoice(expense.invoiceId!)}>{t("actions.viewInvoice")}</button>}</div>
                 <strong className="budget-expense-amount">{money.format(expense.amountCents / 100)}</strong>
                 <span className={`budget-status ${expense.status.toLowerCase()}`}>{t(`expenseStatus.${expense.status}`)}</span>
-                {expense.status === "RECORDED" && <div className="budget-expense-actions"><button className="button button-small" type="button" disabled={busy} onClick={() => void reviewExpense(expense.id, "confirm")}>{t("actions.confirm")}</button><button className="button button-small button-dispute" type="button" disabled={busy} onClick={() => void reviewExpense(expense.id, "dispute")}>{t("actions.dispute")}</button></div>}
-                {expense.status === "DISPUTED" && <details className="budget-correction"><summary>{t("actions.correct")}</summary><form onSubmit={(event) => void correctExpense(expense.id, event)}><input name="amountEuros" aria-label={t("expenseForm.amount")} type="number" min="0.01" step="0.01" defaultValue={(expense.amountCents / 100).toFixed(2)} required /><input name="category" aria-label={t("expenseForm.category")} defaultValue={expense.category} maxLength={120} required /><input name="date" aria-label={t("expenseForm.date")} type="date" defaultValue={expense.date} required /><input name="description" aria-label={t("expenseForm.description")} defaultValue={expense.description} required /><button className="button button-small" type="submit" disabled={busy}>{t("actions.saveCorrection")}</button></form></details>}
+                {expense.status === "RECORDED" && role === "OWNER" && <div className="budget-expense-actions"><button className="button button-small" type="button" disabled={busy} onClick={() => void reviewExpense(expense.id, "confirm")}>{t("actions.confirm")}</button><button className="button button-small button-dispute" type="button" disabled={busy} onClick={() => void reviewExpense(expense.id, "dispute")}>{t("actions.dispute")}</button></div>}
+                {expense.status === "DISPUTED" && role === "COMPANY" && approvedPhaseIds.has(expense.phaseId) && <small className="budget-muted">{t("phaseBudgets.closed")}</small>}
+                {expense.status === "DISPUTED" && role === "COMPANY" && !approvedPhaseIds.has(expense.phaseId) && <details className="budget-correction"><summary>{t("actions.correct")}</summary><form onSubmit={(event) => void correctExpense(expense.id, event)}><input name="amountEuros" aria-label={t("expenseForm.amount")} type="number" min="0.01" step="0.01" defaultValue={(expense.amountCents / 100).toFixed(2)} required /><input name="category" aria-label={t("expenseForm.category")} defaultValue={expense.category} maxLength={120} required /><input name="date" aria-label={t("expenseForm.date")} type="date" defaultValue={expense.date} required /><input name="description" aria-label={t("expenseForm.description")} defaultValue={expense.description} required /><button className="button button-small" type="submit" disabled={busy}>{t("actions.saveCorrection")}</button></form></details>}
               </article>)}
             </div>}
           </div>
