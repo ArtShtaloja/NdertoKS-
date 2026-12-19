@@ -43,6 +43,13 @@ export function ProjectPhasesPage() {
     }
   }, [projectId, t]);
 
+  // A new project starts empty, so the previous project's phases, name and role never show.
+  useEffect(() => {
+    setOverview(null);
+    setProjectName("");
+    setCurrentProjectRole(null);
+  }, [projectId]);
+
   useEffect(() => {
     if (hasProject) void load();
   }, [hasProject, load]);
@@ -128,7 +135,7 @@ export function ProjectPhasesPage() {
       {!loadError && overview && phases.length === 0 && <div className="phase-empty">{t("overview.empty")}</div>}
 
       <div className="phase-list">
-        {phases.map(({ phase, tasks, costs }) => (
+        {!loadError && phases.map(({ phase, tasks, costs }) => (
           <Link key={phase.id} className="phase-card phase-item" to={`/phases/${phase.id}`}>
             <span className="phase-order">{phase.order}</span>
             <div className="phase-item-main">

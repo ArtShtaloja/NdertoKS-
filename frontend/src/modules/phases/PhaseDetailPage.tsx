@@ -12,24 +12,40 @@ import "./phases.css";
 
 /**
  * /phases/:phaseId: everything about one phase in one place (SAD §5.2, the owner abroad): reports,
- * the owner's decisions, tasks and costs. The buttons follow the phase status (DDD §1.2 T); the
- * server decides who may press them.
+ * the owner's decisions, tasks and costs. The buttons follow the phase status (DDD §1.2 T) and the
+ * viewer's role in the project: the company works on the phase, the owner decides. The server still
+ * checks every action.
  */
 export function PhaseDetailPage() {
   const { t } = useTranslation("phases");
   const phaseId = Number(useParams().phaseId);
   const [detail, setDetail] = useState<PhaseDetail | null>(null);
+  const [currentProjectRole, setCurrentProjectRole] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoadError("");
+    let phaseDetail: PhaseDetail;
     try {
-      setDetail(await apiClient.get<PhaseDetail>(`/phases/${phaseId}`));
+      phaseDetail = await apiClient.get<PhaseDetail>(`/phases/${phaseId}`);
     } catch (error) {
       setLoadError(errorText(error, t));
+      return;
     }
+    // The viewer's role in this project. If it cannot be read, the page still shows, without the buttons.
+    let role: string | null = null;
+    try {
+      const members = await apiClient.get<Array<{ userId: number; role: string; status: string }>>(`/projects/${phaseDetail.phase.projectId}/members`);
+      const currentUser = JSON.parse(localStorage.getItem("ndertoks_user") ?? "{}") as { id?: number };
+      role = members.find((member) => member.userId === currentUser.id && member.status === "ACTIVE")?.role ?? null;
+    } catch {
+      role = null;
+    }
+    // Phase and role change together, so a phase never shows with the role of the previous project.
+    setDetail(phaseDetail);
+    setCurrentProjectRole(role);
   }, [phaseId, t]);
 
   useEffect(() => {
@@ -67,12 +83,12 @@ export function PhaseDetailPage() {
         </div>
         <div className="phases-heading-actions">
           <PhaseStatusChip status={phase.status} />
-          {phase.status === "NOT_STARTED" && (
+          {phase.status === "NOT_STARTED" && currentProjectRole === "COMPANY" && (
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void changeStatus("start")}>
               {t("actions.start")}
             </button>
           )}
-          {working && (
+          {working && currentProjectRole === "COMPANY" && (
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void changeStatus("submit")}>
               {t("actions.submit")}
             </button>
@@ -87,12 +103,12 @@ export function PhaseDetailPage() {
           <p>{lastCorrection.comment}</p>
         </div>
       )}
-      {phase.status === "AWAITING_APPROVAL" && <OwnerDecisionPanel phaseId={phase.id} onDecided={load} />}
+      {phase.status === "AWAITING_APPROVAL" && currentProjectRole === "OWNER" && <OwnerDecisionPanel phaseId={phase.id} onDecided={load} />}
       {phase.status === "APPROVED" && <div className="phase-notice success">{t("detail.approved")}</div>}
 
       <div className="phase-detail-grid">
         <div className="phase-detail-main">
-          {working && <ProgressReportForm phaseId={phase.id} projectId={phase.projectId} onSaved={load} />}
+          {working && currentProjectRole === "COMPANY" && <ProgressReportForm phaseId={phase.id} projectId={phase.projectId} onSaved={load} />}
 
           <div className="phase-card phase-panel">
             <h2>{t("detail.reports")}</h2>
