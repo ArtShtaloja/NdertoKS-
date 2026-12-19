@@ -14,6 +14,7 @@ export function ProjectsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [formError, setFormError] = useState(false);
+  const [acceptError, setAcceptError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [canCreateProject, setCanCreateProject] = useState(false);
 
@@ -62,11 +63,14 @@ export function ProjectsPage() {
   }
 
   async function acceptInvitation(invitationId: number) {
+    setAcceptError(false);
     try {
       await apiClient.post<void>(`/projects/invitations/${invitationId}/accept`);
       await loadData();
     } catch {
-      setLoadError(true);
+      // Show a short message above the list and reload it, instead of replacing the tab with the load error.
+      setAcceptError(true);
+      await loadData();
     }
   }
 
@@ -103,18 +107,20 @@ export function ProjectsPage() {
       )}
 
       <div className="projects-tabs" role="tablist" aria-label={t("tabs.label")}>
-        <button className={`projects-tab${activeTab === "projects" ? " active" : ""}`} type="button" role="tab" aria-selected={activeTab === "projects"} onClick={() => setActiveTab("projects")}>
+        <button className={`projects-tab${activeTab === "projects" ? " active" : ""}`} type="button" role="tab" aria-selected={activeTab === "projects"} onClick={() => { setActiveTab("projects"); setAcceptError(false); }}>
           {t("tabs.projects")}<span className="projects-count">{projects.length}</span>
         </button>
-        <button className={`projects-tab${activeTab === "invitations" ? " active" : ""}`} type="button" role="tab" aria-selected={activeTab === "invitations"} onClick={() => setActiveTab("invitations")}>
+        <button className={`projects-tab${activeTab === "invitations" ? " active" : ""}`} type="button" role="tab" aria-selected={activeTab === "invitations"} onClick={() => { setActiveTab("invitations"); setAcceptError(false); }}>
           {t("tabs.invitations")}<span className="projects-count">{invitations.length}</span>
         </button>
       </div>
 
+      {acceptError && activeTab === "invitations" && <p className="project-feedback" role="alert">{t("errors.accept")}</p>}
+
       {loading ? <div className="project-message">{t("states.loading")}</div> : loadError ? (
         <div className="project-message error" role="alert">{t("errors.load")} <button className="text-link" type="button" onClick={() => void loadData()}>{t("actions.retry")}</button></div>
       ) : activeTab === "projects" ? (
-        projects.length === 0 ? <div className="project-empty">{t("states.noProjects")}</div> :
+        projects.length === 0 ? <div className="project-empty">{t(canCreateProject ? "states.noProjects" : "states.noProjectsInvited")}</div> :
           <div className="projects-grid">
             {projects.map((project) => (
               <article className="project-card" key={project.id}>

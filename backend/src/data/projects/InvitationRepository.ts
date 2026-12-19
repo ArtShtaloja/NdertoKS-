@@ -20,7 +20,8 @@ interface UserIdRow extends RowDataPacket {
 
 const INVITATION_COLUMNS =
   "id, project_id, invitee_id, role, status, company_member_id, " +
-  "DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%sZ') AS created_at, " +
+  // created_at is filled with the server's local time, so it is converted to UTC before the 'Z' label.
+  "DATE_FORMAT(CONVERT_TZ(created_at, @@session.time_zone, '+00:00'), '%Y-%m-%dT%H:%i:%sZ') AS created_at, " +
   "DATE_FORMAT(accepted_at, '%Y-%m-%dT%H:%i:%sZ') AS accepted_at";
 
 /** Persists invitations and atomically converts a pending invitation to active membership. */
@@ -97,9 +98,14 @@ export class InvitationRepository {
         "INSERT INTO project_members (project_id, user_id, role, status, company_member_id) VALUES (?, ?, ?, ?, ?)",
         [member.projectId, member.userId, member.role, member.status, member.companyMemberId],
       );
+      // The user is now a member, so their other pending invitations to this project can no longer be accepted.
+      await connection.execute(
+        "UPDATE project_invitations SET status = 'REVOKED' WHERE project_id = ? AND invitee_id = ? AND status = 'INVITED' AND accepted_at IS NULL AND id <> ?",
+        [member.projectId, member.userId, invitationId],
+      );
       const [rows] = await connection.execute<ProjectMemberRow[]>(
         `SELECT pm.id, pm.project_id, pm.user_id, u.name AS user_name, pm.role, pm.status, pm.company_member_id,
-                DATE_FORMAT(pm.joined_at, '%Y-%m-%dT%H:%i:%sZ') AS joined_at
+                DATE_FORMAT(CONVERT_TZ(pm.joined_at, @@session.time_zone, '+00:00'), '%Y-%m-%dT%H:%i:%sZ') AS joined_at
          FROM project_members pm INNER JOIN users u ON u.id = pm.user_id
          WHERE pm.id = ? LIMIT 1`,
         [insert.insertId],

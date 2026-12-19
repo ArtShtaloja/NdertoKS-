@@ -64,6 +64,7 @@
     "loading": "Duke ngarkuar…",
     "active": "Anëtarësi aktive",
     "noProjects": "Nuk ke ende projekte. Krijo projektin e parë për të filluar.",
+    "noProjectsInvited": "Nuk ke ende projekte. Kur të ftojnë në një projekt, pranoje ftesën te skeda Ftesat.",
     "noInvitations": "Nuk ke ftesa të hapura."
   },
   "actions": {
@@ -85,6 +86,8 @@
     "save": "Veprimi nuk u krye. Kontrollo të dhënat dhe provo përsëri.",
     "projectNotFound": "Projekti nuk u gjet ose nuk ke qasje në të.",
     "conflict": "Anëtarësia ka ndryshuar. Rifresko listën dhe provo përsëri.",
+    "companyHasWorkers": "Ricakto ose largo punëtorët e kësaj kompanie para se ta largosh.",
+    "accept": "Ftesa nuk u pranua. Lista e ftesave u rifreskua.",
     "forbidden": "Nuk ke leje për këtë veprim."
   }
 }

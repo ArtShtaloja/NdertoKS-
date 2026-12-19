@@ -51,7 +51,9 @@ export class ProjectService implements IProjectsFacade {
     const cleanName = name.trim();
     const cleanAddress = address.trim();
     const cleanMunicipality = municipality.trim();
-    const startDate = new Date().toISOString().slice(0, 10);
+    // Today's date on the server's local clock; toISOString() alone would give the UTC date.
+    const now = new Date();
+    const startDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     if (!cleanName || !cleanAddress || !cleanMunicipality) {
       throw new ValidationError("Project name, address, and municipality are required.");
     }

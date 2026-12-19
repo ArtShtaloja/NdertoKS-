@@ -15,7 +15,8 @@ interface ProjectMemberRow extends RowDataPacket {
 
 const MEMBER_COLUMNS =
   "pm.id, pm.project_id, pm.user_id, u.name AS user_name, pm.role, pm.status, pm.company_member_id, " +
-  "DATE_FORMAT(pm.joined_at, '%Y-%m-%dT%H:%i:%sZ') AS joined_at";
+  // joined_at is filled with the server's local time, so it is converted to UTC before the 'Z' label.
+  "DATE_FORMAT(CONVERT_TZ(pm.joined_at, @@session.time_zone, '+00:00'), '%Y-%m-%dT%H:%i:%sZ') AS joined_at";
 
 /** Persists project memberships and conditional membership state changes. */
 export class ProjectMemberRepository {
