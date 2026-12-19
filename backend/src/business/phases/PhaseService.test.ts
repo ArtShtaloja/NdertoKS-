@@ -5,10 +5,13 @@ import type { PhaseReviewRecord } from "../../data/phases/PhaseReviewRecord.js";
 import type { PhaseReviewRepository } from "../../data/phases/PhaseReviewRepository.js";
 import type { ProgressReportRecord } from "../../data/phases/ProgressReportRecord.js";
 import type { ProgressReportRepository } from "../../data/phases/ProgressReportRepository.js";
+import type { IBudgetFacade } from "../budget/IBudgetFacade.js";
+import type { PhaseCostSummary } from "../budget/PhaseCostSummary.js";
 import type { IProjectsFacade, ProjectRole } from "../projects/IProjectsFacade.js";
 import { ConflictError } from "../shared/ConflictError.js";
 import type { DomainEvent } from "../shared/DomainEvent.js";
 import type { EventBus } from "../shared/EventBus.js";
+import type { DocumentCategory, FileStorage } from "../shared/FileStorage.js";
 import { ForbiddenError } from "../shared/ForbiddenError.js";
 import { NotFoundError } from "../shared/NotFoundError.js";
 import { ValidationError } from "../shared/ValidationError.js";
@@ -16,7 +19,6 @@ import type { ITasksFacade, PhaseTaskSummary } from "../tasks/ITasksFacade.js";
 import { InvalidTransitionError } from "./InvalidTransitionError.js";
 import { PhaseService } from "./PhaseService.js";
 import { PhaseStatus } from "./PhaseStatus.js";
-import type { PhaseCostSummary } from "./stubs/BudgetFacadeStub.js";
 
 // In-memory stand-ins for the database and the other modules, so PhaseService is tested alone.
 
@@ -106,6 +108,16 @@ class FakeTasks {
 
 const COSTS: PhaseCostSummary = { planned: 500000, spent: 120000, remaining: 380000, status: "WITHIN_BUDGET" };
 
+/** Like B's LocalFileStorage: throws NotFoundError when the document is not a photo of this project. */
+class FakeFiles {
+  public photosOfProject = new Set([1, 4, 5]);
+  public async assertBelongsToProject(documentId: number, projectId: number, category?: DocumentCategory): Promise<void> {
+    if (projectId !== PROJECT || category !== "PHOTO" || !this.photosOfProject.has(documentId)) {
+      throw new NotFoundError("The uploaded document does not belong to this project.");
+    }
+  }
+}
+
 class FakeBus {
   public events: DomainEvent[] = [];
   public async publish(event: DomainEvent): Promise<void> {
@@ -132,7 +144,8 @@ beforeEach(() => {
     new FakeReviews(phases) as unknown as PhaseReviewRepository,
     projects as unknown as IProjectsFacade,
     tasks as unknown as ITasksFacade,
-    { getPhaseCostSummary: async () => COSTS },
+    { getPhaseCostSummary: async () => COSTS } as unknown as IBudgetFacade,
+    new FakeFiles() as unknown as FileStorage,
     bus as unknown as EventBus,
   );
 });
@@ -208,6 +221,12 @@ describe("addProgressReport", () => {
     await expect(service.addProgressReport(COMPANY, waiting, "Teksti", [])).rejects.toThrow(InvalidTransitionError);
     const working = await seed(PhaseStatus.CORRECTION_REQUESTED, 2);
     await expect(service.addProgressReport(COMPANY, working, " ", [])).rejects.toThrow(ValidationError);
+    expect(reports.rows).toHaveLength(0);
+  });
+
+  it("refuses a photo that was not uploaded to this project, and saves nothing", async () => {
+    const id = await seed(PhaseStatus.IN_PROGRESS);
+    await expect(service.addProgressReport(COMPANY, id, "Muret", [4, 99])).rejects.toThrow(ValidationError);
     expect(reports.rows).toHaveLength(0);
   });
 });

@@ -64,7 +64,11 @@
     "title": "Progress report",
     "description": "What was done",
     "placeholder": "Describe the work done...",
-    "send": "Save report"
+    "send": "Save report",
+    "photos": "Photos (optional)",
+    "photosHint": "JPG, PNG or WEBP, up to 20 photos, each up to 10 MB.",
+    "photoError": "A photo could not be uploaded. Check its type and size, then try again.",
+    "tooManyPhotos": "Choose no more than {{max}} photos for one report."
   },
   "decision": {
     "title": "Your decision",
@@ -87,7 +91,8 @@
     "photos_one": "{{count}} photo",
     "photos_other": "{{count}} photos",
     "decisions": "Owner's decisions",
-    "noDecisions": "No decisions yet."
+    "noDecisions": "No decisions yet.",
+    "photoAlt": "Report photo {{index}}"
   },
   "errors": {
     "invalid": "Some data is not valid. Check the fields.",

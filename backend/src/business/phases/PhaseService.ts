@@ -1,9 +1,12 @@
 import type { PhaseRepository } from "../../data/phases/PhaseRepository.js";
 import type { PhaseReviewRepository } from "../../data/phases/PhaseReviewRepository.js";
 import type { ProgressReportRepository } from "../../data/phases/ProgressReportRepository.js";
+import type { IBudgetFacade } from "../budget/IBudgetFacade.js";
+import type { PhaseCostSummary } from "../budget/PhaseCostSummary.js";
 import type { IProjectsFacade, ProjectRole } from "../projects/IProjectsFacade.js";
 import { ConflictError } from "../shared/ConflictError.js";
 import type { EventBus } from "../shared/EventBus.js";
+import type { FileStorage } from "../shared/FileStorage.js";
 import { ForbiddenError } from "../shared/ForbiddenError.js";
 import { NotFoundError } from "../shared/NotFoundError.js";
 import { ValidationError } from "../shared/ValidationError.js";
@@ -16,7 +19,6 @@ import { PhaseStatus } from "./PhaseStatus.js";
 import { ProgressReport } from "./ProgressReport.js";
 import type { ProjectOverview } from "./ProjectOverview.js";
 import { ReviewDecision } from "./ReviewDecision.js";
-import type { PhaseCostSource, PhaseCostSummary } from "./stubs/BudgetFacadeStub.js";
 
 const ANY_ROLE: readonly ProjectRole[] = ["OWNER", "COMPANY", "ARCHITECT", "WORKER"];
 const CHANGED_MEANWHILE = "The phase was changed by another request. Reload it and try again.";
@@ -33,7 +35,8 @@ export class PhaseService {
     private readonly reviews: PhaseReviewRepository,
     private readonly projects: IProjectsFacade,
     private readonly tasks: ITasksFacade,
-    private readonly budget: PhaseCostSource,
+    private readonly budget: IBudgetFacade,
+    private readonly files: FileStorage,
     private readonly bus: EventBus,
   ) {}
 
@@ -82,7 +85,7 @@ export class PhaseService {
     if (!phase.canAddReport()) throw new InvalidTransitionError(phase.getStatus(), "add a report to");
     const text = description.trim();
     if (text === "") throw new ValidationError("The report description must not be empty.");
-    // Open point 3 (DDD §2.1): the check that every photo was uploaded to this project comes with B's FileStorage.
+    for (const photoId of new Set(photoIds)) await this.assertProjectPhoto(photoId, phase.projectId);
 
     const record = await this.reports.insert({ phaseId, authorId: actorId, description: text, photoIds });
     return new ProgressReport(record);
@@ -170,6 +173,16 @@ export class PhaseService {
       return true;
     } catch (error) {
       if (error instanceof ForbiddenError) return false;
+      throw error;
+    }
+  }
+
+  /** A report photo must be a PHOTO uploaded to this project (op-spec addProgressReport, pre-condition 4). */
+  private async assertProjectPhoto(photoId: number, projectId: number): Promise<void> {
+    try {
+      await this.files.assertBelongsToProject(photoId, projectId, "PHOTO");
+    } catch (error) {
+      if (error instanceof NotFoundError) throw new ValidationError("Every photo must be uploaded to this project first.");
       throw error;
     }
   }
