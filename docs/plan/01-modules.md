@@ -276,6 +276,8 @@ stay explicit and avoid cycles.
 |---|---|---|---|
 | `ProjectInvitationCreated` | D | projectId, invitationId, inviteeId, role | Notifications tell the invitee |
 | `ProjectMemberAdded` | D | projectId, ownerId, userId, role | Notifications tell the owner that the invitation was accepted |
+| `ProjectMemberRemoved` | D | projectId, memberId, userId, role | C unassigns removed workers' tasks while retaining the company assignment |
+| `ProjectWorkerCompanyChanged` | D | projectId, workerId, fromCompanyMemberId, toCompanyMemberId | C unassigns the worker from tasks owned by the former company |
 | `PhaseSubmitted` | A | phaseId, projectId | Notifications → tell the owner and architect |
 | `PhaseApproved` | A | phaseId, projectId, ownerId | B → close the phase budget · C → close the phase for new tasks · Notifications → tell the company |
 | `CorrectionRequested` | A | phaseId, projectId, comment | C → create a correction task · Notifications → tell the company |

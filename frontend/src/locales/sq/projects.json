@@ -24,12 +24,16 @@
     "searchPlaceholder": "Emër ose ID e përdoruesit",
     "roleFilterLabel": "Filtro sipas rolit",
     "allRoles": "Të gjitha rolet",
-    "noMatches": "Nuk u gjetën anëtarë me këto kritere."
+    "noMatches": "Nuk u gjetën anëtarë me këto kritere.",
+    "company": "Kompania: {{name}}",
+    "companyLabel": "Kompania për {{name}}",
+    "chooseCompany": "Zgjidh kompaninë"
   },
   "invite": {
     "title": "Fto anëtar",
     "sent": "Ftesa u dërgua. Përdoruesi mund ta pranojë nga lista e ftesave.",
-    "hint": "Mund të ftosh vetëm persona që kanë llogari në NdërtoKS.",
+    "hint": "Fto persona me llogari ekzistuese. Për punëtorët cakto kompaninë përgjegjëse.",
+    "workerHint": "Fto punëtorë me llogari ekzistuese. Qasja fillon pasi ta pranojnë ftesën.",
     "userNotFound": "Nuk u gjet llogari me këtë email."
   },
   "invitation": {
@@ -43,7 +47,8 @@
     "startDate": "Fillimi",
     "plannedEndDate": "Përfundimi i planifikuar",
     "email": "Email-i i përdoruesit",
-    "role": "Roli në projekt"
+    "role": "Roli në projekt",
+    "company": "Firma e punëtorit"
   },
   "roles": {
     "OWNER": "Pronar",

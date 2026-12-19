@@ -135,6 +135,8 @@
     "retry": "Try again",
     "emptyTitle": "You don’t have any projects yet",
     "emptyText": "Create a project or ask a team owner to add you as a member.",
+    "invitedEmptyTitle": "You do not have active projects yet",
+    "invitedEmptyText": "Accept your project invitation from Projects and Invitations to continue.",
     "createFirst": "Create your first project",
     "noLocation": "Location not provided",
     "noDeadline": "No deadline set",

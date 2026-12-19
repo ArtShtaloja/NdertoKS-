@@ -12,6 +12,14 @@ JOIN users u ON u.email = fixture.email
 JOIN projects p ON p.name = 'Shtëpia Demo' AND p.address = 'Rruga e Ndërtimit 1'
 WHERE NOT EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = p.id AND pm.user_id = u.id);
 
+UPDATE project_members worker
+INNER JOIN (
+    SELECT project_id, MIN(id) AS company_member_id FROM project_members
+    WHERE role = 'COMPANY' AND status = 'ACTIVE' GROUP BY project_id HAVING COUNT(*) = 1
+) company ON company.project_id = worker.project_id
+SET worker.company_member_id = company.company_member_id
+WHERE worker.role = 'WORKER' AND worker.status = 'ACTIVE' AND worker.company_member_id IS NULL;
+
 INSERT INTO phases (project_id, name, sort_order, status, planned_start, planned_end)
 SELECT p.id, fixture.name, fixture.sort_order, 'IN_PROGRESS', fixture.planned_start, fixture.planned_end
 FROM (SELECT 'Themelet' AS name, 1 AS sort_order, '2026-01-15' AS planned_start, '2026-03-31' AS planned_end
@@ -38,6 +46,13 @@ JOIN phases ph ON ph.name = fixture.phase_name
 JOIN projects p ON p.id = ph.project_id AND p.name = 'Shtëpia Demo'
 JOIN users worker ON worker.email = 'worker@ndertoks.test'
 WHERE NOT EXISTS (SELECT 1 FROM tasks t WHERE t.phase_id = ph.id AND t.title = fixture.title);
+
+UPDATE tasks t
+JOIN phases ph ON ph.id = t.phase_id
+JOIN projects p ON p.id = ph.project_id AND p.name = 'Shtëpia Demo'
+JOIN project_members worker ON worker.project_id = p.id AND worker.user_id = t.assignee_id
+SET t.company_member_id = worker.company_member_id
+WHERE t.company_member_id IS NULL AND worker.role = 'WORKER' AND worker.status = 'ACTIVE';
 
 INSERT INTO task_photos (task_id, photo_id)
 SELECT t.id, d.id FROM tasks t

@@ -42,6 +42,7 @@ export function DashboardPage() {
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [activeOption, setActiveOption] = useState(0);
+  const [canCreateProject, setCanCreateProject] = useState(false);
   const switcherRef = useRef<HTMLDivElement>(null);
   const locale = i18n.resolvedLanguage === "sq" ? "sq-AL" : "en-GB";
   const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
@@ -64,8 +65,12 @@ export function DashboardPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    apiClient.get<ProjectListResponse>("/dashboard/projects").then(({ projects: rows, selectedProjectId, hasStoredSelection }) => {
+    Promise.all([
+      apiClient.get<ProjectListResponse>("/dashboard/projects"),
+      apiClient.get<{ canCreateProject: boolean }>("/projects/capabilities"),
+    ]).then(([{ projects: rows, selectedProjectId, hasStoredSelection }, capabilities]) => {
       if (cancelled) return;
+      setCanCreateProject(capabilities.canCreateProject);
       setProjects(rows);
       if (!rows.length) { setSelected(null); setLoading(false); return; }
       const preferred = (hasStoredSelection && rows.find((row) => row.id === selectedProjectId))
@@ -127,7 +132,7 @@ export function DashboardPage() {
 
   if (loading && !selected) return <div className="dashboard-page"><div className="dashboard-loading" aria-label={t("dashboard.loading")}><div className="hero-project" /><section className="stats-grid">{[0, 1, 2, 3].map((item) => <article className="stat-card dashboard-skeleton" key={item} />)}</section></div></div>;
   if (failed && !selected) return <div className="dashboard-page"><div className="dashboard-empty"><h2>{t("dashboard.errorTitle")}</h2><p>{t("dashboard.errorText")}</p><button className="button button-primary" onClick={() => window.location.reload()}>{t("dashboard.retry")}</button></div></div>;
-  if (!projects.length && !loading) return <div className="dashboard-page"><div className="welcome-row"><div><div className="eyebrow">{t("dashboard.dateLabel")}</div><h1>{t("dashboard.welcome", { name: userName || t("profile.defaultName") })}</h1></div></div><div className="dashboard-empty"><span className="dashboard-empty-icon" aria-hidden="true">▣</span><h2>{t("dashboard.emptyTitle")}</h2><p>{t("dashboard.emptyText")}</p><Link className="button button-primary" to="/projects">＋ {t("dashboard.createFirst")}</Link></div></div>;
+  if (!projects.length && !loading) return <div className="dashboard-page"><div className="welcome-row"><div><div className="eyebrow">{t("dashboard.dateLabel")}</div><h1>{t("dashboard.welcome", { name: userName || t("profile.defaultName") })}</h1></div></div><div className="dashboard-empty"><span className="dashboard-empty-icon" aria-hidden="true">▣</span><h2>{t(canCreateProject ? "dashboard.emptyTitle" : "dashboard.invitedEmptyTitle")}</h2><p>{t(canCreateProject ? "dashboard.emptyText" : "dashboard.invitedEmptyText")}</p>{canCreateProject && <Link className="button button-primary" to="/projects">＋ {t("dashboard.createFirst")}</Link>}</div></div>;
 
   if (failed && selected) return <div className="dashboard-page"><div className="dashboard-empty"><h2>{t("dashboard.errorTitle")}</h2><p>{t("dashboard.errorText")}</p><button className="button button-primary" onClick={() => void loadProject(selected)}>{t("dashboard.retry")}</button></div></div>;
   if (!selected || !data) return <div className="dashboard-page" aria-label={t("dashboard.loading")}><div className="welcome-row"><div className="dashboard-skeleton dashboard-skeleton-heading" /></div><div className="hero-project dashboard-skeleton" /><div className="quick-strip dashboard-skeleton" /><section className="stats-grid">{[0, 1, 2, 3].map((item) => <article className="stat-card dashboard-skeleton" key={item} />)}</section><section className="modules-grid">{[0, 1, 2, 3].map((item) => <article className="module-card dashboard-skeleton" key={item} />)}</section><section className="dashboard-columns"><article className="surface-card dashboard-skeleton" /><article className="surface-card dashboard-skeleton" /></section></div>;
@@ -144,13 +149,13 @@ export function DashboardPage() {
   const activeMembers = data.members;
 
   return <div className="dashboard-page">
-    <div className="welcome-row"><div><div className="eyebrow">{currentWeekLabel}</div><h1>{t("dashboard.welcome", { name: userName || t("profile.defaultName") })}</h1><p className="welcome-intro">{t("dashboard.intro")}</p></div><div className="welcome-actions"><span className="updated-label">{t("dashboard.updated")}</span><Link className="button button-primary" to="/projects"><span aria-hidden="true">＋</span>{t("dashboard.newProject")}</Link></div></div>
+    <div className="welcome-row"><div><div className="eyebrow">{currentWeekLabel}</div><h1>{t("dashboard.welcome", { name: userName || t("profile.defaultName") })}</h1><p className="welcome-intro">{t("dashboard.intro")}</p></div><div className="welcome-actions"><span className="updated-label">{t("dashboard.updated")}</span>{canCreateProject && <Link className="button button-primary" to="/projects"><span aria-hidden="true">＋</span>{t("dashboard.newProject")}</Link>}</div></div>
     {projects.length > 1 && <div className="dashboard-switcher" ref={switcherRef} onKeyDown={onSwitcherKeyDown}>
       <button type="button" className="dashboard-switcher-trigger" aria-haspopup="listbox" aria-expanded={switcherOpen} onClick={() => { setSwitcherOpen((open) => !open); setSearch(""); setActiveOption(0); }} title={selected.name}><span>{t("dashboard.selectedProject")}</span><strong>{selected.name}</strong><span aria-hidden="true">⌄</span></button>
       {switcherOpen && <div className="dashboard-switcher-popover" role="listbox" aria-label={t("dashboard.chooseProject")}>
         {projects.length > 6 && <input autoFocus className="dashboard-switcher-search" type="search" value={search} onChange={(event) => { setSearch(event.target.value); setActiveOption(0); }} placeholder={t("dashboard.searchProjects")} aria-label={t("dashboard.searchProjects")} />}
         {options.map((project, index) => <button type="button" role="option" aria-selected={project.id === selected.id} className={`dashboard-project-option${project.id === selected.id ? " selected" : ""}`} key={project.id} onMouseEnter={() => setActiveOption(index)} onClick={() => { void loadProject(project); setSwitcherOpen(false); }}><span className="dashboard-option-main"><strong title={project.name}>{project.name}</strong><small>{[project.municipality, project.address].filter(Boolean).join(", ") || t("dashboard.noLocation")}</small></span><span className={`status-chip ${projectStatus(project.status)}`}>{t(`dashboard.status.${projectStatus(project.status)}`)}</span><span className="dashboard-option-progress"><i style={{ width: `${projectProgress(project)}%` }} /></span><small>{percent(projectProgress(project))}</small>{project.id === selected.id && <b aria-label={t("dashboard.currentProject")}>✓</b>}</button>)}
-        <Link className="dashboard-switcher-create" to="/projects">＋ {t("dashboard.newProject")}</Link>
+        {canCreateProject && <Link className="dashboard-switcher-create" to="/projects">＋ {t("dashboard.newProject")}</Link>}
       </div>}
     </div>}
     <div className={`hero-project${data.project.coverPhoto ? "" : " dashboard-hero-fallback"}`}>{data.project.coverPhoto && photoUrls[data.project.coverPhoto.id] && <img src={photoUrls[data.project.coverPhoto.id]} alt={t("dashboard.heroAlt")} />}<div className="hero-shade" /><div className="hero-content"><span className="hero-tag"><i />{t(`dashboard.status.${status}`)}</span><h2 title={selected.name}>{selected.name}</h2><p>{selected.description || t("dashboard.projectDescription")}</p><div className="hero-meta"><span>⌖ <b>{projectLocation}</b></span><span>◧ <b>{t("dashboard.progressLabel", { value: percent(overall) })}</b></span><span>◷ <b>{t("dashboard.deadlineLabel", { value: deadline })}</b></span></div></div><Link className="hero-open" to={base("/projects")} aria-label={t("dashboard.openProject")}>↗</Link></div>

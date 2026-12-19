@@ -135,6 +135,8 @@
     "retry": "Provo përsëri",
     "emptyTitle": "Nuk keni asnjë projekt ende",
     "emptyText": "Krijo një projekt ose kërko nga pronari i ekipit të të shtojë si anëtar.",
+    "invitedEmptyTitle": "Nuk ke projekte aktive ende",
+    "invitedEmptyText": "Prano ftesën e projektit nga lista e Projekteve dhe Ftesave për të vazhduar.",
     "createFirst": "Krijo projektin e parë",
     "noLocation": "Lokacioni nuk është dhënë",
     "noDeadline": "Pa afat të caktuar",

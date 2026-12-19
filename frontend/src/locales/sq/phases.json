@@ -18,9 +18,10 @@
   },
   "overview": {
     "title": "Fazat e projektit",
-    "subtitle": "Projekti #{{projectId}} · {{approved}} nga {{total}} faza të aprovuara",
+    "subtitle": "{{projectName}} · {{approved}} nga {{total}} faza të aprovuara",
     "otherProject": "Projekt tjetër",
-    "empty": "Ky projekt nuk ka ende faza."
+    "empty": "Ky projekt nuk ka ende faza.",
+    "unknownProject": "Projekti"
   },
   "actions": {
     "newPhase": "Fazë e re",

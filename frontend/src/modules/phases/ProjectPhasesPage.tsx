@@ -19,6 +19,8 @@ export function ProjectPhasesPage() {
   const hasProject = Number.isInteger(projectId) && projectId > 0;
 
   const [overview, setOverview] = useState<ProjectOverview | null>(null);
+  const [projectName, setProjectName] = useState("");
+  const [currentProjectRole, setCurrentProjectRole] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [formError, setFormError] = useState("");
@@ -27,7 +29,15 @@ export function ProjectPhasesPage() {
   const load = useCallback(async () => {
     setLoadError("");
     try {
-      setOverview(await apiClient.get<ProjectOverview>(`/phases?projectId=${projectId}`));
+      const [projectOverview, projects, members] = await Promise.all([
+        apiClient.get<ProjectOverview>(`/phases?projectId=${projectId}`),
+        apiClient.get<Array<{ id: number; name: string }>>("/projects"),
+        apiClient.get<Array<{ userId: number; role: string; status: string }>>(`/projects/${projectId}/members`),
+      ]);
+      const currentUser = JSON.parse(localStorage.getItem("ndertoks_user") ?? "{}") as { id?: number };
+      setOverview(projectOverview);
+      setProjectName(projects.find((project) => project.id === projectId)?.name ?? "");
+      setCurrentProjectRole(members.find((member) => member.userId === currentUser.id && member.status === "ACTIVE")?.role ?? null);
     } catch (error) {
       setLoadError(errorText(error, t));
     }
@@ -72,17 +82,19 @@ export function ProjectPhasesPage() {
         <div>
           <div className="eyebrow">{t("eyebrow")}</div>
           <h1>{t("overview.title")}</h1>
-          <p>{t("overview.subtitle", { projectId, approved, total: phases.length })}</p>
+          <p>{t("overview.subtitle", { projectName: projectName || t("overview.unknownProject"), approved, total: phases.length })}</p>
         </div>
         <div className="phases-heading-actions">
           <Link className="button button-secondary" to="/phases">{t("overview.otherProject")}</Link>
-          <button className="button button-primary" type="button" onClick={() => setShowForm((open) => !open)}>
-            {showForm ? t("actions.closeForm") : t("actions.newPhase")}
-          </button>
+          {currentProjectRole === "COMPANY" && (
+            <button className="button button-primary" type="button" onClick={() => setShowForm((open) => !open)}>
+              {showForm ? t("actions.closeForm") : t("actions.newPhase")}
+            </button>
+          )}
         </div>
       </div>
 
-      {showForm && (
+      {showForm && currentProjectRole === "COMPANY" && (
         <form className="phase-card phase-form" onSubmit={createPhase}>
           <h2>{t("form.title")}</h2>
           <div className="phase-form-grid">

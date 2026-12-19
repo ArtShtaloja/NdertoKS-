@@ -28,7 +28,7 @@ export interface DashboardProjectData {
 }
 
 interface ProjectRow extends RowDataPacket {
-  id: number; name: string; address: string; municipality: string; description: string; status: string; role: string;
+  id: number; name: string; address: string; municipality: string; description: string; status: string; role: string; member_id: number;
   start_date: string; planned_end_date: string; progress: number; last_opened_at: string | null; updated_at: string;
   previous_progress: number | null;
   cover_document_id: number | null; cover_title: string | null; cover_uploaded_at: string | null;
@@ -39,9 +39,9 @@ interface PhaseSqlRow extends RowDataPacket {
 }
 interface TaskSqlRow extends RowDataPacket {
   id: number; phase_id: number; phase_name: string; title: string; description: string; deadline: string;
-  status: string; type: string; assignee_id: number | null; assignee_name: string | null; overdue: number;
+  status: string; type: string; assignee_id: number | null; company_member_id: number | null; assignee_name: string | null; overdue: number;
 }
-interface MemberSqlRow extends RowDataPacket { id: number; user_id: number; name: string; role: string; status: string }
+interface MemberSqlRow extends RowDataPacket { id: number; user_id: number; name: string; role: string; status: string; company_member_id: number | null }
 interface PhotoSqlRow extends RowDataPacket { id: number; original_name: string; uploaded_at: string }
 interface ActivitySqlRow extends RowDataPacket { id: number; type: string; phase_name: string | null; created_at: string }
 interface BudgetSqlRow extends RowDataPacket { planned: number; spent: number }
@@ -97,7 +97,7 @@ export class TaskDashboardRepository {
   public async getProject(userId: number, projectId: number): Promise<DashboardProjectData | null> {
     const [projectRows] = await Database.getPool().execute<ProjectRow[]>(
       `SELECT p.id, p.name, p.address, p.municipality, COALESCE(m.description, '') AS description,
-              COALESCE(m.status, 'ACTIVE') AS status, pm.role,
+              COALESCE(m.status, 'ACTIVE') AS status, pm.role, pm.id AS member_id,
               DATE_FORMAT(p.start_date, '%Y-%m-%d') AS start_date,
               DATE_FORMAT(p.planned_end_date, '%Y-%m-%d') AS planned_end_date,
               COALESCE(progress.progress, 0) AS progress,
@@ -147,16 +147,16 @@ export class TaskDashboardRepository {
          ORDER BY ph.sort_order, ph.id`, [projectId],
       ),
       Database.getPool().execute<TaskSqlRow[]>(
-        `SELECT t.id, t.phase_id, ph.name AS phase_name, t.title, t.description,
+         `SELECT t.id, t.phase_id, ph.name AS phase_name, t.title, t.description,
                 DATE_FORMAT(t.deadline, '%Y-%m-%d') AS deadline, t.status, t.type,
-                t.assignee_id, u.name AS assignee_name,
+                t.assignee_id, t.company_member_id, u.name AS assignee_name,
                 (t.status <> 'DONE' AND t.deadline < UTC_DATE()) AS overdue
          FROM tasks t JOIN phases ph ON ph.id = t.phase_id
          LEFT JOIN users u ON u.id = t.assignee_id
          WHERE ph.project_id = ? ORDER BY t.deadline, t.id`, [projectId],
       ),
       Database.getPool().execute<MemberSqlRow[]>(
-        `SELECT pm.id, pm.user_id, u.name, pm.role, pm.status
+         `SELECT pm.id, pm.user_id, u.name, pm.role, pm.status, pm.company_member_id
          FROM project_members pm JOIN users u ON u.id = pm.user_id
          WHERE pm.project_id = ? AND pm.status = 'ACTIVE' ORDER BY pm.id`, [projectId],
       ),
@@ -174,12 +174,18 @@ export class TaskDashboardRepository {
       Database.getPool().execute<ActivitySqlRow[]>(
         `SELECT n.id, n.type, ph.name AS phase_name, DATE_FORMAT(n.created_at, '%Y-%m-%dT%H:%i:%sZ') AS created_at
          FROM notifications n LEFT JOIN phases ph ON ph.id = n.phase_id
-         WHERE n.project_id = ? GROUP BY n.id, n.type, ph.name, n.created_at
-         ORDER BY n.created_at DESC, n.id DESC LIMIT 5`, [projectId],
+         WHERE n.project_id = ? AND n.user_id = ? GROUP BY n.id, n.type, ph.name, n.created_at
+         ORDER BY n.created_at DESC, n.id DESC LIMIT 5`, [projectId, userId],
       ),
     ]);
 
     const phases = phaseRows[0].map((phase) => ({ id: phase.id, name: phase.name, order: phase.sort_order, status: phase.status, plannedStart: phase.planned_start, plannedEnd: phase.planned_end, total: Number(phase.total), done: Number(phase.done), open: Number(phase.open), overdue: Number(phase.overdue), progress: Number(phase.progress) }));
+    const scopedMembers = memberRows[0].filter((member) => row.role === "OWNER" || row.role === "ARCHITECT"
+      || (row.role === "COMPANY" && (member.id === row.member_id || member.company_member_id === row.member_id))
+      || (row.role === "WORKER" && (member.user_id === userId || member.id === memberRows[0].find((candidate) => candidate.user_id === userId)?.company_member_id)));
+    const scopedTaskRows = taskRows[0].filter((task) => row.role === "OWNER" || row.role === "ARCHITECT"
+      || (row.role === "COMPANY" && (task.company_member_id === row.member_id || (task.type === "CORRECTION" && task.company_member_id === null)))
+      || (row.role === "WORKER" && task.assignee_id === userId));
     const budgetTotals = budgetRows[0][0] ?? { planned: 0, spent: 0 };
     const budget = ["OWNER", "COMPANY"].includes(row.role) ? { planned: Number(budgetTotals.planned), spent: Number(budgetTotals.spent), remaining: Number(budgetTotals.planned) - Number(budgetTotals.spent) } : null;
     const photos = photoRows[0].map((photo) => ({ id: photo.id, title: photo.original_name, uploadedAt: photo.uploaded_at, contentUrl: PHOTO_URL(photo.id) }));
@@ -190,8 +196,8 @@ export class TaskDashboardRepository {
     return {
       project: { ...this.toProject(row), role: row.role, coverPhoto },
       phases,
-      tasks: taskRows[0].map((task) => ({ id: task.id, phaseId: task.phase_id, phaseName: task.phase_name, title: task.title, description: task.description, deadline: task.deadline, status: task.status, type: task.type, assigneeId: task.assignee_id, assigneeName: task.assignee_name, overdue: Boolean(task.overdue) })),
-      members: memberRows[0].map((member) => ({ id: member.id, userId: member.user_id, name: member.name, role: member.role, status: member.status })),
+      tasks: scopedTaskRows.map((task) => ({ id: task.id, phaseId: task.phase_id, phaseName: task.phase_name, title: task.title, description: task.description, deadline: task.deadline, status: task.status, type: task.type, assigneeId: task.assignee_id, assigneeName: task.assignee_name, overdue: Boolean(task.overdue) })),
+      members: scopedMembers.map((member) => ({ id: member.id, userId: member.user_id, name: member.name, role: member.role, status: member.status })),
       budget,
       photos,
       activity: activityRows[0].map((entry) => ({ id: entry.id, type: entry.type, phaseName: entry.phase_name, createdAt: entry.created_at })),

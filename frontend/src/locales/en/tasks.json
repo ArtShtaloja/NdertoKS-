@@ -8,6 +8,19 @@
     "title": "Phase task board",
     "subtitle": "Create tasks, assign workers and track deadlines."
   },
+  "owner": {
+    "title": "Project tasks",
+    "subtitle": "Track tasks, deadlines, phases and work evidence.",
+    "projectTasks": "All project tasks",
+    "empty": "This project has no tasks yet."
+  },
+  "phaseStatus": {
+    "NOT_STARTED": "Pending",
+    "IN_PROGRESS": "In progress",
+    "AWAITING_APPROVAL": "Awaiting approval",
+    "CORRECTION_REQUESTED": "Correction requested",
+    "APPROVED": "Completed"
+  },
   "picker": {
     "project": "Project",
     "chooseProject": "Choose a project",
@@ -19,7 +32,10 @@
     "title": "Title",
     "description": "Description",
     "deadline": "Deadline",
+    "projectValue": "Project: {{project}}",
+    "phaseValue": "Phase: {{phase}}",
     "assignee": "Assigned worker",
+    "evidence": "Evidence photo (required to complete)",
     "unassigned": "Unassigned",
     "searchWorker": "Search workers by name",
     "status": "Status",
@@ -44,12 +60,21 @@
     "reopen": "Reopen task",
     "close": "Close details"
   },
-  "detail": { "noDescription": "This task has no description." },
+  "detail": {
+    "noDescription": "This task has no description.",
+    "photoCount": "{{count}} photo(s) uploaded",
+    "evidencePhotos": "Evidence photos",
+    "noEvidence": "No photos are attached to this task.",
+    "photoAlt": "Evidence photo {{index}}"
+  },
   "states": {
     "loading": "Loading tasks…",
     "emptyMine": "You have no assigned tasks right now.",
     "emptyBoard": "There are no tasks in this phase yet.",
-    "noWorkersMatch": "No worker with that name was found."
+    "phaseClosed": "This phase has been approved and is closed. New tasks cannot be created.",
+    "projectUnknown": "Unknown project",
+    "noWorkersMatch": "No worker with that name was found.",
+    "uploadingPhoto": "Uploading photo…"
   },
   "errors": {
     "load": "Could not load tasks. Please try again.",
@@ -57,6 +82,7 @@
     "phases": "Could not load phases.",
     "save": "Could not save the task.",
     "status": "Could not update the task status.",
-    "assign": "Could not assign the worker."
+    "assign": "Could not assign the worker.",
+    "photo": "Could not upload the photo. Check its format and size."
   }
 }

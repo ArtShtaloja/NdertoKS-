@@ -10,6 +10,7 @@ export interface Task {
   status: TaskStatus;
   type: TaskType;
   assigneeId: number | null;
+  photoIds: number[];
   correctionComment: string | null;
   overdue?: boolean;
 }
@@ -25,6 +26,7 @@ export interface ProjectMember {
   name: string;
   role: "OWNER" | "COMPANY" | "ARCHITECT" | "WORKER";
   status: "ACTIVE" | "REMOVED";
+  companyMemberId: number | null;
 }
 
 export interface PhaseOption {

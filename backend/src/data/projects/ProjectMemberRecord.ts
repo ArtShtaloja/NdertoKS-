@@ -4,6 +4,7 @@ export interface ProjectMemberRecord {
   readonly projectId: number;
   readonly userId: number;
   readonly userName: string;
+  readonly companyMemberId: number | null;
   readonly role: string;
   readonly status: string;
   readonly joinedAt: string;

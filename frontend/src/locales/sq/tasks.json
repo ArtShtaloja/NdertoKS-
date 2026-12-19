@@ -8,6 +8,19 @@
     "title": "Tabela e fazës",
     "subtitle": "Krijo detyra, cakto punëtorë dhe ndiq afatet."
   },
+  "owner": {
+    "title": "Detyrat e projektit",
+    "subtitle": "Përcill detyrat, afatet, fazat dhe dëshmitë e punës.",
+    "projectTasks": "Të gjitha detyrat",
+    "empty": "Ky projekt nuk ka ende detyra."
+  },
+  "phaseStatus": {
+    "NOT_STARTED": "Në pritje",
+    "IN_PROGRESS": "Në proces",
+    "AWAITING_APPROVAL": "Në pritje të aprovimit",
+    "CORRECTION_REQUESTED": "Kërkon korrigjim",
+    "APPROVED": "E përfunduar"
+  },
   "picker": {
     "project": "Projekti",
     "chooseProject": "Zgjidh projektin",
@@ -19,7 +32,10 @@
     "title": "Titulli",
     "description": "Përshkrimi",
     "deadline": "Afati",
+    "projectValue": "Projekti: {{project}}",
+    "phaseValue": "Faza: {{phase}}",
     "assignee": "Punëtori i caktuar",
+    "evidence": "Foto dëshmuese (e detyrueshme për përfundim)",
     "unassigned": "Pa caktuar",
     "searchWorker": "Kërko punëtorin sipas emrit",
     "status": "Gjendja",
@@ -44,12 +60,21 @@
     "reopen": "Rihap detyrën",
     "close": "Mbyll detajet"
   },
-  "detail": { "noDescription": "Nuk ka përshkrim për këtë detyrë." },
+  "detail": {
+    "noDescription": "Nuk ka përshkrim për këtë detyrë.",
+    "photoCount": "{{count}} foto u ngarkuan",
+    "evidencePhotos": "Fotot dëshmuese",
+    "noEvidence": "Nuk ka foto të bashkëngjitura kësaj detyre.",
+    "photoAlt": "Foto dëshmuese {{index}}"
+  },
   "states": {
     "loading": "Duke ngarkuar detyrat…",
     "emptyMine": "Nuk ke detyra të caktuara për momentin.",
     "emptyBoard": "Kjo fazë nuk ka ende detyra.",
-    "noWorkersMatch": "Nuk u gjet punëtor me këtë emër."
+    "phaseClosed": "Kjo fazë është aprovuar dhe është mbyllur. Nuk mund të krijohen detyra të reja.",
+    "projectUnknown": "Projekt i panjohur",
+    "noWorkersMatch": "Nuk u gjet punëtor me këtë emër.",
+    "uploadingPhoto": "Duke ngarkuar fotografinë…"
   },
   "errors": {
     "load": "Detyrat nuk u ngarkuan. Provo përsëri.",
@@ -57,6 +82,7 @@
     "phases": "Fazat nuk u ngarkuan.",
     "save": "Detyra nuk u ruajt.",
     "status": "Gjendja nuk u përditësua.",
-    "assign": "Punëtori nuk u caktua."
+    "assign": "Punëtori nuk u caktua.",
+    "photo": "Fotografia nuk u ngarkua. Kontrollo formatin dhe madhësinë."
   }
 }

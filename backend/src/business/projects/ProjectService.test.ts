@@ -50,6 +50,19 @@ class FakeMembers {
     return this.rows.filter((member) => member.projectId === projectId);
   }
 
+  public async findByUser(userId: number): Promise<ProjectMemberRecord[]> { return this.rows.filter((member) => member.userId === userId); }
+
+  public async findByProjectAndId(projectId: number, memberId: number): Promise<ProjectMemberRecord | null> {
+    return this.rows.find((member) => member.projectId === projectId && member.id === memberId) ?? null;
+  }
+
+  public async assignWorkerToCompany(workerMemberId: number, companyMemberId: number): Promise<boolean> {
+    const index = this.rows.findIndex((member) => member.id === workerMemberId);
+    if (index < 0) return false;
+    this.rows[index] = { ...this.rows[index], companyMemberId };
+    return true;
+  }
+
   public async findActiveByUserAndProject(projectId: number, userId: number): Promise<ProjectMemberRecord | null> {
     return this.rows.find((member) =>
       member.projectId === projectId && member.userId === userId && member.status === "ACTIVE",
@@ -70,7 +83,7 @@ class FakeMembers {
 
 class FakeInvitations {
   public rows: InvitationRecord[] = [];
-  public users = new Map<string, number>([["guest@example.com", 2]]);
+  public users = new Map<string, number>([["guest@example.com", 2], ["worker@example.com", 3]]);
 
   public async insert(invitation: Omit<InvitationRecord, "id" | "createdAt" | "acceptedAt">): Promise<InvitationRecord> {
     const record: InvitationRecord = {
@@ -91,6 +104,10 @@ class FakeInvitations {
     return this.rows.filter((invitation) =>
       invitation.inviteeId === userId && invitation.status === "INVITED" && invitation.acceptedAt === null,
     );
+  }
+
+  public async hasPendingForInvitee(userId: number): Promise<boolean> {
+    return this.rows.some((invitation) => invitation.inviteeId === userId && invitation.status === "INVITED" && invitation.acceptedAt === null);
   }
 
   public async findInviteeIdByEmail(email: string): Promise<number | null> {
@@ -163,7 +180,7 @@ describe("ProjectService", () => {
       role: "COMPANY",
     });
     await expect(service.inviteMember(2, projectId, "guest@example.com", "WORKER")).rejects.toBeInstanceOf(ForbiddenError);
-    await expect(service.inviteMember(1, projectId, "missing@example.com", "WORKER")).rejects.toBeInstanceOf(NotFoundError);
+    await expect(service.inviteMember(1, projectId, "missing@example.com", "COMPANY")).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it("accepts only the invitee, activates membership, and publishes ProjectMemberAdded", async () => {
@@ -186,7 +203,7 @@ describe("ProjectService", () => {
 
   it("revokes a pending invitation and rejects later acceptance", async () => {
     const projectId = await createOwnedProject();
-    const invitation = await service.inviteMember(1, projectId, "guest@example.com", "WORKER");
+    const invitation = await service.inviteMember(1, projectId, "guest@example.com", "ARCHITECT");
     await service.revokeInvitation(1, invitation.id);
     await expect(service.acceptInvitation(2, invitation.id)).rejects.toBeInstanceOf(ConflictError);
     await expect(service.revokeInvitation(1, invitation.id)).rejects.toBeInstanceOf(ConflictError);
@@ -194,11 +211,13 @@ describe("ProjectService", () => {
 
   it("removes an active non-owner and rejects attempts to remove the owner", async () => {
     const projectId = await createOwnedProject();
-    const invitation = await service.inviteMember(1, projectId, "guest@example.com", "WORKER");
-    const member = await service.acceptInvitation(2, invitation.id);
+    const companyInvitation = await service.inviteMember(1, projectId, "guest@example.com", "COMPANY");
+    const company = await service.acceptInvitation(2, companyInvitation.id);
+    const invitation = await service.inviteMember(1, projectId, "worker@example.com", "WORKER", company.id);
+    const member = await service.acceptInvitation(3, invitation.id);
     await expect(service.removeMember(2, projectId, member.id)).rejects.toBeInstanceOf(ForbiddenError);
     await service.removeMember(1, projectId, member.id);
-    await expect(service.assertProjectRole(projectId, 2, ["WORKER"])).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(service.assertProjectRole(projectId, 3, ["WORKER"])).rejects.toBeInstanceOf(ForbiddenError);
     await expect(service.removeMember(1, projectId, members.rows[0].id)).rejects.toBeInstanceOf(ConflictError);
   });
 
@@ -212,8 +231,30 @@ describe("ProjectService", () => {
 
   it("lists only active members for active project members", async () => {
     const projectId = await createOwnedProject();
-    await members.insert({ projectId, userId: 3, role: "WORKER", status: "REMOVED" });
+    await members.insert({ projectId, userId: 3, role: "WORKER", status: "REMOVED", companyMemberId: null });
     expect(await service.listProjectMembers(1, projectId)).toHaveLength(1);
     await expect(service.listProjectMembers(3, projectId)).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("allows only project owners and uninvited new accounts to create projects", async () => {
+    expect(await service.canCreateProject(88)).toBe(true);
+    const projectId = await createOwnedProject();
+    const invitation = await service.inviteMember(1, projectId, "guest@example.com", "COMPANY");
+    expect(await service.canCreateProject(2)).toBe(false);
+    await service.acceptInvitation(2, invitation.id);
+    expect(await service.canCreateProject(2)).toBe(false);
+    expect(await service.canCreateProject(1)).toBe(true);
+    await expect(service.createProject(2, "Another", "Street", "City", "2027-12-20")).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("scopes worker invitations and membership views to their sponsoring company", async () => {
+    const projectId = await createOwnedProject();
+    const companyInvitation = await service.inviteMember(1, projectId, "guest@example.com", "COMPANY");
+    const company = await service.acceptInvitation(2, companyInvitation.id);
+    const workerInvitation = await service.inviteMember(2, projectId, "worker@example.com", "WORKER");
+    const worker = await service.acceptInvitation(3, workerInvitation.id);
+    expect(worker.companyMemberId).toBe(company.id);
+    expect((await service.listProjectMembers(2, projectId)).map((member) => member.userId)).toEqual([2, 3]);
+    await expect(service.inviteMember(2, projectId, "worker@example.com", "WORKER")).rejects.toBeInstanceOf(ConflictError);
   });
 });

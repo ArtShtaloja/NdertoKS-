@@ -26,6 +26,8 @@ export interface ProjectMember {
   readonly role: ProjectRole;
   readonly status: MembershipStatus;
   readonly joinedAt: string;
+  /** COMPANY membership that sponsors a WORKER in this project. */
+  readonly companyMemberId: number | null;
 }
 
 /** Public invitation data returned by the ProjectsFacade. */
@@ -34,6 +36,7 @@ export interface Invitation {
   readonly projectId: number;
   readonly inviteeId: number;
   readonly role: ProjectRole;
+  readonly companyMemberId: number | null;
   readonly status: InvitationStatus;
   readonly createdAt: string;
   readonly acceptedAt: string | null;
@@ -41,6 +44,7 @@ export interface Invitation {
 
 /** The only interface other modules may use to access the projects module. */
 export interface IProjectsFacade {
+  canCreateProject(userId: number): Promise<boolean>;
   createProject(
     actorId: number,
     name: string,
@@ -54,7 +58,10 @@ export interface IProjectsFacade {
     projectId: number,
     email: string,
     role: ProjectRole,
+    companyMemberId?: number,
   ): Promise<Invitation>;
+
+  assignWorkerToCompany(actorId: number, projectId: number, workerMemberId: number, companyMemberId: number): Promise<void>;
 
   acceptInvitation(actorId: number, invitationId: number): Promise<ProjectMember>;
 

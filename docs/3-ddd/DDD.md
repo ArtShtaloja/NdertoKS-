@@ -39,8 +39,10 @@ classDiagram
     namespace business_projects {
         class IProjectsFacade {
             <<interface>>
+            +canCreateProject(userId) Promise~boolean~
             +createProject(actorId, name, address, municipality, plannedEndDate) Promise~Project~
-            +inviteMember(actorId, projectId, email, role) Promise~Invitation~
+            +inviteMember(actorId, projectId, email, role, companyMemberId?) Promise~Invitation~
+            +assignWorkerToCompany(actorId, projectId, workerMemberId, companyMemberId) Promise~void~
             +acceptInvitation(actorId, invitationId) Promise~ProjectMember~
             +revokeInvitation(actorId, invitationId) Promise~void~
             +removeMember(actorId, projectId, memberId) Promise~void~
@@ -86,6 +88,7 @@ classDiagram
             +role: ProjectRole
             +status: MembershipStatus
             +joinedAt: string
+            +companyMemberId: number?
         }
         class Invitation {
             <<interface>>
@@ -93,6 +96,7 @@ classDiagram
             +projectId: number
             +inviteeId: number
             +role: ProjectRole
+            +companyMemberId: number?
             +status: InvitationStatus
             +createdAt: string
             +acceptedAt: string?
@@ -187,7 +191,9 @@ classDiagram
 
 `Project`, `ProjectMember` dhe `Invitation` janë `interface` TypeScript që përcaktojnë format e objekteve të domenit të kthyera nga `IProjectsFacade`; zbatimi nuk ka klasa të veçanta domeni me sjellje. `ProjectRole`, `MembershipStatus` dhe `InvitationStatus` janë tipe union me vlerat e treguara në diagram. `ProjectService` zbaton rregullat dhe harton rekordet e shtresës së të dhënave në këto forma të tipizuara.
 
-`ProjectMember` përfshin emrin e llogarisë së përdoruesit. `ProjectMemberRepository` dhe `InvitationRepository` e marrin atë me lidhjen `project_members.user_id = users.id`; emri nuk ruhet kopje në tabelën e anëtarësisë.
+`ProjectMember` përfshin emrin e llogarisë së përdoruesit. `ProjectMemberRepository` dhe `InvitationRepository` e marrin atë me lidhjen `project_members.user_id = users.id`; emri nuk ruhet kopje në tabelën e anëtarësisë. `companyMemberId` lidh një anëtar `WORKER` me anëtarësinë aktive `COMPANY` në të njëjtin projekt; `Invitation.companyMemberId` ruan të njëjtën kompani sponsorizuese derisa ftesa të pranohet.
+
+**Politika e zbatimit për krijimin dhe firmat.** Llogaria pa anëtarësi aktive dhe pa ftesa të hapura mund të krijojë projektin e parë. Pronari aktiv mund të krijojë projekte të tjera. Një anëtar jo-pronar ose përdorues me ftesë të hapur nuk mund të krijojë projekt; pranimi i ftesës nuk ndryshon këtë të drejtë. Pronari fton kompani dhe arkitektë, ose fton punëtor në emër të një kompanie aktive. Kompania fton vetëm punëtorë dhe këta lidhen me anëtarësinë e kompanisë ftuese. Punëtori bëhet anëtar vetëm pasi pranon ftesën. Kompania sheh punëtorët e vet; A/B/C marrin anëtarësitë përmes `IProjectsFacade`, ndërsa C verifikon të njëjtën lidhje para caktimit të detyrës.
 
 `ProjectController` nxjerr `actorId` nga header-i `Authorization: Bearer <token>` me
 `AuthService.getCurrentUserId(token)` dhe ia kalon operacioneve të fasadës që veprojnë në emër të
@@ -205,10 +211,10 @@ në një transaksion.
 | **S – Gjendjet** | `ProjectMember.status` është `ACTIVE` ose `REMOVED`; `Invitation.status` është `INVITED` ose `REVOKED`. Krijimi i projektit bën krijuesin `OWNER/ACTIVE`; pranimi i ftesës krijon anëtarësinë `ACTIVE`, ndërsa largimi e kalon në `REMOVED`. |
 | **C – Bashkëpunimet** | `ProjectController` merr `actorId` nga JWT përmes `AuthService` dhe thërret vetëm `IProjectsFacade`; `ProjectsFacade` delegon te `ProjectService`. Shërbimi përdor tre repozitorët dhe publikon ngjarje përmes `EventBus`; njoftimet i trajton dëgjuesi i përbashkët. |
 | **R – Përgjegjësitë** | Krijon projektin; fton përdorues ekzistues; pranon ose tërheq ftesa; largon anëtarë; liston projektet, ftesat dhe anëtarët; kontrollon rolet për A, B dhe C. |
-| **I – Ndërfaqja** | `IProjectsFacade` ekspozon nëntë operacionet e SAD §4.2. Operacionet që kryhen në emër të përdoruesit marrin `actorId` si parametrin e parë; `assertProjectRole(projectId, userId, roles): Promise<void>` është asinkron dhe përdoret nga modulet e tjera. Projekti që mungon jep `NotFoundError`; anëtarësia joaktive ose roli i palejuar jep `ForbiddenError`. |
-| **P – Vetitë** | Vetëm pronari aktiv fton, tërheq ftesa ose largon anëtarë. Roli `OWNER` nuk jepet përmes ftesës dhe pronari nuk mund të largohet. Qasje jep vetëm anëtarësia `ACTIVE` me rolin e kërkuar; roli është i kufizuar në projektin përkatës. |
+| **I – Ndërfaqja** | `IProjectsFacade` ekspozon njëmbëdhjetë operacionet e SAD §4.2 dhe shtesat e politikës së projektit. Operacionet që kryhen në emër të përdoruesit marrin `actorId` si parametrin e parë; `assertProjectRole(projectId, userId, roles): Promise<void>` është asinkron dhe përdoret nga modulet e tjera. Projekti që mungon jep `NotFoundError`; anëtarësia joaktive ose roli i palejuar jep `ForbiddenError`. |
+| **P – Vetitë** | Pronari aktiv fton COMPANY/ARCHITECT dhe mund të ftojë WORKER për një kompani aktive; kompania fton vetëm WORKER për vete dhe mund të tërheqë vetëm ftesat e veta të punëtorëve. Vetëm pronari cakton firmën e një punëtori dhe largon anëtarë; kompania nuk largohet derisa punëtorët e saj aktivë të ricaktohen ose largohen. Roli `OWNER` nuk jepet përmes ftesës dhe pronari nuk mund të largohet. Qasje jep vetëm anëtarësia `ACTIVE` me rolin e kërkuar; roli është i kufizuar në projektin përkatës. |
 | **T – Kalimet** | `createProject` krijon `OWNER/ACTIVE`; `inviteMember` krijon ftesë `INVITED`; `acceptInvitation` vendos `acceptedAt` dhe krijon anëtarësinë `ACTIVE`; `revokeInvitation` kalon `INVITED → REVOKED`; `removeMember` kalon `ACTIVE → REMOVED`. Kalimet që nuk janë në tabelë refuzohen. |
-| **R – Marrëdhëniet** | `Project` ka anëtarësitë dhe ftesat e veta. `ProjectMember` ruan `userId`, `name`, `projectId`, rolin dhe gjendjen; `Invitation` ruan `inviteeId`, `projectId`, rolin dhe gjendjen; `User` është koncept i përbashkët dhe D nuk menaxhon autentifikimin. Modulet A, B dhe C thërrasin vetëm `assertProjectRole`; D nuk thërret modulet e tyre. |
+| **R – Marrëdhëniet** | `Project` ka anëtarësitë dhe ftesat e veta. `ProjectMember` ruan `userId`, `name`, `projectId`, rolin, gjendjen dhe `companyMemberId` për punëtorin; `Invitation` ruan `inviteeId`, `projectId`, rolin dhe kompaninë sponsorizuese; `User` është koncept i përbashkët dhe D nuk menaxhon autentifikimin. Modulet A, B dhe C thërrasin vetëm `IProjectsFacade`; D nuk thërret modulet e tyre. |
 
 ### 1.2 Moduli A: Fazat & Aprovimi
 <!-- Owner: A -->
@@ -950,12 +956,13 @@ classDiagram
     }
     class TaskFactory {
         <<factory>>
-        +createNormalTask(phaseId, title, description, deadline, assigneeId)
-        +createCorrectionTask(event)
+        +createNormalTask(phaseId, title, description, deadline, assigneeId, companyMemberId)
+        +createCorrectionTask(event, deadline)
     }
     class Task {
         +id
         +phaseId
+        +companyMemberId: number?
         +title
         +description
         +deadline
@@ -979,6 +986,15 @@ classDiagram
     }
     class PhaseApprovedHandler {
         +handle(event)
+    }
+    class ProjectMemberRemovedHandler {
+        +handle(event)
+    }
+    class ProjectWorkerCompanyChangedHandler {
+        +handle(event)
+    }
+    class TaskFilePhotoVerifier {
+        +assertBelongsToProject(photoIds, projectId)
     }
     class ProjectsFacade {
         <<shared, owned by D>>
@@ -1012,31 +1028,37 @@ classDiagram
     TaskService --> TaskFactory : creates tasks
     TaskService ..> ProjectsFacade : checks project roles
     TaskService ..> FileStorage : references uploaded photos
+    TaskService --> TaskFilePhotoVerifier : validates evidence
+    TaskFilePhotoVerifier ..> FileStorage : verifies project ownership
     TaskService ..> EventBus : publishes task events
     EventBus ..> CorrectionRequestedHandler : dispatches
     EventBus ..> PhaseApprovedHandler : dispatches
+    EventBus ..> ProjectMemberRemovedHandler : dispatches
+    EventBus ..> ProjectWorkerCompanyChangedHandler : dispatches
     CorrectionRequestedHandler --> TaskService : requests correction task
+    ProjectMemberRemovedHandler --> TaskService : releases worker assignment
+    ProjectWorkerCompanyChangedHandler --> TaskService : releases old company tasks
     PhaseApprovedHandler --> TaskRepository : records phase closure
     Task "1" --> "0..*" Photo : evidence via photoIds
     Document <|-- Photo
     TaskRepository ..> Task : persists
 ```
 
-`Task` dhe `Photo` janë konceptet e modulit C; `Photo` trashëgon nga `Document` i përbashkët dhe skedari ruhet përmes `FileStorage`. `overdue` nuk ruhet si gjendje: llogaritet nga `deadline` dhe `status` gjatë leximit. `markPhaseApproved` ruan projeksionin e ngjarjes në të dhënat e modulit `tasks`, që ndalimi i krijimit të detyrave të mbetet pas rinisjes së serverit.
+`Task` dhe `Photo` janë konceptet e modulit C; `Photo` trashëgon nga `Document` i përbashkët dhe skedari ruhet përmes `FileStorage`. `Task.companyMemberId` e lidh detyrën me firmën që e krijoi, edhe kur ende nuk ka punëtor të caktuar. Detyra `CORRECTION` nis pa firmë dhe mund të merret nga një kompani kur cakton punëtorin. `overdue` nuk ruhet si gjendje: llogaritet nga `deadline` dhe `status` gjatë leximit. `markPhaseApproved` ruan projeksionin e ngjarjes në të dhënat e modulit `tasks`, që ndalimi i krijimit të detyrave të mbetet pas rinisjes së serverit.
 
 #### DeSCRIPTR
 
 | Pjesa | Përshkrimi i modulit C |
 |---|---|
-| **S – Gjendjet** | `Task.status` është `TODO`, `IN_PROGRESS` ose `DONE`; `Task.type` është `NORMAL` ose `CORRECTION`. Detyra `DONE` ka të paktën një fotografi dëshmuese. `overdue` është vlerë e llogaritur dhe nuk ndryshon statusin. Faza e aprovuar nuk pranon detyra të reja. |
-| **C – Bashkëpunimet** | `TaskController` thërret `TasksFacade`, e cila delegon te `TaskService`. Shërbimi përdor `ProjectsFacade.assertProjectRole`, `FileStorage` dhe `EventBus`. `CorrectionRequestedHandler` kërkon krijimin e detyrës korrigjuese; `PhaseApprovedHandler` shënon fazën të mbyllur për krijime të reja. Moduli A merr `getPhaseTaskSummary`; njoftimet reagojnë ndaj `TaskAssigned` dhe `TaskCompleted`. |
-| **R – Përgjegjësitë** | Krijon, cakton dhe përditëson detyrat; liston detyrat e punëtorit dhe të fazës; llogarit `overdue`; jep përmbledhjen për A; ruan lidhjet me fotografitë; krijon detyrë `CORRECTION` kur merr `CorrectionRequested`. |
+| **S – Gjendjet** | `Task.status` është `TODO`, `IN_PROGRESS` ose `DONE`; `Task.type` është `NORMAL` ose `CORRECTION`. Detyra mban `companyMemberId` opsional për firmën përgjegjëse dhe `assigneeId` opsional për punëtorin. Detyra `DONE` ka të paktën një fotografi dëshmuese të verifikuar se i përket projektit. `overdue` është vlerë e llogaritur dhe nuk ndryshon statusin. Faza e aprovuar nuk pranon detyra të reja ose caktime të reja. |
+| **C – Bashkëpunimet** | `TaskController` thërret `TasksFacade`, e cila delegon te `TaskService`. Shërbimi përdor `ProjectsFacade.assertProjectRole`, shërbimin e përbashkët të dokumenteve dhe `EventBus`. Pronari/arkitekti lexojnë të gjitha detyrat; kompania kufizohet te detyrat e firmës së vet, punëtori te detyrat e caktuara atij. `CorrectionRequestedHandler` kërkon krijimin e detyrës korrigjuese; `PhaseApprovedHandler` shënon fazën të mbyllur për krijime e caktime të reja; handler-at e anëtarësisë lirojnë caktimet kur punëtori largohet ose transferohet. Moduli A merr `getPhaseTaskSummary`; njoftimet reagojnë ndaj `TaskAssigned` dhe `TaskCompleted`. |
+| **R – Përgjegjësitë** | Krijon, cakton dhe përditëson detyrat; liston detyrat e punëtorit dhe të fazës; lejon pamjen e projektit duke bashkuar listat e fazave dhe filtrimin sipas fazës; llogarit `overdue`; jep përmbledhjen për A; ruan lidhjet me fotografitë; krijon detyrë `CORRECTION` kur merr `CorrectionRequested`. |
 | **I – Ndërfaqja** | `TasksFacade` ekspozon gjashtë operacionet e përcaktuara në SAD §4.5. Operacionet për `CorrectionRequested` dhe `PhaseApproved` janë trajtim i brendshëm i ngjarjeve, jo metoda të reja të fasadës. |
-| **P – Vetitë** | Vetëm kompania mund të krijojë/caktojë detyra; vetëm punëtori i caktuar ose kompania mund ta ndryshojë statusin. `DONE` kërkon fotografi të ngarkuar. Leximi dhe ndryshimi i detyrës kufizohet te anëtarët e autorizuar të projektit. `overdue = deadline < now && status != DONE`. |
-| **T – Kalimet** | `TODO → IN_PROGRESS` nga punëtori i caktuar; `IN_PROGRESS → DONE` kur ka së paku një foto; `DONE → IN_PROGRESS` nga kompania kur e rihap. `CorrectionRequested` krijon detyrë `CORRECTION/TODO`; `PhaseApproved` regjistrohet si mbyllje e fazës për krijime të reja. Kalimet e tjera të statusit refuzohen. |
-| **R – Marrëdhëniet** | `Task` i përket një `Phase` dhe mund t’i caktohet një `User` me rol `WORKER`; `Photo` dëshmon punën e detyrës. C thërret D vetëm përmes `ProjectsFacade` dhe reagon ndaj ngjarjeve të A-së përmes `EventBus`; A thërret C vetëm përmes `TasksFacade`. Klasat ndjekin paketat `presentation/tasks`, `business/tasks` dhe `data/tasks`. |
+| **P – Vetitë** | Kompania krijon detyra vetëm për anëtarët WORKER të firmës së vet; detyra lidhet me kompaninë edhe para caktimit. Kompania sheh detyrat e veta; punëtori sheh vetëm detyrat e caktuara atij dhe të lidhura me firmën ku është anëtar aktiv; OWNER/ARCHITECT shohin të gjitha detyrat e projektit. `DONE` kërkon fotografi të ngarkuar që i përket projektit. `overdue = deadline < now && status != DONE`. |
+| **T – Kalimet** | `TODO → IN_PROGRESS` nga punëtori i caktuar; `IN_PROGRESS → DONE` kur ka së paku një foto; `DONE → IN_PROGRESS` nga kompania kur e rihap. `CorrectionRequested` krijon detyrë `CORRECTION/TODO` me afat shtatëditor; `PhaseApproved` regjistrohet si mbyllje e fazës për krijime dhe caktime të reja. Kalimet e tjera të statusit refuzohen. |
+| **R – Marrëdhëniet** | `Task` i përket një `Phase`, lidhet me një anëtarësi `COMPANY` dhe mund t’i caktohet një `User` me rol `WORKER` të së njëjtës firmë; `Photo` dëshmon punën e detyrës. C thërret D vetëm përmes `ProjectsFacade` dhe reagon ndaj ngjarjeve të A-së e D-së përmes `EventBus`; A thërret C vetëm përmes `TasksFacade`. |
 
-**Pika për bashkërendim para kodimit:** `TasksFacade` merr `phaseId`, ndërsa `ProjectsFacade.assertProjectRole` kërkon `projectId`. Kontrata e miratuar nuk përcakton ende si e merr C `projectId` nga faza; Personat A dhe C duhet të dakordojnë zgjidhjen pa ndryshuar vetë kontratat e fasadave. Po ashtu, SAD/plan-i kërkon afat parazgjedhur për detyrën korrigjuese, por nuk cakton numër ditësh; vlera duhet dakorduar para implementimit.
+**Vendimet e zbatimit:** `TasksFacade` merr `phaseId`, ndërsa kontrolli i rolit kërkon `projectId`; C e lexon kontekstin e fazës vetëm përmes `TaskRepository`, pa varësi nga kodi i A-së. Afati parazgjedhur i detyrës korrigjuese është shtatë ditë. Pamja e pronarit në nivel projekti përbëhet nga listat e detyrave të fazave, sepse fasada ofron leximin e detyrave për fazë; secila kërkesë kontrollon qasjen e rolit në backend.
 
 ## 2. Niveli i ulët
 
@@ -1158,14 +1180,16 @@ Pas çdo operacioni vlejnë edhe këto rregulla:
 
 | Operacioni | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Krijo projekt | `createProject(actorId, name, address, municipality, plannedEndDate): Project` | Kontrolluesi ka verifikuar JWT dhe ka dhënë `actorId`; fushat e tekstit nuk janë bosh dhe data është ISO e sotme ose e ardhshme | Krijohet projekti me `startDate` të ditës aktuale; `actorId` krijohet si `OWNER/ACTIVE`. |
-| Fto anëtar | `inviteMember(actorId, projectId, email, role): Invitation` | Projekti ekziston; `actorId` është pronar aktiv; `email` i përket një përdoruesi ekzistues; `role` është `COMPANY`, `ARCHITECT` ose `WORKER`; përdoruesi nuk është anëtar aktiv | Krijohet ftesa `INVITED`; pas ruajtjes publikohet `ProjectInvitationCreated(projectId, invitationId, inviteeId, role)`. |
+| Kontrollo krijimin | `canCreateProject(userId): boolean` | Përdoruesi është i autentikuar | Kthen `true` për pronar aktiv ose llogari pa anëtarësi dhe pa ftesa të hapura; të tjerëve u refuzohet krijimi. |
+| Krijo projekt | `createProject(actorId, name, address, municipality, plannedEndDate): Project` | Kontrolluesi ka verifikuar JWT dhe ka dhënë `actorId`; `canCreateProject(actorId)` është true; fushat nuk janë bosh dhe data është ISO e sotme ose e ardhshme | Krijohet projekti me `startDate` të ditës aktuale; `actorId` krijohet si `OWNER/ACTIVE`. |
+| Fto anëtar | `inviteMember(actorId, projectId, email, role, companyMemberId?): Invitation` | Pronari fton `COMPANY`/`ARCHITECT` ose `WORKER` për kompani aktive; kompania fton vetëm `WORKER` të vet; email-i i përket llogarisë ekzistuese dhe përdoruesi nuk është anëtar aktiv | Krijohet ftesa `INVITED`; punëtori ruan kompaninë sponsorizuese dhe pas pranimit krijohet si `WORKER` me atë `companyMemberId`. |
+| Cakto firmën | `assignWorkerToCompany(actorId, projectId, workerMemberId, companyMemberId): void` | Thirrësi është pronar aktiv; anëtari i punëtorit dhe i kompanisë janë aktive dhe i përkasin të njëjtit projekt | Përditësohet `companyMemberId` i punëtorit; refuzohet nëse anëtarësitë kanë ndryshuar. |
 | Prano ftesën | `acceptInvitation(actorId, invitationId): ProjectMember` | Ftesa ekziston; `actorId` përputhet me të ftuarin; ftesa është `INVITED` dhe e papranuar | Në një transaksion ftesa shënohet me `acceptedAt` dhe krijohet anëtarësia `ACTIVE` me rolin e ftesës; pas commit-it publikohet `ProjectMemberAdded(projectId, ownerId, userId, role)`. |
-| Tërhiq ftesën | `revokeInvitation(actorId, invitationId): void` | Ftesa ekziston; projekti ekziston; `actorId` është pronari aktiv; ftesa është `INVITED` dhe e papranuar | Ftesa kalon kushtimisht në `REVOKED`; i ftuari nuk fiton qasje. |
+| Tërhiq ftesën | `revokeInvitation(actorId, invitationId): void` | Ftesa ekziston; `actorId` është pronar aktiv ose kompania sponsorizuese; ftesa është `INVITED` dhe e papranuar | Ftesa kalon kushtimisht në `REVOKED`; i ftuari nuk fiton qasje. |
 | Largo anëtarin | `removeMember(actorId, projectId, memberId): void` | Projekti ekziston; `actorId` është pronari aktiv; anëtari i synuar ekziston në projekt, është `ACTIVE` dhe nuk është pronari | Anëtarësia kalon kushtimisht në `REMOVED`; kontrolli i radhës përmes `assertProjectRole` refuzohet. |
 | Listo projektet e mia | `listMyProjects(userId): Project[]` | Përdoruesi i kyçur përputhet me `userId` | Kthehen vetëm projektet me anëtarësi `ACTIVE` për atë përdorues; të dhënat nuk ndryshojnë. |
 | Listo ftesat e mia | `listMyInvitations(userId): Invitation[]` | Përdoruesi i kyçur përputhet me `userId` | Kthehen vetëm ftesat `INVITED` për atë përdorues; të dhënat nuk ndryshojnë. |
-| Listo anëtarët | `listProjectMembers(actorId, projectId): ProjectMember[]` | Projekti ekziston; `actorId` është anëtar aktiv i projektit | Kthehen vetëm anëtarësitë `ACTIVE`, me emrat e përdoruesve dhe rolet e tyre; të dhënat nuk ndryshojnë. |
+| Listo anëtarët | `listProjectMembers(actorId, projectId): ProjectMember[]` | Projekti ekziston; `actorId` është anëtar aktiv i projektit | OWNER/ARCHITECT shohin ekipin; COMPANY sheh veten dhe punëtorët e vet; WORKER sheh veten dhe kompaninë e vet; të dhënat nuk ndryshojnë. |
 | Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): Promise<void>` | Projekti ekziston; `roles` përmban të paktën një rol të vlefshëm | Premtimi përfundon vetëm nëse `userId` është anëtar `ACTIVE` me një nga rolet e kërkuara; projekti i munguar jep `NotFoundError`, ndërsa anëtarësia ose roli i palejuar jep `ForbiddenError`. |
 
 #### BudgetService
@@ -1188,9 +1212,9 @@ Pas çdo operacioni vlejnë edhe këto rregulla:
 
 | Operacioni | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Krijo detyrë | `createTask(phaseId, title, description, deadline, assigneeId?): Task` | Thirrësi është `COMPANY`; faza nuk është e aprovuar/mbyllur; nëse caktohet punëtor, ai është anëtar aktiv me rolin `WORKER` | Ruhet detyra `NORMAL/TODO`; publikohet `TaskAssigned` nëse ka `assigneeId` |
-| Cakto punëtor | `assignTask(taskId, workerId): void` | Detyra ekziston; thirrësi është `COMPANY`; punëtori është anëtar aktiv i projektit me rolin `WORKER` | Ruhet caktimi i punëtorit; publikohet `TaskAssigned(taskId, workerId)` |
-| Ndrysho statusin | `updateStatus(taskId, status, photoIds?): void` | Detyra ekziston; thirrësi është punëtori i caktuar ose `COMPANY`; kalimi lejohet; për `DONE` ekziston së paku një foto e ngarkuar | Ruhet statusi dhe lidhja me fotot; për `DONE` publikohet `TaskCompleted(taskId, phaseId)` |
+| Krijo detyrë | `createTask(phaseId, title, description, deadline, assigneeId?): Task` | Thirrësi është `COMPANY`; faza nuk është e aprovuar/mbyllur; nëse caktohet punëtor, ai është anëtar aktiv `WORKER` i kompanisë thirrëse në projekt | Ruhet detyra `NORMAL/TODO` me `companyMemberId`; publikohet `TaskAssigned` nëse ka `assigneeId` |
+| Cakto punëtor | `assignTask(taskId, workerId): void` | Detyra ekziston dhe i përket firmës thirrëse; thirrësi është `COMPANY`; punëtori është anëtar aktiv `WORKER` i së njëjtës firmë në projekt | Ruhet caktimi i punëtorit dhe firma përgjegjëse; publikohet `TaskAssigned(taskId, workerId)` |
+| Ndrysho statusin | `updateStatus(taskId, status, photoIds?): void` | Detyra ekziston; thirrësi është punëtori i caktuar me lidhje aktive me firmën e detyrës ose `COMPANY` përgjegjëse; kalimi lejohet; për `DONE` ekziston së paku një foto e ngarkuar | Ruhet statusi dhe lidhja me fotot; për `DONE` publikohet `TaskCompleted(taskId, phaseId)` |
 | Listo detyrat e mia | `getMyTasks(workerId): Task[]` | `workerId` i përket përdoruesit të kyçur | Kthehen vetëm detyrat e caktuara atij punëtori, sipas afatit në rritje; `overdue` llogaritet gjatë leximit |
 | Përmbledh detyrat e fazës | `getPhaseTaskSummary(phaseId): { total, done, open, overdue }` | Faza ekziston | Kthehen numri total, të përfunduara, të hapura dhe të vonuara; përdoret nga A për dorëzimin dhe pamjen e fazës |
 | Listo detyrat e fazës | `getPhaseTasks(phaseId): Array<Task & { overdue: boolean }>` | Faza ekziston; thirrësi është anëtar aktiv i projektit | Kthehen detyrat e fazës me `overdue` të llogaritur nga afati dhe statusi |
@@ -1232,7 +1256,7 @@ Varësitë ndjekin drejtimin `presentation → business → data`. Modulet e tje
 <!-- Owner: D -->
 
 `index.ts` krijon dhe eksporton `projectsFacade`, hyrjen e vetme publike të modulit `projects`;
-`ProjectsFacade` zbaton `IProjectsFacade` dhe delegon nëntë operacionet te `ProjectService`, pa mbajtur rregulla biznesi ose qasje
+`ProjectsFacade` zbaton `IProjectsFacade` dhe delegon njëmbëdhjetë operacionet te `ProjectService`, pa mbajtur rregulla biznesi ose qasje
 drejtpërdrejt në databazë. `ProjectController` e përdor për rrugët e projektit dhe të anëtarësisë;
 modulet A, B dhe C e përdorin vetëm për `assertProjectRole(projectId, userId, roles): Promise<void>`.
 
@@ -1367,6 +1391,8 @@ fusha `type`:
 export type DomainEvent =
   | { type: "ProjectInvitationCreated"; projectId: number; invitationId: number; inviteeId: number; role: "COMPANY" | "ARCHITECT" | "WORKER" }
   | { type: "ProjectMemberAdded"; projectId: number; ownerId: number; userId: number; role: "COMPANY" | "ARCHITECT" | "WORKER" }
+  | { type: "ProjectMemberRemoved"; projectId: number; memberId: number; userId: number; role: "COMPANY" | "ARCHITECT" | "WORKER" }
+  | { type: "ProjectWorkerCompanyChanged"; projectId: number; workerId: number; fromCompanyMemberId: number?; toCompanyMemberId: number }
   | { type: "PhaseSubmitted"; phaseId: number; projectId: number }
   | { type: "PhaseApproved"; phaseId: number; projectId: number; ownerId: number }
   | { type: "CorrectionRequested"; phaseId: number; projectId: number; comment: string }
@@ -1436,6 +1462,8 @@ të çdo moduli. `NotificationService` (B) abonohet në të njëjtën mënyrë.
 |---|---|---|
 | `ProjectInvitationCreated` | D | `NotificationService` |
 | `ProjectMemberAdded` | D | `NotificationService` |
+| `ProjectMemberRemoved` | D | `ProjectMemberRemovedHandler` (C) |
+| `ProjectWorkerCompanyChanged` | D | `ProjectWorkerCompanyChangedHandler` (C) |
 | `PhaseSubmitted` | A | `NotificationService` |
 | `PhaseApproved` | A | `PhaseApprovedHandler` (B), `PhaseApprovedHandler` (C), `NotificationService` |
 | `CorrectionRequested` | A | `CorrectionRequestedHandler` (C), `NotificationService` |
@@ -1567,16 +1595,16 @@ shtohet ose zëvendësohet një strategji pa ndryshuar `ExpenseRepository` ose r
 ### 4.8 Factory: detyrat
 <!-- Owner: C -->
 
-`TaskFactory` centralizon krijimin e dy llojeve të detyrave. `createNormalTask(...)` krijon objekt me `type = NORMAL` dhe `status = TODO`; `createCorrectionTask(event)` krijon `CORRECTION/TODO`, kopjon `phaseId` dhe komentin e pronarit nga `CorrectionRequested`, dhe përdor afatin e parazgjedhur të dakorduar nga ekipi. Fabrika vetëm ndërton objektin: `TaskService` verifikon rregullat, e ruan përmes `TaskRepository` dhe publikon eventet përkatëse. Kështu logjika e krijimit nuk përsëritet në endpoint dhe handler.
+`TaskFactory` centralizon krijimin e dy llojeve të detyrave. `createNormalTask(...)` krijon objekt me `type = NORMAL`, `status = TODO` dhe firmën përgjegjëse (`companyMemberId`); `createCorrectionTask(event, deadline)` krijon `CORRECTION/TODO`, kopjon `phaseId` dhe komentin e pronarit nga `CorrectionRequested`, dhe merr afatin e llogaritur nga `TaskService`. Fabrika vetëm ndërton objektin: `TaskService` verifikon rregullat, e ruan përmes `TaskRepository` dhe publikon eventet përkatëse. Kështu logjika e krijimit nuk përsëritet në endpoint dhe handler.
 
 ## 5. Arsyetimi i dizajnit të detajuar
 <!-- Owner: C -->
 
-Problemi kryesor i modulit C është ndjekja e punës konkrete në secilën fazë: kompania e ndan punën në detyra, cakton punëtorë dhe afate, ndërsa punëtori raporton përfundimin me fotografi. Kufizimet janë ndarja në module, kontrolli i roleve përmes `ProjectsFacade`, ruajtja e fotove përmes shërbimit të përbashkët dhe përdorimi i ngjarjeve të miratuara.
+Problemi kryesor i modulit C është ndjekja e punës konkrete në secilën fazë: kompania e ndan punën në detyra, cakton vetëm punëtorët e lidhur me firmën e saj dhe vendos afatet; punëtori raporton përfundimin me fotografi. Pronari dhe arkitekti kanë pamje leximi në të gjitha detyrat e projektit, ndërsa kompania dhe punëtori kufizohen sipas firmës dhe caktimit përkatës. Kufizimet zbatohen në backend përmes `ProjectsFacade` dhe lidhjes së anëtarësisë, ruajtja e fotove bëhet përmes shërbimit të përbashkët të dokumenteve dhe modulet komunikojnë me ngjarjet e miratuara.
 
 U shqyrtua ruajtja e `overdue` si status, një proces periodik që e ndryshon statusin, ose llogaritja gjatë leximit. Zgjidhet llogaritja nga afati dhe statusi në çdo lexim: shmanget statusi i dyfishtë dhe nuk ka vonesë të procesit periodik. Për detyrat korrigjuese u shqyrtua thirrja e drejtpërdrejtë e modulit C nga A; zgjidhet `CorrectionRequested` në `EventBus`, që A të mos varet nga `TaskService`. `TaskFactory` ndan krijimin e detyrës normale nga ajo korrigjuese, ndërsa `TaskService` mbetet përgjegjëse për validimin dhe ruajtjen.
 
-Fotot nuk ruhen si skedarë brenda modulit `tasks`; ato ngarkohen nga shërbimi i përbashkët dhe `Task` ruan vetëm identifikuesit e provave. Ngjarja `PhaseApproved` duhet të ruhet si projeksion i fazës së mbyllur në të dhënat e C-së, që rregulli të mbijetojë rinisjen e serverit. Para kodimit, A dhe C duhet të dakordojnë mënyrën si C merr `projectId` për kontrollin e rolit; ekipi duhet gjithashtu të caktojë afatin numerik të parazgjedhur të detyrës korrigjuese.
+Fotot nuk ruhen si skedarë brenda modulit `tasks`; ato ngarkohen dhe lexohen përmes shërbimit të dokumenteve të projektit, ndërsa `Task` ruan vetëm identifikuesit e provave. C lexon `projectId` dhe statusin e fazës nga tabela `phases` vetëm përmes `TaskRepository`, pa importuar kodin ose fasadën e A-së. `PhaseApproved` ruhet si mbyllje e fazës në të dhënat e C-së, që ndalimi i krijimit dhe caktimit të detyrave të mbijetojë rinisjen e serverit. Afati i parazgjedhur i detyrës korrigjuese është shtatë ditë nga marrja e ngjarjes `CorrectionRequested`.
 
 ## 6. Fjalori
 <!-- Owner: A. Albanian term · English term · meaning. -->

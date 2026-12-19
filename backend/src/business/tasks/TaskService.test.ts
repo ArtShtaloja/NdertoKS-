@@ -5,6 +5,8 @@ import { TaskFactory } from "./TaskFactory.js";
 import { TaskService } from "./TaskService.js";
 import { CorrectionRequestedHandler } from "./CorrectionRequestedHandler.js";
 import { PhaseApprovedHandler } from "./PhaseApprovedHandler.js";
+import { ProjectMemberRemovedHandler } from "./ProjectMemberRemovedHandler.js";
+import { ProjectWorkerCompanyChangedHandler } from "./ProjectWorkerCompanyChangedHandler.js";
 import type { TaskRecord } from "../../data/tasks/TaskRecord.js";
 
 function makeService() {
@@ -16,9 +18,16 @@ function makeService() {
     insert: vi.fn(async (record: Omit<TaskRecord, "id">) => ({ id: 41, ...record })),
     update: vi.fn(),
     markPhaseApproved: vi.fn(),
+    unassignWorkerTasks: vi.fn().mockResolvedValue(undefined),
+    unassignWorkerTasksOutsideCompany: vi.fn().mockResolvedValue(undefined),
     isPhaseApproved: vi.fn().mockResolvedValue(false),
   };
-  const projects = { assertProjectRole: vi.fn().mockResolvedValue(undefined) };
+  const projects = {
+    assertProjectRole: vi.fn().mockResolvedValue(undefined),
+    listProjectMembers: vi.fn().mockResolvedValue([
+      { id: 5, projectId: 12, userId: 7, name: "Company A", role: "COMPANY", status: "ACTIVE", joinedAt: "2026-12-19", companyMemberId: null },
+    ]),
+  };
   const bus = { publish: vi.fn().mockResolvedValue(undefined) };
   const photos = { photoProofRequired: false, assertPhotosBelongToProject: vi.fn().mockResolvedValue(undefined) };
   const service = new TaskService(
@@ -62,5 +71,33 @@ describe("TaskService", () => {
     await handler.handle({ type: "PhaseApproved", phaseId: 3, projectId: 12, ownerId: 8 });
 
     expect(repository.markPhaseApproved).toHaveBeenCalledWith(3);
+  });
+
+  it("rejects assigning a worker who belongs to another company", async () => {
+    const { service, projects, repository } = makeService();
+    projects.listProjectMembers.mockResolvedValue([
+      { id: 5, projectId: 12, userId: 7, name: "Company A", role: "COMPANY", status: "ACTIVE", joinedAt: "2026-12-19", companyMemberId: null },
+      { id: 6, projectId: 12, userId: 9, name: "Worker B", role: "WORKER", status: "ACTIVE", joinedAt: "2026-12-19", companyMemberId: 99 },
+    ]);
+
+    await expect(TaskActorContext.run(7, () => service.createTask(3, "Work", "", "2026-12-20", 9)))
+      .rejects.toBeInstanceOf(ForbiddenError);
+    expect(repository.insert).not.toHaveBeenCalled();
+  });
+
+  it("keeps a removed worker's tasks with the company and releases the assignee", async () => {
+    const { service, repository } = makeService();
+    const handler = new ProjectMemberRemovedHandler(service);
+    await handler.handle({ type: "ProjectMemberRemoved", projectId: 12, memberId: 6, userId: 9, role: "WORKER" });
+    expect(repository.unassignWorkerTasks).toHaveBeenCalledWith(12, 9);
+    await handler.handle({ type: "ProjectMemberRemoved", projectId: 12, memberId: 7, userId: 10, role: "ARCHITECT" });
+    expect(repository.unassignWorkerTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases old-company tasks when an owner transfers a worker", async () => {
+    const { service, repository } = makeService();
+    const handler = new ProjectWorkerCompanyChangedHandler(service);
+    await handler.handle({ type: "ProjectWorkerCompanyChanged", projectId: 12, workerId: 9, fromCompanyMemberId: 5, toCompanyMemberId: 8 });
+    expect(repository.unassignWorkerTasksOutsideCompany).toHaveBeenCalledWith(12, 9, 8);
   });
 });
