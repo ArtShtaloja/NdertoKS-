@@ -12,6 +12,14 @@ JOIN users u ON u.email = fixture.email
 JOIN projects p ON p.name = 'Ndërtimi i objektit banesor “Dardania”'
 WHERE NOT EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = p.id AND pm.user_id = u.id);
 
+UPDATE project_members worker
+INNER JOIN (
+    SELECT project_id, MIN(id) AS company_member_id FROM project_members
+    WHERE role = 'COMPANY' AND status = 'ACTIVE' GROUP BY project_id HAVING COUNT(*) = 1
+) company ON company.project_id = worker.project_id
+SET worker.company_member_id = company.company_member_id
+WHERE worker.role = 'WORKER' AND worker.status = 'ACTIVE' AND worker.company_member_id IS NULL;
+
 INSERT INTO documents (project_id, uploaded_by, original_name, stored_name, mime_type, category, size_bytes)
 SELECT p.id, u.id, fixture.original_name, fixture.stored_name, 'image/jpeg', 'PHOTO', fixture.size_bytes
 FROM (SELECT 'Pamja e objektit.jpg' AS original_name, 'dardania-cover.jpg' AS stored_name, 2308689 AS size_bytes
@@ -43,11 +51,25 @@ INSERT INTO tasks (phase_id, title, description, deadline, status, type, assigne
 SELECT ph.id, fixture.title, fixture.description, fixture.deadline, fixture.status, fixture.type, u.id
 FROM (SELECT 'Kontrollo armaturën në katin e dytë' AS title, 'Verifiko lidhjet dhe dimensionet e armaturës para betonimit.' AS description, '2026-12-20' AS deadline, 'IN_PROGRESS' AS status, 'NORMAL' AS type, 'Konstruksioni' AS phase_name, 'worker@ndertoks.test' AS email
       UNION ALL SELECT 'Përfundo kontrollin e kallëpeve', 'Kontrollo që kallëpet të jenë të fiksuara dhe të pastra.', '2026-12-22', 'TODO', 'NORMAL', 'Konstruksioni', 'worker@ndertoks.test'
-      UNION ALL SELECT 'Aprovo planin e instalimeve', 'Kontrollo planin e instalimeve para nisjes së fazës.', '2027-01-15', 'TODO', 'NORMAL', 'Instalimet', 'architect@ndertoks.test') fixture
+      UNION ALL SELECT 'Aprovo planin e instalimeve', 'Kontrollo planin e instalimeve para nisjes së fazës.', '2027-01-15', 'TODO', 'NORMAL', 'Instalimet', 'worker@ndertoks.test') fixture
 JOIN projects p ON p.name = 'Ndërtimi i objektit banesor “Dardania”'
 JOIN phases ph ON ph.project_id = p.id AND ph.name = fixture.phase_name
 JOIN users u ON u.email = fixture.email
 WHERE NOT EXISTS (SELECT 1 FROM tasks t WHERE t.phase_id = ph.id AND t.title = fixture.title);
+
+UPDATE tasks t
+JOIN phases ph ON ph.id = t.phase_id
+JOIN projects p ON p.id = ph.project_id AND p.name = 'Ndërtimi i objektit banesor “Dardania”'
+JOIN users worker ON worker.email = 'worker@ndertoks.test'
+SET t.assignee_id = worker.id
+WHERE t.title = 'Aprovo planin e instalimeve' AND ph.name = 'Instalimet';
+
+UPDATE tasks t
+JOIN phases ph ON ph.id = t.phase_id
+JOIN projects p ON p.id = ph.project_id AND p.name = 'Ndërtimi i objektit banesor “Dardania”'
+JOIN project_members worker ON worker.project_id = p.id AND worker.user_id = t.assignee_id
+SET t.company_member_id = worker.company_member_id
+WHERE t.company_member_id IS NULL AND worker.role = 'WORKER' AND worker.status = 'ACTIVE';
 
 INSERT INTO phase_budgets (phase_id, planned_amount_cents, status)
 SELECT ph.id, fixture.amount_cents, 'OPEN'

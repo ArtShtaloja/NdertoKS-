@@ -19,12 +19,14 @@ export interface ProjectMember {
   role: ProjectRole;
   status: MembershipStatus;
   joinedAt: string;
+  companyMemberId: number | null;
 }
 
 export interface Invitation {
   id: number;
   projectId: number;
   inviteeId: number;
+  companyMemberId: number | null;
   role: ProjectRole;
   status: InvitationStatus;
   createdAt: string;

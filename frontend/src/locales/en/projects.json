@@ -24,12 +24,16 @@
     "searchPlaceholder": "Name or user ID",
     "roleFilterLabel": "Filter by role",
     "allRoles": "All roles",
-    "noMatches": "No team members match these filters."
+    "noMatches": "No team members match these filters.",
+    "company": "Company: {{name}}",
+    "companyLabel": "Company for {{name}}",
+    "chooseCompany": "Choose a company"
   },
   "invite": {
     "title": "Invite a member",
     "sent": "Invitation sent. The user can accept it from the invitations list.",
-    "hint": "You can invite people who already have a NdërtoKS account.",
+    "hint": "Invite people with an existing account. Choose the responsible company for workers.",
+    "workerHint": "Invite workers with an existing account. Access starts after they accept the invitation.",
     "userNotFound": "No account was found for this email."
   },
   "invitation": {
@@ -43,7 +47,8 @@
     "startDate": "Start",
     "plannedEndDate": "Planned end",
     "email": "User email",
-    "role": "Project role"
+    "role": "Project role",
+    "company": "Worker's company"
   },
   "roles": {
     "OWNER": "Owner",

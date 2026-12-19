@@ -9,6 +9,7 @@ export interface TaskRecord { // Deklaron tipin ose klasën kryesore të këtij 
   status: TaskStatus; // Vendos vlerën e fushës përkatëse.
   type: TaskType; // Vendos vlerën e fushës përkatëse.
   assigneeId: number | null; // Vendos vlerën e fushës përkatëse.
+  companyMemberId: number | null;
   correctionComment: string | null; // Vendos vlerën e fushës përkatëse.
   photoIds: number[]; // Vendos vlerën e fushës përkatëse.
 } // Mbyll bllokun e hapur më sipër.

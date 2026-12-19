@@ -22,7 +22,9 @@ const createSchema = z.object({
 const inviteSchema = z.object({
   email: z.string().trim().email().max(255),
   role: z.enum(["COMPANY", "ARCHITECT", "WORKER"]),
+  companyMemberId: id.optional(),
 });
+const companyAssignmentSchema = z.object({ companyMemberId: id });
 
 /** HTTP adapter for the projects module. Business rules stay in ProjectService. */
 export class ProjectController {
@@ -51,6 +53,12 @@ export class ProjectController {
     response.json(await this.facade.listMyProjects(actorId));
   };
 
+  public capabilities = async (request: Request, response: Response): Promise<void> => {
+    const actorId = this.actorId(request, response);
+    if (actorId === null) return;
+    response.json({ canCreateProject: await this.facade.canCreateProject(actorId) });
+  };
+
   public listMyInvitations = async (request: Request, response: Response): Promise<void> => {
     const actorId = this.actorId(request, response);
     if (actorId === null) return;
@@ -69,7 +77,17 @@ export class ProjectController {
     if (actorId === null) return;
     const projectId = this.parse(id, request.params.projectId);
     const body = this.parse(inviteSchema, request.body);
-    response.status(201).json(await this.facade.inviteMember(actorId, projectId, body.email, body.role as ProjectRole));
+    response.status(201).json(await this.facade.inviteMember(actorId, projectId, body.email, body.role as ProjectRole, body.companyMemberId));
+  };
+
+  public assignWorkerToCompany = async (request: Request, response: Response): Promise<void> => {
+    const actorId = this.actorId(request, response);
+    if (actorId === null) return;
+    const projectId = this.parse(id, request.params.projectId);
+    const memberId = this.parse(id, request.params.memberId);
+    const body = this.parse(companyAssignmentSchema, request.body);
+    await this.facade.assignWorkerToCompany(actorId, projectId, memberId, body.companyMemberId);
+    response.status(204).end();
   };
 
   public accept = async (request: Request, response: Response): Promise<void> => {

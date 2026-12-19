@@ -111,7 +111,7 @@ faqet e veta në `frontend/src/modules/<moduli>/`.
 
 | Moduli | Publikon | Abonohet në |
 |---|---|---|
-| **D · Projekti** | `ProjectInvitationCreated`, `ProjectMemberAdded` | — |
+| **D · Projekti** | `ProjectInvitationCreated`, `ProjectMemberAdded`, `ProjectMemberRemoved`, `ProjectWorkerCompanyChanged` | C |
 | **A · Fazat** | `PhaseSubmitted`, `PhaseApproved`, `CorrectionRequested` | — |
 | **B · Buxheti** | `ExpenseRecorded`, `ExpenseDisputed`, `BudgetThresholdReached` | `PhaseApproved` (mbyll buxhetin e fazës) |
 | **C · Detyrat** | `TaskAssigned`, `TaskCompleted` | `PhaseApproved` (mbyll fazën për detyra të reja), `CorrectionRequested` (krijon detyrë korrigjuese) |
@@ -385,6 +385,14 @@ Detajet e secilit modul (gjendjet, ndërfaqja, vetitë dhe kalimet) janë në se
 ### 4.2 Moduli D: Projekti & Anëtarësia
 <!-- Owner: D -->
 
+#### Rregullat e rolit dhe firmës
+
+- Roli është i vlefshëm vetëm brenda projektit. Pronari aktiv mund të krijojë projekte; një përdorues me ftesë të hapur ose anëtarësi aktive jo-pronare nuk mund të krijojë projekt të ri. Llogaria pa anëtarësi dhe pa ftesa mund të krijojë projektin e parë.
+- Pronari fton `COMPANY` dhe `ARCHITECT`. Pronari mund të ftojë edhe `WORKER` në emër të një kompanie aktive, duke zgjedhur anëtarësinë e asaj kompanie.
+- `COMPANY` fton vetëm `WORKER`; punëtori lidhet me anëtarësinë e kompanisë ftuese. Pronari mund ta ndryshojë këtë lidhje.
+- Ftesa lidhet me email-in e një llogarie ekzistuese. Qasja në projekt fillon vetëm pas pranimit të ftesës. Pranimi i ftesës nuk i jep përdoruesit të drejtë krijimi projekti.
+- Kompania sheh dhe menaxhon vetëm punëtorët e vet në projekt. Caktimi i detyrës pranohet vetëm për punëtor aktiv të së njëjtës kompani; punëtori sheh vetëm detyrat e veta.
+
 #### S – Gjendjet e dukshme nga jashtë
 
 Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anëtar aktiv me rolin `OWNER`; ky rol nuk caktohet përmes ftesës.
@@ -401,10 +409,12 @@ Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anët
 | Kur | Bashkëpunimi | Rezultati |
 |---|---|---|
 | Përdoruesi i kyçur krijon projekt | Përdoruesi → D | Projekti krijohet dhe krijuesi regjistrohet si anëtar aktiv me rolin `OWNER`. |
-| Pronari fton përdorues ekzistues | D → `EventBus` | Ftesa ruhet si `INVITED`; publikohet `ProjectInvitationCreated(projectId, invitationId, inviteeId, role)` dhe njoftohet i ftuari. |
+| Pronari ose kompania fton përdorues ekzistues | D → `EventBus` | Pronari fton kompani/arkitekt ose punëtor për një kompani të zgjedhur; kompania fton vetëm punëtorë të vet. Ftesa ruhet si `INVITED` me kompaninë sponsorizuese kur roli është `WORKER`. |
 | I ftuari e pranon ftesën | D → `EventBus` | Anëtarësia aktivizohet; publikohet `ProjectMemberAdded(projectId, ownerId, userId, role)` dhe njoftohet pronari. |
 | Pronari tërheq ftesën | Përdoruesi → D | Ftesa kalon në `REVOKED`; i ftuari nuk fiton qasje. |
 | Pronari largon anëtarin | Përdoruesi → D | Anëtarësia kalon në `REMOVED`; kontrolli i radhës përmes `assertProjectRole` refuzohet. |
+| Pronari largon punëtorin | D → `EventBus` → C | Publikohet `ProjectMemberRemoved`; C heq punëtorin nga detyrat pa i fshirë, duke i lënë të caktuara te e njëjta kompani. |
+| Pronari transferon punëtorin | D → `EventBus` → C | Publikohet `ProjectWorkerCompanyChanged`; detyrat e firmës së vjetër mbeten te ajo firmë, por lirohet punëtori i transferuar. |
 | A, B ose C kryen veprim në projekt | A/B/C → `ProjectsFacade.assertProjectRole` | D lejon veprimin vetëm për anëtar aktiv me një nga rolet e kërkuara. |
 
 #### R – Përgjegjësitë
@@ -418,7 +428,7 @@ Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anët
 
 **Sjellja:**
 - Krijon projektin dhe e bën krijuesin pronar aktiv.
-- Fton përdorues ekzistues me rolin `COMPANY`, `ARCHITECT` ose `WORKER`; nuk krijon llogari përdoruesi.
+- Pronari fton kompani/arkitekt dhe cakton punëtorë te kompani; kompania fton vetëm punëtorë të vet. Nuk krijon llogari përdoruesi.
 - Pranon ose tërheq ftesën dhe largon anëtarë vetëm sipas gjendjeve të lejuara.
 - Kthen projektet, ftesat dhe anëtarët sipas para-kushteve të shërbimeve të fasadës.
 - Ofron kontrollin e rolit për A, B dhe C përmes `ProjectsFacade.assertProjectRole`.
@@ -428,14 +438,16 @@ Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anët
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Krijo projekt | `createProject(name, address, municipality, plannedEndDate): Project` | Thirrësi është autentikuar | Projekti krijohet; thirrësi bëhet pronar aktiv |
-| Fto anëtar | `inviteMember(projectId, email, role): Invitation` | Thirrësi është pronar; email-i i përket një përdoruesi ekzistues; roli është COMPANY, ARCHITECT ose WORKER | Ftesa merr gjendjen INVITED; publikohet `ProjectInvitationCreated` |
+| Krijo projekt | `createProject(name, address, municipality, plannedEndDate): Project` | Thirrësi ka të drejtë krijimi: pa anëtarësi/ftesë paraprake, ose pronar aktiv në një projekt | Projekti krijohet; thirrësi bëhet pronar aktiv |
+| Kontrollo krijimin | `canCreateProject(userId): boolean` | Përdoruesi ekziston | Lejohet vetëm pronari aktiv ose llogaria e re pa anëtarësi e pa ftesë |
+| Fto anëtar | `inviteMember(projectId, email, role, companyMemberId?): Invitation` | Pronari fton COMPANY/ARCHITECT ose WORKER me kompani të zgjedhur; COMPANY fton vetëm WORKER të vet; email-i është llogari ekzistuese | Ftesa merr gjendjen INVITED; punëtori lidhet me kompaninë sponsorizuese |
+| Cakto firmën e punëtorit | `assignWorkerToCompany(projectId, workerMemberId, companyMemberId): void` | Thirrësi është pronar; të dy anëtarësitë janë aktive dhe në të njëjtin projekt | Punëtori lidhet me kompaninë e zgjedhur |
 | Prano ftesën | `acceptInvitation(invitationId): ProjectMember` | Thirrësi përputhet me të ftuarin; ftesa është INVITED | Ftesa pranohet; anëtari bëhet ACTIVE; publikohet `ProjectMemberAdded` për pronarin |
-| Tërhiq ftesën | `revokeInvitation(invitationId): void` | Thirrësi është pronari; ftesa është INVITED | Ftesa merr gjendjen REVOKED; i ftuari nuk fiton qasje |
+| Tërhiq ftesën | `revokeInvitation(invitationId): void` | Thirrësi është pronari, ose kompania që ka ftuar punëtorin; ftesa është INVITED | Ftesa merr gjendjen REVOKED; i ftuari nuk fiton qasje |
 | Largo anëtarin | `removeMember(projectId, memberId): void` | Thirrësi është pronari; anëtari është aktiv dhe nuk është pronari | Anëtarësia merr gjendjen REMOVED |
 | Listo projektet | `listMyProjects(userId): Project[]` | Thirrësi është ai përdorues | Kthehen vetëm projektet ku anëtarësia është ACTIVE |
 | Listo ftesat | `listMyInvitations(userId): Invitation[]` | Thirrësi është ai përdorues | Kthehen vetëm ftesat për atë përdorues |
-| Listo anëtarët | `listProjectMembers(projectId): ProjectMember[]` | Thirrësi është anëtar aktiv i projektit | Kthehen anëtarët aktivë dhe rolet e tyre |
+| Listo anëtarët | `listProjectMembers(projectId): ProjectMember[]` | Thirrësi është anëtar aktiv i projektit | OWNER/ARCHITECT shohin ekipin; COMPANY sheh veten dhe punëtorët e vet; WORKER sheh veten dhe kompaninë e vet |
 | Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): void` | Projekti ekziston | Përfundon vetëm nëse përdoruesi është anëtar `ACTIVE` dhe ka një nga rolet e lejuara; përndryshe kërkesa refuzohet |
 
 **Shërbimet e kërkuara:**
@@ -443,14 +455,14 @@ Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anët
 | Shërbimi | Nga | Përdorimi |
 |---|---|---|
 | Identiteti i përdoruesit të kyçur | `AuthService` (pjesë e përbashkët) | Merr `userId` për krijimin e projektit dhe për krahasimin e përdoruesit me ftesën. D nuk menaxhon llogaritë ose autentifikimin. |
-| `EventBus.publish(event)` | pjesa e përbashkët | Publikon `ProjectInvitationCreated` dhe `ProjectMemberAdded` me payload-et e kontraktuara. |
+| `EventBus.publish(event)` | pjesa e përbashkët | Publikon ngjarjet e anëtarësisë sipas katalogut; D njofton C-në për largimin ose transferimin e punëtorit që caktimet të mbeten te firma përkatëse. |
 | `NotificationService` | pjesa e përbashkët | Konsumon ngjarjet e projektit dhe njofton të ftuarin ose pronarin; D nuk e thërret drejtpërdrejt. |
 
 #### P – Vetitë
 
 | Vetia | Çka garanton moduli |
 |---|---|
-| **Autorizimi** | Vetëm pronari aktiv fton, tërheq ftesa ose largon anëtarë. A, B dhe C kontrollojnë rolin përmes `ProjectsFacade`; D nuk ekspozon shërbimet e brendshme. |
+| **Autorizimi** | Pronari aktiv menaxhon anëtarësitë; kompania fton vetëm punëtorë. A, B dhe C kontrollojnë rolin përmes `ProjectsFacade`; detyrat kufizojnë punëtorët sipas kompanisë. |
 | **Izolimi i projektit** | Roli vlen vetëm brenda projektit përkatës; i njëjti përdorues mund të ketë role të ndryshme në projekte të ndryshme. |
 | **Qasja e anëtarësisë** | Vetëm gjendja `ACTIVE` jep qasje. `INVITED`, `REVOKED` dhe `REMOVED` nuk autorizojnë veprime në projekt. |
 | **Pronari** | Krijuesi bëhet anëtar aktiv me rolin `OWNER`; ky rol nuk caktohet si rol ftese dhe pronari nuk mund të largohet përmes `removeMember`. |
@@ -470,9 +482,9 @@ stateDiagram-v2
 | Nga | Veprimi | Kushti | Në | Efekti |
 |---|---|---|---|---|
 | — | `createProject` | Përdoruesi është autentikuar | `ACTIVE` (`OWNER`) | Krijohet projekti dhe krijuesi regjistrohet si pronar aktiv. |
-| — | `inviteMember` | Thirrësi është pronari; përdoruesi ekziston; roli është `COMPANY`, `ARCHITECT` ose `WORKER` | `INVITED` | Ruhet ftesa dhe publikohet `ProjectInvitationCreated`. |
+| — | `inviteMember` | Pronari fton `COMPANY`/`ARCHITECT` ose punëtor për firmë aktive; `COMPANY` fton vetëm `WORKER` të vet; përdoruesi ekziston | `INVITED` | Ruhet ftesa me kompaninë sponsorizuese kur është punëtor; publikohet `ProjectInvitationCreated`. |
 | `INVITED` | `acceptInvitation` | Thirrësi përputhet me të ftuarin | `ACTIVE` | Aktivizohet anëtarësia dhe publikohet `ProjectMemberAdded`. |
-| `INVITED` | `revokeInvitation` | Thirrësi është pronari | `REVOKED` | Ftesa anulohet; përdoruesi nuk merr qasje. |
+| `INVITED` | `revokeInvitation` | Thirrësi është pronari ose kompania që e dërgoi ftesën e punëtorit | `REVOKED` | Ftesa anulohet; përdoruesi nuk merr qasje. |
 | `ACTIVE` | `removeMember` | Thirrësi është pronari; anëtari i synuar nuk është pronari | `REMOVED` | Anëtari humb qasjen në kontrollin e radhës. |
 
 Kalimet që nuk janë në tabelë refuzohen. Vetëm një anëtar aktiv me rolin `OWNER` mund të menaxhojë anëtarësinë.
@@ -765,7 +777,10 @@ ndryshimi i totalit mund ta ndryshojë treguesin pa ndryshuar gjendjen `OPEN`/`C
 - Detyra ka gjendjen `TODO`, `IN_PROGRESS` ose `DONE` dhe llojin `NORMAL` ose `CORRECTION`.
 - `overdue` është tregues i llogaritur: afati ka kaluar dhe detyra nuk është `DONE`.
 - Përfundimi kërkon të paktën një fotografi si dëshmi.
-- Pas `PhaseApproved`, faza mbyllet për krijimin e detyrave të reja.
+- Pas `PhaseApproved`, faza mbyllet për krijimin dhe caktimin e detyrave të reja.
+- Pronari dhe arkitekti mund t'i shohin detyrat e të gjitha fazave të projektit; zgjedhja e një faze i filtron detyrat vetëm për atë fazë.
+- Kompania sheh detyrat që i përkasin firmës së saj, ndërsa punëtori sheh vetëm detyrat e caktuara atij.
+- Pronari mund të hapë hollësitë e detyrës dhe fotografitë dëshmuese të ngarkuara nga punëtori.
 
 #### C – Bashkëpunimet
 
@@ -773,6 +788,7 @@ ndryshimi i totalit mund ta ndryshojë treguesin pa ndryshuar gjendjen `OPEN`/`C
 - Publikon `TaskAssigned` dhe `TaskCompleted` në `EventBus`.
 - Dëgjon `CorrectionRequested` dhe krijon detyrë `CORRECTION` me komentin e pronarit.
 - Dëgjon `PhaseApproved` dhe mbyll fazën për detyra të reja.
+- Dëgjon largimin ose transferimin e punëtorit dhe liron caktimin, duke ruajtur firmën përgjegjëse të detyrës.
 - Përdor shërbimin e përbashkët të ngarkimit të fotografive.
 
 #### R – Përgjegjësitë
@@ -789,9 +805,9 @@ ndryshimi i totalit mund ta ndryshojë treguesin pa ndryshuar gjendjen `OPEN`/`C
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Krijo detyrë | `createTask(phaseId, title, description, deadline, assigneeId?): Task` | Thirrësi ka rolin `COMPANY`; faza nuk është e mbyllur | Krijohet detyra `TODO`; publikohet `TaskAssigned` nëse caktohet punëtori |
-| Cakto punëtor | `assignTask(taskId, workerId): void` | Thirrësi është kompania; punëtori është anëtar aktiv i projektit | Detyra i caktohet; publikohet `TaskAssigned` |
-| Ndrysho gjendjen | `updateStatus(taskId, status, photoIds?): void` | Thirrësi është punëtori i caktuar ose kompania; për `DONE` ka të paktën një fotografi | Përditësohet gjendja; për `DONE` publikohet `TaskCompleted` |
+| Krijo detyrë | `createTask(phaseId, title, description, deadline, assigneeId?): Task` | Thirrësi ka rolin `COMPANY`; faza nuk është e mbyllur; punëtori i caktuar është anëtar aktiv `WORKER` i kompanisë thirrëse | Krijohet detyra `TODO` me lidhjen e kompanisë; publikohet `TaskAssigned` nëse caktohet punëtori |
+| Cakto punëtor | `assignTask(taskId, workerId): void` | Thirrësi është kompania që zotëron detyrën; faza nuk është e mbyllur; punëtori është anëtar aktiv `WORKER` i asaj kompanie në projekt | Detyra i caktohet; publikohet `TaskAssigned` |
+| Ndrysho gjendjen | `updateStatus(taskId, status, photoIds?): void` | Thirrësi është punëtori i caktuar dhe i lidhur me firmën e detyrës, ose kompania përgjegjëse; për `DONE` ka të paktën një fotografi | Përditësohet gjendja dhe lidhja me provat; për `DONE` publikohet `TaskCompleted` |
 | Listo detyrat e mia | `getMyTasks(workerId): Task[]` | Thirrësi është punëtori përkatës | Kthehen vetëm detyrat e tij, sipas afatit |
 | Përmbledh detyrat e fazës | `getPhaseTaskSummary(phaseId): { total, done, open, overdue }` | Faza ekziston | Kthehet numri total, të përfunduara, të hapura dhe të vonuara |
 | Listo detyrat e fazës | `getPhaseTasks(phaseId): Array<Task & { overdue: boolean }>` | Thirrësi është anëtar i projektit | Kthehen detyrat e fazës me `overdue` të llogaritur nga afati |
@@ -800,11 +816,13 @@ ndryshimi i totalit mund ta ndryshojë treguesin pa ndryshuar gjendjen `OPEN`/`C
 
 #### P – Vetitë
 
-- Vetëm përdoruesit e autorizuar të projektit mund të lexojnë ose ndryshojnë detyrat.
+- Kompania sheh vetëm detyrat e lidhura me anëtarësinë e firmës së saj; detyrat korrigjuese pa firmë i shfaqen kompanisë së projektit që të mund t'i marrë përsipër. Punëtori sheh vetëm detyrat e caktuara atij dhe të lidhura me firmën e tij.
+- OWNER dhe ARCHITECT shohin të gjitha detyrat e fazës. Pamja e pronarit për projektin bashkon listat e fazave; filtri i fazës shfaq vetëm detyrat e fazës së zgjedhur. Këto kufizime zbatohen edhe në backend.
 - Detyra `DONE` ka të paktën një fotografi dëshmuese.
+- Fotografitë ruhen nga shërbimi i dokumenteve i projektit; detyra mban identifikuesit dhe i paraqet si dëshmi në hollësi.
 - Detyra e korrigjimit ruan komentin e pronarit.
 - `overdue` llogaritet nga afati dhe gjendja gjatë leximit.
-- Faza e aprovuar nuk pranon detyra të reja.
+- Faza e aprovuar nuk pranon detyra ose caktime të reja.
 
 #### T – Kalimet mes gjendjeve
 
@@ -812,7 +830,7 @@ ndryshimi i totalit mund ta ndryshojë treguesin pa ndryshuar gjendjen `OPEN`/`C
 - `IN_PROGRESS → DONE`: përfundimi kërkon të paktën një fotografi.
 - `DONE → IN_PROGRESS`: kompania e rihap detyrën.
 - Kalimi i afatit nuk ndryshon gjendjen; `overdue` bëhet `true` nëse detyra nuk është `DONE`.
-- `CorrectionRequested` krijon detyrë `CORRECTION` në `TODO`; `PhaseApproved` mbyll fazën për krijime të reja.
+- `CorrectionRequested` krijon detyrë `CORRECTION` në `TODO` me afat shtatëditor; `PhaseApproved` mbyll fazën për krijime dhe caktime të reja.
 
 #### R – Marrëdhëniet
 

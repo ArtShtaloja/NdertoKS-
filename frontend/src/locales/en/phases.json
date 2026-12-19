@@ -18,9 +18,10 @@
   },
   "overview": {
     "title": "Project phases",
-    "subtitle": "Project #{{projectId}} · {{approved}} of {{total}} phases approved",
+    "subtitle": "{{projectName}} · {{approved}} of {{total}} phases approved",
     "otherProject": "Other project",
-    "empty": "This project has no phases yet."
+    "empty": "This project has no phases yet.",
+    "unknownProject": "Project"
   },
   "actions": {
     "newPhase": "New phase",

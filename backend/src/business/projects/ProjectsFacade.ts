@@ -5,12 +5,18 @@ import type { ProjectService } from "./ProjectService.js";
 export class ProjectsFacade implements IProjectsFacade {
   public constructor(private readonly service: ProjectService) {}
 
+  public canCreateProject(userId: number): Promise<boolean> { return this.service.canCreateProject(userId); }
+
   public createProject(actorId: number, name: string, address: string, municipality: string, plannedEndDate: string): Promise<Project> {
     return this.service.createProject(actorId, name, address, municipality, plannedEndDate);
   }
 
-  public inviteMember(actorId: number, projectId: number, email: string, role: ProjectRole): Promise<Invitation> {
-    return this.service.inviteMember(actorId, projectId, email, role);
+  public inviteMember(actorId: number, projectId: number, email: string, role: ProjectRole, companyMemberId?: number): Promise<Invitation> {
+    return this.service.inviteMember(actorId, projectId, email, role, companyMemberId);
+  }
+
+  public assignWorkerToCompany(actorId: number, projectId: number, workerMemberId: number, companyMemberId: number): Promise<void> {
+    return this.service.assignWorkerToCompany(actorId, projectId, workerMemberId, companyMemberId);
   }
 
   public acceptInvitation(actorId: number, invitationId: number): Promise<ProjectMember> {

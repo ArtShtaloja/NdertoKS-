@@ -15,17 +15,20 @@ export function ProjectsPage() {
   const [loadError, setLoadError] = useState(false);
   const [formError, setFormError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [canCreateProject, setCanCreateProject] = useState(false);
 
   async function loadData() {
     setLoading(true);
     setLoadError(false);
     try {
-      const [projectRows, invitationRows] = await Promise.all([
+      const [projectRows, invitationRows, capabilities] = await Promise.all([
         apiClient.get<Project[]>("/projects"),
         apiClient.get<Invitation[]>("/projects/invitations"),
+        apiClient.get<{ canCreateProject: boolean }>("/projects/capabilities"),
       ]);
       setProjects(projectRows);
       setInvitations(invitationRows);
+      setCanCreateProject(capabilities.canCreateProject);
     } catch {
       setLoadError(true);
     } finally {
@@ -75,11 +78,11 @@ export function ProjectsPage() {
           <h1>{t("title")}</h1>
           <p>{t("subtitle")}</p>
         </div>
-        <div className="projects-heading-actions">
+        {canCreateProject && <div className="projects-heading-actions">
           <button className="button button-primary" type="button" onClick={() => setShowForm((value) => !value)}>
             <span aria-hidden="true">＋</span>{showForm ? t("actions.closeForm") : t("actions.newProject")}
           </button>
-        </div>
+        </div>}
       </div>
 
       {showForm && (

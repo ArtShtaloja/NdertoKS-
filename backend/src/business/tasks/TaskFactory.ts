@@ -8,8 +8,9 @@ export class TaskFactory { // Deklaron tipin ose klasën kryesore të këtij ske
     description: string, // Vendos vlerën e fushës përkatëse.
     deadline: string, // Vendos vlerën e fushës përkatëse.
     assigneeId: number | null, // Vendos vlerën e fushës përkatëse.
+    companyMemberId: number | null = null,
   ): Omit<TaskRecord, "id"> { // Kryen pjesën përkatëse të logjikës së modulit.
-    return { phaseId, title, description, deadline, status: "TODO", type: "NORMAL", assigneeId, correctionComment: null, photoIds: [] }; // Kthen rezultatin e operacionit.
+    return { phaseId, title, description, deadline, status: "TODO", type: "NORMAL", assigneeId, companyMemberId, correctionComment: null, photoIds: [] }; // Kthen rezultatin e operacionit.
   } // Mbyll bllokun e hapur më sipër.
 
   public createCorrectionTask(event: EventOf<"CorrectionRequested">, deadline: string): Omit<TaskRecord, "id"> { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
@@ -21,6 +22,7 @@ export class TaskFactory { // Deklaron tipin ose klasën kryesore të këtij ske
       status: "TODO", // Vendos vlerën e fushës përkatëse.
       type: "CORRECTION", // Vendos vlerën e fushës përkatëse.
       assigneeId: null, // Vendos vlerën e fushës përkatëse.
+      companyMemberId: null,
       correctionComment: event.comment, // Vendos vlerën e fushës përkatëse.
       photoIds: [], // Vendos vlerën e fushës përkatëse.
     }; // Mbyll bllokun e hapur më sipër.

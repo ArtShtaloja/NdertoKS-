@@ -59,7 +59,7 @@ database/
    | `projects`, `project_members`, `project_invitations` | D (`projects` module) |
    | `phases`, `progress_reports`, `progress_report_photos`, `phase_reviews` | A |
    | `phase_budgets`, `expenses` | B |
-   | `tasks`, `task_photos`, `task_phase_closures`, `project_dashboard_metadata`, `user_project_dashboard_preferences`, `user_project_dashboard_recents`, `project_dashboard_progress_snapshots` | C |
+   | `tasks` (including `company_member_id`), `task_photos`, `task_phase_closures`, `project_dashboard_metadata`, `user_project_dashboard_preferences`, `user_project_dashboard_recents`, `project_dashboard_progress_snapshots` | C |
 
    If you need a column in someone else's table, ask its owner to write the script.
 4. **Foreign keys to `phases` wait for A's script.** It must be on `main` first (Mon 14, by noon).

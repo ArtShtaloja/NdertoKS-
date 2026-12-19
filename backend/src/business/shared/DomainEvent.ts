@@ -6,6 +6,8 @@
 export type DomainEvent =
   | { type: "ProjectInvitationCreated"; projectId: number; invitationId: number; inviteeId: number; role: "COMPANY" | "ARCHITECT" | "WORKER" }
   | { type: "ProjectMemberAdded"; projectId: number; ownerId: number; userId: number; role: "COMPANY" | "ARCHITECT" | "WORKER" }
+  | { type: "ProjectMemberRemoved"; projectId: number; memberId: number; userId: number; role: "COMPANY" | "ARCHITECT" | "WORKER" }
+  | { type: "ProjectWorkerCompanyChanged"; projectId: number; workerId: number; fromCompanyMemberId: number | null; toCompanyMemberId: number }
   | { type: "PhaseSubmitted"; phaseId: number; projectId: number }
   | { type: "PhaseApproved"; phaseId: number; projectId: number; ownerId: number }
   | { type: "CorrectionRequested"; phaseId: number; projectId: number; comment: string }

@@ -4,13 +4,13 @@ import type { TaskRecord } from "./TaskRecord.js"; // Importon varësinë që p�
 
 interface TaskRow extends RowDataPacket { // Kryen pjesën përkatëse të logjikës së modulit.
   id: number; phase_id: number; title: string; description: string; deadline: string; // Vendos vlerën e fushës përkatëse.
-  status: TaskRecord["status"]; type: TaskRecord["type"]; assignee_id: number | null; // Vendos vlerën e fushës përkatëse.
+  status: TaskRecord["status"]; type: TaskRecord["type"]; assignee_id: number | null; company_member_id: number | null;
   correction_comment: string | null; // Vendos vlerën e fushës përkatëse.
 } // Mbyll bllokun e hapur më sipër.
 interface PhotoRow extends RowDataPacket { task_id: number; photo_id: number } // Kryen pjesën përkatëse të logjikës së modulit.
 interface PhaseRow extends RowDataPacket { project_id: number; status: string } // Kryen pjesën përkatëse të logjikës së modulit.
 
-const COLUMNS = "id, phase_id, title, description, DATE_FORMAT(deadline, '%Y-%m-%d') AS deadline, status, type, assignee_id, correction_comment"; // Përgatit vlerën që përdoret në logjikën pasuese.
+const COLUMNS = "id, phase_id, title, description, DATE_FORMAT(deadline, '%Y-%m-%d') AS deadline, status, type, assignee_id, company_member_id, correction_comment"; // Përgatit vlerën që përdoret në logjikën pasuese.
 
 /** Persistence for C-owned task tables. Reads phase ownership/status only as allowed by DDD Â§2.1. */
 export class TaskRepository { // Deklaron tipin ose klasën kryesore të këtij skedari.
@@ -24,8 +24,8 @@ export class TaskRepository { // Deklaron tipin ose klasën kryesore të këtij 
     try { // Nis bllokun që mbron veprimin me databazën.
       await connection.beginTransaction(); // Pret përfundimin e veprimit asinkron.
       const [result] = await connection.execute<ResultSetHeader>( // Përgatit vlerën që përdoret në logjikën pasuese.
-        "INSERT INTO tasks (phase_id, title, description, deadline, status, type, assignee_id, correction_comment) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", // Kryen pjesën përkatëse të logjikës së modulit.
-        [task.phaseId, task.title, task.description, task.deadline, task.status, task.type, task.assigneeId, task.correctionComment], // Kryen pjesën përkatëse të logjikës së modulit.
+        "INSERT INTO tasks (phase_id, title, description, deadline, status, type, assignee_id, company_member_id, correction_comment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", // Kryen pjesën përkatëse të logjikës së modulit.
+        [task.phaseId, task.title, task.description, task.deadline, task.status, task.type, task.assigneeId, task.companyMemberId, task.correctionComment], // Kryen pjesën përkatëse të logjikës së modulit.
       ); // Kryen pjesën përkatëse të logjikës së modulit.
       if (task.photoIds.length) await connection.query("INSERT INTO task_photos (task_id, photo_id) VALUES ?", [task.photoIds.map((photoId) => [result.insertId, photoId])]); // Kontrollon kushtin para se të vazhdojë.
       await connection.commit(); // Pret përfundimin e veprimit asinkron.
@@ -54,8 +54,8 @@ export class TaskRepository { // Deklaron tipin ose klasën kryesore të këtij 
     try { // Nis bllokun që mbron veprimin me databazën.
       await connection.beginTransaction(); // Pret përfundimin e veprimit asinkron.
       const [result] = await connection.execute<ResultSetHeader>( // Përgatit vlerën që përdoret në logjikën pasuese.
-        "UPDATE tasks SET status = ?, assignee_id = ? WHERE id = ?", // Kryen pjesën përkatëse të logjikës së modulit.
-        [task.status, task.assigneeId, task.id], // Kryen pjesën përkatëse të logjikës së modulit.
+        "UPDATE tasks SET status = ?, assignee_id = ?, company_member_id = ? WHERE id = ?", // Kryen pjesën përkatëse të logjikës së modulit.
+        [task.status, task.assigneeId, task.companyMemberId, task.id], // Kryen pjesën përkatëse të logjikës së modulit.
       ); // Kryen pjesën përkatëse të logjikës së modulit.
       if (result.affectedRows !== 1) throw new Error("Task changed before it could be saved."); // Kontrollon kushtin para se të vazhdojë.
       await connection.execute("DELETE FROM task_photos WHERE task_id = ?", [task.id]); // Pret përfundimin e veprimit asinkron.
@@ -74,12 +74,29 @@ export class TaskRepository { // Deklaron tipin ose klasën kryesore të këtij 
     return rows.length > 0; // Kthen rezultatin e operacionit.
   } // Mbyll bllokun e hapur më sipër.
 
+  public async unassignWorkerTasks(projectId: number, workerId: number): Promise<void> {
+    await Database.getPool().execute(
+      `UPDATE tasks t INNER JOIN phases ph ON ph.id = t.phase_id
+       SET t.assignee_id = NULL
+       WHERE ph.project_id = ? AND t.assignee_id = ?`, [projectId, workerId],
+    );
+  }
+
+  public async unassignWorkerTasksOutsideCompany(projectId: number, workerId: number, companyMemberId: number): Promise<void> {
+    await Database.getPool().execute(
+      `UPDATE tasks t INNER JOIN phases ph ON ph.id = t.phase_id
+       SET t.assignee_id = NULL
+       WHERE ph.project_id = ? AND t.assignee_id = ? AND (t.company_member_id IS NULL OR t.company_member_id <> ?)`,
+      [projectId, workerId, companyMemberId],
+    );
+  }
+
   private async withPhotos(rows: TaskRow[]): Promise<TaskRecord[]> { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
     if (!rows.length) return []; // Kontrollon kushtin para se të vazhdojë.
     const ids = rows.map((row) => row.id); // Përgatit vlerën që përdoret në logjikën pasuese.
     const [photos] = await Database.getPool().query<PhotoRow[]>("SELECT task_id, photo_id FROM task_photos WHERE task_id IN (?) ORDER BY photo_id", [ids]); // Përgatit vlerën që përdoret në logjikën pasuese.
     const byTask = new Map<number, number[]>(); // Përgatit vlerën që përdoret në logjikën pasuese.
     for (const photo of photos) byTask.set(photo.task_id, [...(byTask.get(photo.task_id) ?? []), photo.photo_id]); // Kryen pjesën përkatëse të logjikës së modulit.
-    return rows.map((row) => ({ id: row.id, phaseId: row.phase_id, title: row.title, description: row.description, deadline: row.deadline, status: row.status, type: row.type, assigneeId: row.assignee_id, correctionComment: row.correction_comment, photoIds: byTask.get(row.id) ?? [] })); // Kthen rezultatin e operacionit.
+    return rows.map((row) => ({ id: row.id, phaseId: row.phase_id, title: row.title, description: row.description, deadline: row.deadline, status: row.status, type: row.type, assigneeId: row.assignee_id, companyMemberId: row.company_member_id, correctionComment: row.correction_comment, photoIds: byTask.get(row.id) ?? [] })); // Kthen rezultatin e operacionit.
   } // Mbyll bllokun e hapur më sipër.
 } // Mbyll bllokun e hapur më sipër.

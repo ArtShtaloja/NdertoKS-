@@ -8,6 +8,7 @@ interface InvitationRow extends RowDataPacket {
   project_id: number;
   invitee_id: number;
   role: string;
+  company_member_id: number | null;
   status: string;
   created_at: string;
   accepted_at: string | null;
@@ -18,7 +19,7 @@ interface UserIdRow extends RowDataPacket {
 }
 
 const INVITATION_COLUMNS =
-  "id, project_id, invitee_id, role, status, " +
+  "id, project_id, invitee_id, role, status, company_member_id, " +
   "DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%sZ') AS created_at, " +
   "DATE_FORMAT(accepted_at, '%Y-%m-%dT%H:%i:%sZ') AS accepted_at";
 
@@ -26,8 +27,8 @@ const INVITATION_COLUMNS =
 export class InvitationRepository {
   public async insert(invitation: Omit<InvitationRecord, "id" | "createdAt" | "acceptedAt">): Promise<InvitationRecord> {
     const [result] = await Database.getPool().execute<ResultSetHeader>(
-      "INSERT INTO project_invitations (project_id, invitee_id, role, status) VALUES (?, ?, ?, ?)",
-      [invitation.projectId, invitation.inviteeId, invitation.role, invitation.status],
+      "INSERT INTO project_invitations (project_id, invitee_id, role, status, company_member_id) VALUES (?, ?, ?, ?, ?)",
+      [invitation.projectId, invitation.inviteeId, invitation.role, invitation.status, invitation.companyMemberId],
     );
     const record = await this.findById(result.insertId);
     if (!record) throw new Error("The invitation was not available after it was created.");
@@ -51,6 +52,13 @@ export class InvitationRepository {
       [userId],
     );
     return rows.map((row) => this.toRecord(row));
+  }
+
+  public async hasPendingForInvitee(userId: number): Promise<boolean> {
+    const [rows] = await Database.getPool().execute<(RowDataPacket & { found: number })[]>(
+      "SELECT COUNT(*) AS found FROM project_invitations WHERE invitee_id = ? AND status = 'INVITED' AND accepted_at IS NULL", [userId],
+    );
+    return Number(rows[0]?.found ?? 0) > 0;
   }
 
   public async findInviteeIdByEmail(email: string): Promise<number | null> {
@@ -86,11 +94,11 @@ export class InvitationRepository {
       }
 
       const [insert] = await connection.execute<ResultSetHeader>(
-        "INSERT INTO project_members (project_id, user_id, role, status) VALUES (?, ?, ?, ?)",
-        [member.projectId, member.userId, member.role, member.status],
+        "INSERT INTO project_members (project_id, user_id, role, status, company_member_id) VALUES (?, ?, ?, ?, ?)",
+        [member.projectId, member.userId, member.role, member.status, member.companyMemberId],
       );
       const [rows] = await connection.execute<ProjectMemberRow[]>(
-        `SELECT pm.id, pm.project_id, pm.user_id, u.name AS user_name, pm.role, pm.status,
+        `SELECT pm.id, pm.project_id, pm.user_id, u.name AS user_name, pm.role, pm.status, pm.company_member_id,
                 DATE_FORMAT(pm.joined_at, '%Y-%m-%dT%H:%i:%sZ') AS joined_at
          FROM project_members pm INNER JOIN users u ON u.id = pm.user_id
          WHERE pm.id = ? LIMIT 1`,
@@ -112,6 +120,7 @@ export class InvitationRepository {
       projectId: row.project_id,
       inviteeId: row.invitee_id,
       role: row.role,
+      companyMemberId: row.company_member_id,
       status: row.status,
       createdAt: row.created_at,
       acceptedAt: row.accepted_at,
@@ -124,6 +133,7 @@ export class InvitationRepository {
       projectId: row.project_id,
       userId: row.user_id,
       userName: row.user_name,
+      companyMemberId: row.company_member_id,
       role: row.role,
       status: row.status,
       joinedAt: row.joined_at,
@@ -136,6 +146,7 @@ interface ProjectMemberRow extends RowDataPacket {
   project_id: number;
   user_id: number;
   user_name: string;
+  company_member_id: number | null;
   role: string;
   status: string;
   joined_at: string;
