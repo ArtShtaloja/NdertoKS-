@@ -72,7 +72,7 @@ SET t.company_member_id = worker.company_member_id
 WHERE t.company_member_id IS NULL AND worker.role = 'WORKER' AND worker.status = 'ACTIVE';
 
 INSERT INTO phase_budgets (phase_id, planned_amount_cents, status)
-SELECT ph.id, fixture.amount_cents, 'OPEN'
+SELECT ph.id, fixture.amount_cents, CASE WHEN ph.status = 'APPROVED' THEN 'CLOSED' ELSE 'OPEN' END
 FROM (SELECT 'Planifikimi' AS phase_name, 500000 AS amount_cents
       UNION ALL SELECT 'Themelet', 1500000
       UNION ALL SELECT 'Konstruksioni', 3000000
@@ -101,7 +101,7 @@ WHERE t.title = 'Kontrollo armaturën në katin e dytë'
 AND NOT EXISTS (SELECT 1 FROM task_photos tp WHERE tp.task_id = t.id AND tp.photo_id = d.id);
 
 INSERT INTO progress_reports (phase_id, author_id, description, created_at)
-SELECT ph.id, u.id, 'Kontrolli i konstruksionit për këtë javë u përfundua.', '2026-12-17 09:42:00'
+SELECT ph.id, u.id, 'Kontrolli i konstruksionit për këtë javë u përfundua.', CONVERT_TZ('2026-12-17 09:42:00', @@session.time_zone, '+00:00')
 FROM phases ph
 JOIN projects p ON p.id = ph.project_id AND p.name = 'Ndërtimi i objektit banesor “Dardania”'
 JOIN users u ON u.email = 'company@ndertoks.test'

@@ -16,7 +16,7 @@ export class TaskFactory { // Deklaron tipin ose klasën kryesore të këtij ske
   public createCorrectionTask(event: EventOf<"CorrectionRequested">, deadline: string): Omit<TaskRecord, "id"> { // Deklaron metodën ose konstruktorin për këtë përgjegjësi.
     return { // Kthen rezultatin e operacionit.
       phaseId: event.phaseId, // Vendos vlerën e fushës përkatëse.
-      title: `Correction: ${event.comment}`, // Vendos vlerën e fushës përkatëse.
+      title: `Correction: ${event.comment}`.slice(0, 255), // tasks.title is VARCHAR(255); the full comment stays in description.
       description: event.comment, // Vendos vlerën e fushës përkatëse.
       deadline, // Kryen pjesën përkatëse të logjikës së modulit.
       status: "TODO", // Vendos vlerën e fushës përkatëse.

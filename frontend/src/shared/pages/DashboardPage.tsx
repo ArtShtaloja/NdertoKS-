@@ -73,7 +73,7 @@ export function DashboardPage() {
       setCanCreateProject(capabilities.canCreateProject);
       setProjects(rows);
       if (!rows.length) { setSelected(null); setLoading(false); return; }
-      const preferred = (hasStoredSelection && rows.find((row) => row.id === selectedProjectId))
+      const preferred = (hasStoredSelection ? rows.find((row) => row.id === selectedProjectId) : undefined)
         ?? (!hasStoredSelection && urlProjectId ? rows.find((row) => row.id === urlProjectId) : undefined)
         ?? rows.find((row) => row.id === selectedProjectId)
         ?? rows[0];
