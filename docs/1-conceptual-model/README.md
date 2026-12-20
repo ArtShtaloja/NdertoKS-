@@ -57,9 +57,10 @@ classDiagram
     }
 
     class Invoice {
-        invoiceNumber
-        supplier
-        total
+        id
+        fileName
+        uploadedAt
+        category
     }
 
     class Task {
@@ -71,8 +72,10 @@ classDiagram
     }
 
     class Photo {
-        caption
-        takenAt
+        id
+        fileName
+        uploadedAt
+        category
     }
 
     User "1" -- "0..*" Project : owns
@@ -82,23 +85,23 @@ classDiagram
     Phase "1" -- "0..*" PhaseReview : reviewed in
     User "1" -- "0..*" PhaseReview : decides
     Phase "1" -- "0..*" Expense : incurs
-    Expense "1" -- "0..1" Invoice : supported by
+    Expense "0..*" -- "0..1" Invoice : references
     Phase "1" -- "0..*" Task : contains
     User "0..1" -- "0..*" Task : assigned to
     Project "1" -- "0..*" Document : stores
-    ProgressReport "0..1" -- "0..*" Photo : shows
-    Task "0..1" -- "0..*" Photo : uses as evidence
+    ProgressReport "0..*" -- "0..*" Photo : shows
+    Task "0..*" -- "0..*" Photo : uses as evidence
     Document <|-- Invoice
     Document <|-- Photo
 
-    note for Project "Anëtarësia ruan role: OWNER, COMPANY, ARCHITECT, WORKER dhe gjendje: INVITED, ACTIVE, REVOKED, REMOVED. Pronari është edhe anëtar aktiv me rolin OWNER."
-    note for Photo "Çdo Photo lidhet me një ProgressReport ose me një Task, jo me të dyja."
+    note for Project "ProjectMember ruan role: OWNER, COMPANY, ARCHITECT, WORKER dhe gjendje: ACTIVE ose REMOVED. Invitation ruan gjendje INVITED ose REVOKED; pranimi shënohet me acceptedAt dhe krijon ProjectMember ACTIVE. Pronari është anëtar aktiv me rolin OWNER."
+    note for Photo "Identifikuesit e Photo ruhen në lidhje me ProgressReport dhe Task; i njëjti dokument mund të përdoret në më shumë se një lidhje."
 
     classDef monochrome fill:#ffffff,stroke:#000000,color:#000000
     class User,Project,Phase,ProgressReport,PhaseReview,Expense,Document,Invoice,Task,Photo monochrome
 ```
 
-Modeli ka **10 klasa konceptuale**. Roli dhe gjendja e anëtarësisë janë të dhëna të lidhjes User–Project, jo klasë shtesë. Kështu ruhen brenda kufirit të kërkuar edhe ftesat për anëtarët e projektit.
+Modeli ka **10 klasa konceptuale**. Roli dhe statusi i anëtarësisë janë të dhëna të lidhjes User–Project, jo klasë shtesë. Ftesa ruhet veçmas nga anëtarësia: `Invitation.status` është `INVITED` ose `REVOKED`; pranimi vendos `acceptedAt` dhe krijon një lidhje anëtarësie `ACTIVE`.
 
 ## Përshkrimi me tekst
 
@@ -118,7 +121,7 @@ Modeli paraqet konceptet kryesore të NdërtoKS-it: projektin e ndërtimit, faza
 
 #### Project — Moduli D (Gresa Elshani)
 
-`Project` paraqet projektin e ndërtimit të një shtëpie dhe të dhënat kryesore të vendndodhjes e afateve të planifikuara. Çdo projekt ka një pronar dhe të paktën një anëtar. Lidhja User–Project ruan rolin dhe gjendjen e ftesës/anëtarësisë; e njëjta `User` mund të ketë role të ndryshme në projekte të ndryshme.
+`Project` paraqet projektin e ndërtimit të një shtëpie dhe të dhënat kryesore të vendndodhjes e afateve të planifikuara. Çdo projekt ka një pronar dhe të paktën një anëtar. Lidhja User–Project ruan rolin dhe statusin e anëtarësisë (`ACTIVE` ose `REMOVED`); ftesat kanë statusin e tyre (`INVITED` ose `REVOKED`). E njëjta `User` mund të ketë role të ndryshme në projekte të ndryshme.
 
 ### Moduli A: Fazat & Aprovimi
 
@@ -138,21 +141,23 @@ Modeli paraqet konceptet kryesore të NdërtoKS-it: projektin e ndërtimit, faza
 
 #### Expense — Moduli B (Jon Aliu)
 
-`Expense` paraqet një shpenzim të regjistruar për një fazë. Ai ruan shumën, kategorinë, datën, përshkrimin dhe gjendjen e konfirmimit. Një shpenzim mund të ketë një faturë, por fatura nuk është e detyrueshme.
+`Expense` paraqet një shpenzim të regjistruar për një fazë. Ai ruan shumën në cent euro, kategorinë, datën, përshkrimin dhe gjendjen e shqyrtimit. Një shpenzim mund të ketë një faturë opsionale; në zbatim ajo është një dokument me kategori `INVOICE` dhe lidhet përmes `invoiceId`.
 
 #### Invoice — Moduli B (Jon Aliu)
 
-`Invoice` paraqet dokumentin që dëshmon një shpenzim. Ai përmban numrin e faturës, furnizuesin dhe totalin. Është lloj i `Document` dhe lidhet me jo më shumë se një shpenzim.
+`Invoice` është dokument i ngarkuar me kategori `INVOICE`. Zbatimi ruan identifikuesin dhe metadatat e skedarit; nuk ka fusha të veçanta për numrin e faturës, furnizuesin ose totalin. Shpenzimi mban identifikuesin opsional të dokumentit; zbatimi nuk ndalon që i njëjti dokument faturë të përdoret në disa shpenzime.
 
 ### Moduli C: Detyrat & Afatet
 
 #### Task — Moduli C (Arlind Shala)
 
-`Task` paraqet një punë konkrete brenda një faze. Ajo mund t’i caktohet një punëtori dhe ka titull, përshkrim, afat, gjendje dhe lloj, si normale ose korrigjuese. Detyra e pakryer quhet e vonuar kur afati ka kaluar; vonesa llogaritet nga afati dhe gjendja, ndaj nuk është klasë apo gjendje shtesë.
+`Task` paraqet një punë konkrete brenda një faze. Ajo mund t’i caktohet një punëtori dhe ka titull, përshkrim, afat, gjendje dhe lloj, si normale ose korrigjuese. Detyra e pakryer quhet e vonuar kur afati ka kaluar; vonesa llogaritet nga afati dhe gjendja. Në zbatim, lidhja me firmën përgjegjëse ruhet në rekordin e detyrës, ndërsa identifikuesit e fotove ruhen si dëshmi.
 
 #### Photo — Moduli C (Arlind Shala)
 
-`Photo` paraqet një fotografi të ngarkuar si pjesë e një raporti progresi ose si dëshmi për një detyrë. Çdo fotografi lidhet me njërën prej tyre, jo me të dyja. `Photo` është lloj i `Document`.
+`Photo` paraqet dokument fotografie me kategori `PHOTO`. Skedari dhe metadatat e tij ruhen nga shërbimi i dokumenteve; lidhjet me raportet e progresit dhe detyrat ruhen veçmas. I njëjti dokument mund të lidhet me disa raporte ose detyra, përfshirë me të dy llojet e lidhjes. Zbatimi nuk ruan fusha të veçanta `caption` ose `takenAt`.
+
+**Shënim për modelin dhe zbatimin:** `Invoice` dhe `Photo` paraqiten këtu si nënlloje konceptuale të `Document`; në databazë ato nuk kanë tabela të ndara, por rreshta në `documents` me kategori përkatëse.
 
 ## Përkatësia e koncepteve
 

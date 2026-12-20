@@ -23,7 +23,7 @@ Each member fills in their own row and commits it from their own account.
 |---|---|---|
 | Backend skeleton, EventBus | A | Art Shtaloja |
 | Database (MySQL via XAMPP, migration scripts), file uploads, notifications, demo data | B | |
-| Frontend skeleton, login/authentication, translations (sq/en), PDF export of the documents | C | |
+| Frontend skeleton, login/authentication, translations (sq/en), export of the conceptual model, SAD and DDD to PDF if required for submission | C | |
 | Cross-module project-role integration and demo membership fixtures | D | see `docs/plan/02-shared-work-and-documents.md` |
 | Conceptual model, SAD and DDD shared sections | A, B, C, D | see `docs/plan/02-shared-work-and-documents.md` |
 

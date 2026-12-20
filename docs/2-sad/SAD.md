@@ -48,28 +48,37 @@ përqendrohet te projekte individuale ndërtimi dhe te komunikimi mes këtyre pa
 NdërtoKS përdor një **kombinim të dy stileve**: **shtresor** (*layered*) dhe **të drejtuar nga
 ngjarjet** (*event-driven*).
 
-**1. Stili shtresor (i rreptë).** Ky është struktura kryesore e sistemit. Sistemi ndahet në tri
-shtresa, dhe secila shtresë thërret vetëm shtresën direkt poshtë saj.
+**1. Stili shtresor.** Ky është struktura kryesore e sistemit. Kontrollerët delegojnë rregullat te
+shtresa e biznesit dhe shërbimet përdorin shtresën e të dhënave. Në kodin aktual ka dy përjashtime
+kompozimi: disa `routes.ts` ndërtojnë adapterë të përbashkët të të dhënave për dokumentet/njoftimet,
+dhe `DashboardService` përdor një read model që pyet drejtpërdrejt disa tabela të moduleve.
 
 | Shtresa | Çka përmban | Çka mund të thërrasë |
 |---|---|---|
-| **Prezantimi** | Në klient: faqet dhe komponentët React. Në server: rrugët (*routes*), kontrollerët dhe validimi i kërkesave. | Logjikën e biznesit |
+| **Prezantimi** | Në klient: faqet dhe komponentët React. Në server: rrugët (*routes*), kontrollerët dhe validimi i kërkesave. | Logjikën e biznesit; rrugët mund të ndërtojnë adapterë të përbashkët gjatë kompozimit |
 | **Logjika e biznesit** | Fasadat, shërbimet, klasat e gjendjeve, strategjitë, fabrikat, trajtuesit e ngjarjeve dhe `EventBus` | Të dhënat; fasadat e moduleve të tjera |
-| **Të dhënat** | Repozitorët (SQL përmes `mysql2`) dhe ruajtja e skedarëve (`FileStorage`) | Bazën e të dhënave MySQL dhe diskun |
+| **Të dhënat** | Repozitorët (SQL përmes `mysql2`) dhe `LocalFileStorage`, zbatimi i ndërfaqes së përbashkët `FileStorage` | Bazën e të dhënave MySQL dhe diskun |
 
-Prezantimi ka dy pjesë, faqet React në shfletues dhe kontrollerët në server, por është një shtresë e
-vetme: asnjëra pjesë nuk përmban rregulla biznesi.
+Prezantimi ka dy pjesë, faqet React në shfletues dhe kontrollerët në server. Kontrollerët nuk
+mbajnë rregulla biznesi; `DashboardService` është një read model i veçantë që mbledh të dhëna nga
+projektet, fazat, detyrat, buxheti, dokumentet dhe njoftimet për ekranin kryesor.
 
 **2. Stili i drejtuar nga ngjarjet.** Brenda shtresës së biznesit, modulet njoftojnë njëri-tjetrin me
 ngjarje. Një modul publikon një ngjarje (p.sh. `PhaseApproved`) në `EventBus`, dhe modulet e abonuara
 në të reagojnë vetë, pa e ditur moduli publikues se kush i dëgjon.
 
-Modulet komunikojnë vetëm në dy mënyra, të dyja brenda shtresës së biznesit:
+Modulet e domenit komunikojnë në dy mënyra, të dyja brenda shtresës së biznesit:
 - **drejtpërdrejt**, vetëm përmes **fasadës** së modulit tjetër (`ProjectsFacade`, `PhasesFacade`,
   `BudgetFacade`, `TasksFacade`);
 - **tërthorazi**, përmes **ngjarjeve** në `EventBus`.
 
 Asnjë modul nuk i thërret drejtpërdrejt shërbimet ose repozitorët e një moduli tjetër.
+
+**Përjashtim në implementimin aktual:** `DashboardService` përdor `TaskDashboardRepository`, i cili
+lexon disa tabela të moduleve me SQL të përbashkët për të ndërtuar një pamje të vetme. Ky read model
+nuk është fasadë domeni dhe nuk përdoret nga shërbimet e moduleve; kontrollon anëtarësinë aktive në
+kërkimet e veta. Gjithashtu, disa skedarë `routes.ts` ndërtojnë adapterë të përbashkët nga shtresa e
+të dhënave gjatë startimit.
 
 **Pse ky stil i shërben NdërtoKS-it:**
 - **Një vendim prek disa module.** Kur pronari e aprovon një fazë, buxheti i fazës mbyllet dhe në
@@ -105,7 +114,7 @@ faqet e veta në `frontend/src/modules/<moduli>/`.
 | **A · Fazat & Aprovimi** | `presentation/phases` | `business/phases` | `data/phases` |
 | **B · Buxheti & Shpenzimet** | `presentation/budget` | `business/budget` | `data/budget` |
 | **C · Detyrat & Afatet** | `presentation/tasks` | `business/tasks` | `data/tasks` |
-| *E përbashkët* | `presentation/shared`: autentifikimi, dokumentet, njoftimet | `business/shared`: `EventBus`, `NotificationService`, `AuthService` | `data/shared`: lidhja me databazën, `UserRepository`, `FileStorage` |
+| *E përbashkët* | `presentation/shared`: autentifikimi, dokumentet, njoftimet | `business/shared`: `EventBus`, `NotificationService`, `AuthService`, ndërfaqja `FileStorage` | `data/shared`: lidhja me databazën, `UserRepository`, `LocalFileStorage` (zbaton `FileStorage`) |
 
 **Në ngjarje:**
 
@@ -278,13 +287,13 @@ sequenceDiagram
     C->>C: verifiko caktimin dhe të paktën një fotografi
     C-->>E: TaskCompleted
     C-->>Worker: detyra e përfunduar
-    Company->>A: submitForApproval(phaseId)
+    Company->>A: submitForApproval(companyId, phaseId)
     A->>D: assertProjectRole(projectId, companyId, COMPANY)
     D-->>A: qasja u verifikua
     A->>C: getPhaseTaskSummary(phaseId)
     C-->>A: {total, done, open: 0, overdue}
     A->>E: publish(PhaseSubmitted)
-    Owner->>A: getPhaseDetail(phaseId)
+    Owner->>A: getPhaseDetail(ownerId, phaseId)
     A->>D: assertProjectRole(projectId, ownerId, OWNER)
     D-->>A: qasja u verifikua
     A->>B: getPhaseCostSummary(phaseId)
@@ -292,7 +301,7 @@ sequenceDiagram
     A->>C: getPhaseTaskSummary(phaseId)
     C-->>A: {total, done, open, overdue}
     A-->>Owner: fotot, raportet, detyrat dhe kostot
-    Owner->>A: requestCorrection(phaseId, comment)
+    Owner->>A: requestCorrection(ownerId, phaseId, comment)
     A->>D: assertProjectRole(projectId, ownerId, OWNER)
     D-->>A: qasja u verifikua
     A->>E: publish(CorrectionRequested)
@@ -300,18 +309,22 @@ sequenceDiagram
     C->>C: TaskFactory.createCorrectionTask(event)
     Worker->>C: përfundon detyrën e korrigjimit me fotografi
     C-->>E: TaskCompleted
-    Company->>A: submitForApproval(phaseId)
+    Company->>A: submitForApproval(companyId, phaseId)
     A->>D: assertProjectRole(projectId, companyId, COMPANY)
     D-->>A: qasja u verifikua
     A->>C: getPhaseTaskSummary(phaseId)
     C-->>A: total, done, open=0, overdue
-    Owner->>A: approvePhase(phaseId, comment?)
+    Owner->>A: approvePhase(ownerId, phaseId, comment?)
     A->>D: assertProjectRole(projectId, ownerId, OWNER)
     D-->>A: qasja u verifikua
     A->>E: publish(PhaseApproved)
     E-->>C: PhaseApproved
     C->>C: mbyll fazën për krijime të reja
 ```
+
+Diagrami paraqet rrjedhën kur handler-at përfundojnë me sukses. `EventBus` i pret handler-at,
+por kap dhe regjistron dështimet pa i riprovuar; prandaj kërkesa e fazës mund të përfundojë edhe
+kur detyra korrigjuese ose mbyllja e fazës për detyra nuk u ruajt.
 
 ## 4. DeSCRIPTR
 
@@ -356,7 +369,7 @@ flowchart TB
 
 | Moduli | Pyetja e pronarit | Përgjegjësitë | Konceptet nga modeli konceptual |
 |---|---|---|---|
-| **D · Projekti & Anëtarësia** (`projects`) | Kush merr pjesë në këtë ndërtim dhe çka mund të bëjë? | Krijon projektin e ndërtimit. Fton anëtarët dhe u cakton rolin (OWNER, COMPANY, ARCHITECT, WORKER). Ndjek anëtarësinë: e ftuar, aktive, e tërhequr, e larguar. U jep moduleve të tjera kontrollin e qasjes. | `Project`, anëtarësia User–Project |
+| **D · Projekti & Anëtarësia** (`projects`) | Kush merr pjesë në këtë ndërtim dhe çka mund të bëjë? | Krijon projektin e ndërtimit. Fton anëtarët dhe u cakton rolin (OWNER, COMPANY, ARCHITECT, WORKER). Ndjek ftesat (`INVITED`/`REVOKED`) veçmas nga anëtarësitë (`ACTIVE`/`REMOVED`). U jep moduleve të tjera kontrollin e qasjes. | `Project`, anëtarësia User–Project |
 | **A · Fazat & Aprovimi** (`phases`) | Sa ka përparuar puna, dhe a e pranoj? | E ndan ndërtimin në faza (p.sh. Themelet, Muret, Çatia). Regjistron raportet e progresit me foto. Drejton aprovimin: kompania e dorëzon fazën, pronari e aprovon ose kërkon korrigjim. Ruan çdo vendim me komentin, autorin dhe datën. I jep pronarit pamjen e përgjithshme të projektit. | `Phase`, `ProgressReport`, `PhaseReview` |
 | **B · Buxheti & Shpenzimet** (`budget`) | Ku shkuan paratë? | Mban buxhetin e planifikuar për çdo fazë. Regjistron shpenzimet me fatura dhe i krahason me planin. Paralajmëron kur shpenzimet arrijnë 80% dhe 100% të buxhetit. Lejon pronarin të konfirmojë ose të kundërshtojë çdo shpenzim. Mbyll buxhetin e fazës kur ajo aprovohet. | `Expense`, `Invoice`, `Phase.plannedBudget` |
 | **C · Detyrat & Afatet** (`tasks`) | Kush po bën çka, dhe deri kur? | Krijon detyra brenda fazës dhe ua cakton punëtorëve. Punëtori e ndryshon gjendjen e detyrës dhe ngarkon foto. Shënon detyrat e vonuara. Krijon detyrë korrigjuese kur pronari kërkon korrigjim. U jep Fazave përmbledhjen e detyrave. | `Task`, `Photo` |
@@ -395,14 +408,14 @@ Detajet e secilit modul (gjendjet, ndërfaqja, vetitë dhe kalimet) janë në se
 
 #### S – Gjendjet e dukshme nga jashtë
 
-Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anëtar aktiv me rolin `OWNER`; ky rol nuk caktohet përmes ftesës.
+Gjendja e anëtarësisë ruhet në `ProjectMember`; gjendja e ftesës ruhet veçmas në `Invitation`. Pranimi nuk e kalon statusin e ftesës në `ACTIVE`: vendos `acceptedAt` dhe krijon anëtarësi `ACTIVE`. Pronari krijohet si anëtar aktiv me rolin `OWNER`; ky rol nuk caktohet përmes ftesës.
 
-| Gjendja | Kuptimi | Qasja |
-|---|---|---|
-| `INVITED` | Përdoruesi ekzistues është ftuar në projekt me një rol | Nuk ka qasje derisa ta pranojë ftesën |
-| `ACTIVE` | Përdoruesi e ka pranuar ftesën dhe është anëtar i projektit | Qasja përcaktohet nga roli në atë projekt |
-| `REVOKED` | Pronari e ka tërhequr ftesën e papranuar | Nuk ka qasje në projekt |
-| `REMOVED` | Pronari e ka larguar anëtarin aktiv | Qasja refuzohet në kërkesën e radhës |
+| Koncepti | Gjendja | Kuptimi | Qasja |
+|---|---|---|---|
+| `Invitation` | `INVITED` | Përdoruesi ekzistues është ftuar; `acceptedAt` është `NULL` | Nuk ka qasje derisa të pranojë |
+| `ProjectMember` | `ACTIVE` | Përdoruesi është anëtar i projektit | Qasja përcaktohet nga roli në atë projekt |
+| `Invitation` | `REVOKED` | Ftesa e papranuar është tërhequr, ose një ftesë tjetër e hapur u anulua pas pranimit të një ftese | Nuk jep qasje |
+| `ProjectMember` | `REMOVED` | Pronari e ka larguar anëtarin aktiv | Qasja refuzohet në kërkesën e radhës |
 
 #### C – Bashkëpunimet
 
@@ -411,7 +424,7 @@ Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anët
 | Përdoruesi i kyçur krijon projekt | Përdoruesi → D | Projekti krijohet dhe krijuesi regjistrohet si anëtar aktiv me rolin `OWNER`. |
 | Pronari ose kompania fton përdorues ekzistues | D → `EventBus` | Pronari fton kompani/arkitekt ose punëtor për një kompani të zgjedhur; kompania fton vetëm punëtorë të vet. Ftesa ruhet si `INVITED` me kompaninë sponsorizuese kur roli është `WORKER`. |
 | I ftuari e pranon ftesën | D → `EventBus` | Anëtarësia aktivizohet; publikohet `ProjectMemberAdded(projectId, ownerId, userId, role)` dhe njoftohet pronari. |
-| Pronari tërheq ftesën | Përdoruesi → D | Ftesa kalon në `REVOKED`; i ftuari nuk fiton qasje. |
+| Pronari ose kompania sponsorizuese tërheq ftesën | Përdoruesi → D | Ftesa kalon në `REVOKED`; i ftuari nuk fiton qasje. Kompania mund të tërheqë vetëm ftesën e punëtorit që ajo ka sponsorizuar. |
 | Pronari largon anëtarin | Përdoruesi → D | Anëtarësia kalon në `REMOVED`; kontrolli i radhës përmes `assertProjectRole` refuzohet. |
 | Pronari largon punëtorin | D → `EventBus` → C | Publikohet `ProjectMemberRemoved`; C heq punëtorin nga detyrat pa i fshirë, duke i lënë të caktuara te e njëjta kompani. |
 | Pronari transferon punëtorin | D → `EventBus` → C | Publikohet `ProjectWorkerCompanyChanged`; detyrat e firmës së vjetër mbeten te ajo firmë, por lirohet punëtori i transferuar. |
@@ -438,16 +451,16 @@ Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anët
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Krijo projekt | `createProject(name, address, municipality, plannedEndDate): Project` | Thirrësi ka të drejtë krijimi: pa anëtarësi/ftesë paraprake, ose pronar aktiv në një projekt | Projekti krijohet; thirrësi bëhet pronar aktiv |
+| Krijo projekt | `createProject(actorId, name, address, municipality, plannedEndDate): Project` | `actorId` ka të drejtë krijimi: pa anëtarësi/ftesë paraprake, ose pronar aktiv në një projekt | Projekti krijohet; thirrësi bëhet pronar aktiv |
 | Kontrollo krijimin | `canCreateProject(userId): boolean` | Përdoruesi ekziston | Lejohet vetëm pronari aktiv ose llogaria e re pa anëtarësi e pa ftesë |
-| Fto anëtar | `inviteMember(projectId, email, role, companyMemberId?): Invitation` | Pronari fton COMPANY/ARCHITECT ose WORKER me kompani të zgjedhur; COMPANY fton vetëm WORKER të vet; email-i është llogari ekzistuese | Ftesa merr gjendjen INVITED; punëtori lidhet me kompaninë sponsorizuese |
-| Cakto firmën e punëtorit | `assignWorkerToCompany(projectId, workerMemberId, companyMemberId): void` | Thirrësi është pronar; të dy anëtarësitë janë aktive dhe në të njëjtin projekt | Punëtori lidhet me kompaninë e zgjedhur |
-| Prano ftesën | `acceptInvitation(invitationId): ProjectMember` | Thirrësi përputhet me të ftuarin; ftesa është INVITED | Ftesa pranohet; anëtari bëhet ACTIVE; publikohet `ProjectMemberAdded` për pronarin |
-| Tërhiq ftesën | `revokeInvitation(invitationId): void` | Thirrësi është pronari, ose kompania që ka ftuar punëtorin; ftesa është INVITED | Ftesa merr gjendjen REVOKED; i ftuari nuk fiton qasje |
-| Largo anëtarin | `removeMember(projectId, memberId): void` | Thirrësi është pronari; anëtari është aktiv dhe nuk është pronari | Anëtarësia merr gjendjen REMOVED |
+| Fto anëtar | `inviteMember(actorId, projectId, email, role, companyMemberId?): Invitation` | Pronari fton COMPANY/ARCHITECT ose WORKER me kompani të zgjedhur; COMPANY fton vetëm WORKER të vet; email-i është llogari ekzistuese | Ftesa merr gjendjen INVITED; punëtori lidhet me kompaninë sponsorizuese |
+| Cakto firmën e punëtorit | `assignWorkerToCompany(actorId, projectId, workerMemberId, companyMemberId): void` | Thirrësi është pronar; të dy anëtarësitë janë aktive dhe në të njëjtin projekt | Punëtori lidhet me kompaninë e zgjedhur |
+| Prano ftesën | `acceptInvitation(actorId, invitationId): ProjectMember` | `actorId` përputhet me të ftuarin; ftesa është `INVITED` dhe e papranuar; përdoruesi nuk është anëtar aktiv; kompania sponsorizuese e punëtorit, nëse ka, është ende aktive | Në transaksion vendoset `acceptedAt` (statusi i ftesës mbetet `INVITED`), krijohet `ProjectMember: ACTIVE` dhe ftesat e tjera të hapura të atij përdoruesi në projekt kalojnë në `REVOKED`; pas commit-it publikohet `ProjectMemberAdded` për pronarin |
+| Tërhiq ftesën | `revokeInvitation(actorId, invitationId): void` | Thirrësi është pronari, ose kompania që ka ftuar punëtorin; ftesa është INVITED | Ftesa merr gjendjen REVOKED; i ftuari nuk fiton qasje |
+| Largo anëtarin | `removeMember(actorId, projectId, memberId): void` | Thirrësi është pronari; anëtari është aktiv dhe nuk është pronari; nëse është kompani, nuk ka punëtorë aktivë të lidhur | Anëtarësia merr gjendjen REMOVED |
 | Listo projektet | `listMyProjects(userId): Project[]` | Thirrësi është ai përdorues | Kthehen vetëm projektet ku anëtarësia është ACTIVE |
-| Listo ftesat | `listMyInvitations(userId): Invitation[]` | Thirrësi është ai përdorues | Kthehen vetëm ftesat për atë përdorues |
-| Listo anëtarët | `listProjectMembers(projectId): ProjectMember[]` | Thirrësi është anëtar aktiv i projektit | OWNER/ARCHITECT shohin ekipin; COMPANY sheh veten dhe punëtorët e vet; WORKER sheh veten dhe kompaninë e vet |
+| Listo ftesat | `listMyInvitations(userId): Invitation[]` | Thirrësi është ai përdorues | Kthehen vetëm ftesat e papranuara dhe të parevokuara për atë përdorues |
+| Listo anëtarët | `listProjectMembers(actorId, projectId): ProjectMember[]` | Thirrësi është anëtar aktiv i projektit | OWNER/ARCHITECT shohin ekipin; COMPANY sheh veten dhe punëtorët e vet; WORKER sheh veten dhe kompaninë e vet |
 | Kontrollo qasjen | `assertProjectRole(projectId, userId, roles): void` | Projekti ekziston | Përfundon vetëm nëse përdoruesi është anëtar `ACTIVE` dhe ka një nga rolet e lejuara; përndryshe kërkesa refuzohet |
 
 **Shërbimet e kërkuara:**
@@ -464,7 +477,7 @@ Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anët
 |---|---|
 | **Autorizimi** | Pronari aktiv menaxhon anëtarësitë; kompania fton vetëm punëtorë. A, B dhe C kontrollojnë rolin përmes `ProjectsFacade`; detyrat kufizojnë punëtorët sipas kompanisë. |
 | **Izolimi i projektit** | Roli vlen vetëm brenda projektit përkatës; i njëjti përdorues mund të ketë role të ndryshme në projekte të ndryshme. |
-| **Qasja e anëtarësisë** | Vetëm gjendja `ACTIVE` jep qasje. `INVITED`, `REVOKED` dhe `REMOVED` nuk autorizojnë veprime në projekt. |
+| **Qasja e anëtarësisë** | Vetëm `ProjectMember.status = ACTIVE` jep qasje. `Invitation` me `INVITED` ose `REVOKED`, si dhe anëtarësia `REMOVED`, nuk autorizojnë veprime në projekt. |
 | **Pronari** | Krijuesi bëhet anëtar aktiv me rolin `OWNER`; ky rol nuk caktohet si rol ftese dhe pronari nuk mund të largohet përmes `removeMember`. |
 | **Gjurmueshmëria** | Roli dhe gjendja ruhen në lidhjen `User–Project`; pranimi i ftesës publikon ngjarjen përkatëse. |
 
@@ -472,22 +485,26 @@ Gjendja ruhet në lidhjen e përdoruesit me projektin. Pronari krijohet si anët
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ACTIVE: createProject (krijuesi bëhet OWNER)
-    [*] --> INVITED: inviteMember (OWNER)
-    INVITED --> ACTIVE: acceptInvitation (i ftuari)
-    INVITED --> REVOKED: revokeInvitation (OWNER)
-    ACTIVE --> REMOVED: removeMember (OWNER; jo pronari)
+    state "Invitation" as Invitation {
+        [*] --> INVITED: inviteMember
+        INVITED --> INVITED: acceptInvitation / set acceptedAt
+        INVITED --> REVOKED: revokeInvitation ose pranohet ftesë tjetër
+    }
+    state "ProjectMember" as ProjectMember {
+        [*] --> ACTIVE: createProject ose acceptInvitation
+        ACTIVE --> REMOVED: removeMember (OWNER; jo pronari)
+    }
 ```
 
 | Nga | Veprimi | Kushti | Në | Efekti |
 |---|---|---|---|---|
-| — | `createProject` | Përdoruesi është autentikuar | `ACTIVE` (`OWNER`) | Krijohet projekti dhe krijuesi regjistrohet si pronar aktiv. |
-| — | `inviteMember` | Pronari fton `COMPANY`/`ARCHITECT` ose punëtor për firmë aktive; `COMPANY` fton vetëm `WORKER` të vet; përdoruesi ekziston | `INVITED` | Ruhet ftesa me kompaninë sponsorizuese kur është punëtor; publikohet `ProjectInvitationCreated`. |
-| `INVITED` | `acceptInvitation` | Thirrësi përputhet me të ftuarin | `ACTIVE` | Aktivizohet anëtarësia dhe publikohet `ProjectMemberAdded`. |
-| `INVITED` | `revokeInvitation` | Thirrësi është pronari ose kompania që e dërgoi ftesën e punëtorit | `REVOKED` | Ftesa anulohet; përdoruesi nuk merr qasje. |
-| `ACTIVE` | `removeMember` | Thirrësi është pronari; anëtari i synuar nuk është pronari | `REMOVED` | Anëtari humb qasjen në kontrollin e radhës. |
+| — | `createProject` | Përdoruesi është autentikuar | `ProjectMember: ACTIVE` (`OWNER`) | Krijohet projekti dhe krijuesi regjistrohet si pronar aktiv. |
+| — | `inviteMember` | Pronari fton `COMPANY`/`ARCHITECT` ose punëtor për firmë aktive; `COMPANY` fton vetëm `WORKER` të vet; përdoruesi ekziston | `Invitation: INVITED` | Ruhet ftesa me kompaninë sponsorizuese kur është punëtor; publikohet `ProjectInvitationCreated`. |
+| `Invitation: INVITED` | `acceptInvitation` | Thirrësi përputhet me të ftuarin | Ftesa mbetet `INVITED` me `acceptedAt`; krijohet `ProjectMember: ACTIVE` | Ftesat e tjera të hapura për të njëjtin projekt anulohen; publikohet `ProjectMemberAdded`. |
+| `Invitation: INVITED` | `revokeInvitation` | Thirrësi është pronari ose kompania që e dërgoi ftesën e punëtorit | `Invitation: REVOKED` | Ftesa anulohet; përdoruesi nuk merr qasje. |
+| `ProjectMember: ACTIVE` | `removeMember` | Thirrësi është pronari; anëtari i synuar nuk është pronari; kompania s'ka punëtorë aktivë të lidhur | `ProjectMember: REMOVED` | Anëtari humb qasjen në kontrollin e radhës. |
 
-Kalimet që nuk janë në tabelë refuzohen. Vetëm një anëtar aktiv me rolin `OWNER` mund të menaxhojë anëtarësinë.
+Kalimet që nuk janë në tabelë refuzohen. Vetëm një anëtar aktiv me rolin `OWNER` mund të ftojë role të tjera, të caktojë firmën e një punëtori dhe të largojë anëtarë. Kompania mund të tërheqë vetëm ftesat e veta të punëtorëve.
 
 #### R – Marrëdhëniet
 
@@ -527,7 +544,7 @@ Kush bën çka dhe kur, në rrjedhën kryesore të një faze:
 |---|---|---|---|
 | 1 | Kompania krijon ose fillon një fazë | A → D | A kontrollon me `ProjectsFacade.assertProjectRole()` që thirrësi është kompania e projektit. |
 | 2 | Kompania shton raport progresi | Kompania, A | Fotot ngarkohen më parë përmes shërbimit të përbashkët të ngarkimit. A e ruan raportin me fotot e tij. |
-| 3 | Kompania e dorëzon fazën | A → C, A → `EventBus` | A pyet `TasksFacade.getPhaseTaskSummary()`. Nëse faza nuk ka detyra të hapura, faza kalon në `AWAITING_APPROVAL` dhe A publikon `PhaseSubmitted`. Njoftimet i tregojnë pronarit dhe arkitektit. |
+| 3 | Kompania e dorëzon fazën | A → C, A → `EventBus` | A pyet `TasksFacade.getPhaseTaskSummary()`. Nëse faza nuk ka detyra të hapura, faza kalon në `AWAITING_APPROVAL` dhe A publikon `PhaseSubmitted`. Njoftimi i shkon pronarit. |
 | 4 | Pronari e hap fazën | A → B, A → C | A merr kostot nga `BudgetFacade.getPhaseCostSummary()` dhe detyrat nga C, dhe i jep pronarit në një vend fotot, raportet, kostot dhe detyrat. |
 | 5 | Pronari kërkon korrigjim | A → `EventBus` → C | A ruan vendimin dhe publikon `CorrectionRequested`. C krijon vetë një detyrë korrigjuese me komentin e pronarit. Njoftimet i tregojnë kompanisë. |
 | 6 | Pronari e aprovon fazën | A → `EventBus` → B, C | A ruan vendimin dhe publikon `PhaseApproved`. B e mbyll buxhetin e fazës, C e mbyll fazën për detyra të reja. Njoftimet i tregojnë kompanisë. |
@@ -559,14 +576,14 @@ kontrollon rolin e tij me `ProjectsFacade.assertProjectRole()`.
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Krijo fazë | `createPhase(projectId, name, order, plannedStart, plannedEnd): Phase` | Thirrësi është kompania e projektit; emri nuk është bosh; `plannedStart` ≤ `plannedEnd` | Faza ekziston në gjendjen `NOT_STARTED` |
-| Fillo fazën | `startPhase(phaseId): Phase` | Thirrësi është kompania e projektit; faza është `NOT_STARTED` | Faza është `IN_PROGRESS`. Fazat e tjera nuk preken. |
-| Shto raport progresi | `addProgressReport(phaseId, description, photoIds): ProgressReport` | Thirrësi është kompania e projektit; faza është `IN_PROGRESS` ose `CORRECTION_REQUESTED`; përshkrimi nuk është bosh; fotot janë ngarkuar në këtë projekt | Raporti ruhet me datën e sotme dhe fotot |
-| Dorëzo për aprovim | `submitForApproval(phaseId): Phase` | Thirrësi është kompania e projektit; faza është `IN_PROGRESS` ose `CORRECTION_REQUESTED`; `TasksFacade.getPhaseTaskSummary(phaseId)` kthen 0 detyra të hapura | Faza është `AWAITING_APPROVAL`; publikohet `PhaseSubmitted` |
-| Aprovo fazën | `approvePhase(phaseId, comment?): PhaseReview` | Thirrësi është pronari i projektit; faza është `AWAITING_APPROVAL` | Faza është `APPROVED`; vendimi ruhet me komentin, pronarin dhe kohën; publikohet `PhaseApproved` |
-| Kërko korrigjim | `requestCorrection(phaseId, comment): PhaseReview` | Thirrësi është pronari i projektit; faza është `AWAITING_APPROVAL`; komenti nuk është bosh | Faza është `CORRECTION_REQUESTED`; vendimi ruhet; publikohet `CorrectionRequested` me komentin |
-| Detajet e fazës | `getPhaseDetail(phaseId): PhaseDetail` | Thirrësi është anëtar aktiv i projektit | Kthehen faza, raportet me foto, vendimet dhe përmbledhja e detyrave. Kostot kthehen vetëm për pronarin dhe kompaninë. Asgjë nuk ndryshon. |
-| Pamja e projektit | `getProjectOverview(projectId): ProjectOverview` | Thirrësi është anëtar aktiv i projektit | Kthehen të gjitha fazat me gjendjen dhe përmbledhjen e detyrave. Kostot kthehen vetëm për pronarin dhe kompaninë. Asgjë nuk ndryshon. |
+| Krijo fazë | `createPhase(actorId, projectId, name, order, plannedStart, plannedEnd): Phase` | Thirrësi është kompania e projektit; emri nuk është bosh; `plannedStart` ≤ `plannedEnd` | Faza ekziston në gjendjen `NOT_STARTED` |
+| Fillo fazën | `startPhase(actorId, phaseId): Phase` | Thirrësi është kompania e projektit; faza është `NOT_STARTED` | Faza është `IN_PROGRESS`. Fazat e tjera nuk preken. |
+| Shto raport progresi | `addProgressReport(actorId, phaseId, description, photoIds): ProgressReport` | Thirrësi është kompania e projektit; faza është `IN_PROGRESS` ose `CORRECTION_REQUESTED`; përshkrimi nuk është bosh; fotot janë ngarkuar në këtë projekt | Raporti ruhet me datën e sotme dhe fotot |
+| Dorëzo për aprovim | `submitForApproval(actorId, phaseId): Phase` | Thirrësi është kompania e projektit; faza është `IN_PROGRESS` ose `CORRECTION_REQUESTED`; `TasksFacade.getPhaseTaskSummary(phaseId)` kthen 0 detyra të hapura | Faza është `AWAITING_APPROVAL`; publikohet `PhaseSubmitted` |
+| Aprovo fazën | `approvePhase(actorId, phaseId, comment?): PhaseReview` | Thirrësi është pronari i projektit; faza është `AWAITING_APPROVAL` | Faza është `APPROVED`; vendimi ruhet me komentin, pronarin dhe kohën; publikohet `PhaseApproved` |
+| Kërko korrigjim | `requestCorrection(actorId, phaseId, comment): PhaseReview` | Thirrësi është pronari i projektit; faza është `AWAITING_APPROVAL`; komenti nuk është bosh | Faza është `CORRECTION_REQUESTED`; vendimi ruhet; publikohet `CorrectionRequested` me komentin |
+| Detajet e fazës | `getPhaseDetail(actorId, phaseId): PhaseDetail` | Thirrësi është anëtar aktiv i projektit | Kthehen faza, raportet me foto, vendimet dhe përmbledhja e detyrave. Kostot kthehen vetëm për pronarin dhe kompaninë. Asgjë nuk ndryshon. |
+| Pamja e projektit | `getProjectOverview(actorId, projectId): ProjectOverview` | Thirrësi është anëtar aktiv i projektit | Kthehen të gjitha fazat me gjendjen dhe përmbledhjen e detyrave. Kostot kthehen vetëm për pronarin dhe kompaninë. Asgjë nuk ndryshon. |
 
 **Shërbimet e kërkuara:**
 
@@ -651,9 +668,9 @@ planin paraqitet si tregues i llogaritur.
 | Buxheti i fazës | `CLOSED` | Faza është aprovuar; nuk pranohen shpenzime të reja. Gjendja është përfundimtare. |
 
 Treguesi i buxhetit nuk është gjendje e ciklit jetësor: llogaritet nga shuma e shpenzimeve ndaj
-buxhetit të planifikuar. Ai paraqitet si `WITHIN_BUDGET` nën 80%, `NEAR_LIMIT` nga 80% deri në
-100% (përfshirë), dhe `OVER_BUDGET` mbi 100%. Ngjarjet e pragut publikohen kur kalohet pragu 80%
-ose 100%.
+buxhetit të planifikuar. Ai paraqitet si `WITHIN_BUDGET` kur plani është zero ose shpenzimi është
+nën 80%, `NEAR_LIMIT` nga 80% deri në 100% (përfshirë), dhe `OVER_BUDGET` mbi 100%. Ngjarjet e
+pragut publikohen vetëm kur shpenzimi rritet dhe kalon pragun 80% ose 100%.
 
 #### C – Bashkëpunimet
 
@@ -664,7 +681,7 @@ ose 100%.
 | Pronari shqyrton shpenzimin | B → D dhe B → `EventBus` | Verifikohet roli OWNER; shpenzimi kalon në `CONFIRMED` ose `DISPUTED`. Kundërshtimi kërkon arsye dhe publikon `ExpenseDisputed`. |
 | Kompania korrigjon shpenzimin e kundërshtuar | B → D dhe B → `EventBus` | Verifikohet roli COMPANY; përditësohen të dhënat e shpenzimit dhe ai kthehet në `RECORDED`. Publikohet `ExpenseRecorded` dhe, nëse kalohet prag, `BudgetThresholdReached`. |
 | Pronari ose kompania hap përmbledhjen e fazës | A → `BudgetFacade.getPhaseCostSummary` → B | A merr planin, totalin e shpenzuar, shumën e mbetur dhe treguesin e buxhetit; qasja në kostot e fazës lejohet vetëm për OWNER dhe COMPANY. |
-| Pronari ose kompania hap pasqyrën e projektit | kërkuesi → B | Kthehen totalet sipas fazës dhe kategorisë, vetëm për OWNER ose COMPANY. |
+| Pronari ose kompania hap pasqyrën e projektit | kërkuesi → B | Kthehen totalet sipas fazës dhe kategorisë, vetëm për OWNER ose COMPANY; ka një rresht për çdo fazë të projektit, edhe kur faza nuk ka buxhet. |
 | Faza aprovohet | A → `EventBus` → B | Trajtuesi i `PhaseApproved` e mbyll buxhetin e fazës; pas mbylljes nuk regjistrohen shpenzime të reja. |
 
 Faturat ngarkohen përmes shërbimit të përbashkët `FileStorage`; B ruan lidhjen me dokumentin dhe
@@ -700,14 +717,14 @@ kontrollojnë rolin përmes `ProjectsFacade.assertProjectRole()`.
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Cakto buxhetin e fazës | `setPhaseBudget(actorId, phaseId, amountCents): PhaseBudget` | `actorId` është pronari i projektit; faza ekziston dhe nuk është aprovuar; `amountCents > 0`; nëse buxheti ekziston, është `OPEN` | Në thirrjen e parë krijohet buxheti `OPEN`; në thirrjet pasuese përditësohet shuma e planifikuar. |
-| Regjistro shpenzim | `recordExpense(actorId, phaseId, amountCents, category, date, description, invoiceId?): Expense` | `actorId` është kompania; `amountCents > 0`; kategoria dhe përshkrimi nuk janë bosh; buxheti është `OPEN`; fatura, nëse jepet, është ngarkuar | Shpenzimi ruhet në `RECORDED`; publikohet `ExpenseRecorded`; publikohet `BudgetThresholdReached` nëse kalohet pragu 80% ose 100%. |
+| Cakto buxhetin e fazës | `setPhaseBudget(actorId, phaseId, amountCents): PhaseBudget` | `actorId` është pronari i projektit; faza ekziston dhe nuk është aprovuar; `amountCents` është numër i plotë pozitiv deri në kufirin `INT`; nëse buxheti ekziston, është `OPEN` | Në thirrjen e parë krijohet buxheti `OPEN`; në thirrjet pasuese përditësohet shuma e planifikuar. |
+| Regjistro shpenzim | `recordExpense(actorId, phaseId, amountCents, category, date, description, invoiceId?): Expense` | `actorId` është kompania; shuma është numër i plotë pozitiv deri në kufirin `INT`; kategoria është jo bosh dhe deri në 120 karaktere; data është kalendarike e vlefshme në formatin `YYYY-MM-DD`; përshkrimi nuk është bosh; buxheti është `OPEN`; fatura, nëse jepet, është dokument `INVOICE` i të njëjtit projekt | Shpenzimi ruhet në `RECORDED`; publikohet `ExpenseRecorded`; publikohet `BudgetThresholdReached` vetëm kur rritja kalon pragun 80% ose 100%. |
 | Konfirmo shpenzimin | `confirmExpense(actorId, expenseId): Expense` | `actorId` është pronari; shpenzimi është `RECORDED` | Shpenzimi kalon në `CONFIRMED`. |
 | Kundërshto shpenzimin | `disputeExpense(actorId, expenseId, reason): Expense` | `actorId` është pronari; shpenzimi është `RECORDED`; arsyeja nuk është bosh | Shpenzimi kalon në `DISPUTED`; arsyeja ruhet dhe publikohet `ExpenseDisputed`. |
-| Korrigjo shpenzimin | `correctExpense(actorId, expenseId, amountCents, category, date, description, invoiceId?): Expense` | `actorId` është kompania; shpenzimi është `DISPUTED`; buxheti është `OPEN`; `amountCents > 0`; kategoria dhe përshkrimi nuk janë bosh; fatura, nëse jepet, është ngarkuar | Përditësohen të dhënat dhe shpenzimi kthehet në `RECORDED`; publikohet `ExpenseRecorded` dhe `BudgetThresholdReached` nëse kalohet pragu 80% ose 100%. |
+| Korrigjo shpenzimin | `correctExpense(actorId, expenseId, amountCents, category, date, description, invoiceId?): Expense` | `actorId` është kompania; shpenzimi është `DISPUTED`; buxheti është `OPEN`; shuma është numër i plotë pozitiv deri në kufirin `INT`; kategoria është jo bosh dhe deri në 120 karaktere; data është kalendarike e vlefshme në formatin `YYYY-MM-DD`; përshkrimi nuk është bosh; fatura e re, nëse jepet, është dokument `INVOICE` i të njëjtit projekt | Përditësohen të dhënat dhe shpenzimi kthehet në `RECORDED`; fatura ekzistuese ruhet nëse nuk jepet e re; publikohet `ExpenseRecorded` dhe `BudgetThresholdReached` nëse rritja kalon pragun 80% ose 100%. |
 | Listo shpenzimet | `listExpenses(actorId, projectId): Expense[]` | `actorId` është pronari ose kompania e projektit | Kthehen shpenzimet e projektit; të dhënat nuk ndryshohen. |
 | Merr përmbledhjen e kostos së fazës | `getPhaseCostSummary(phaseId): PhaseCostSummary` | Përdorim i brendshëm nga A pasi A ka kontrolluar rolin; endpoint-i i B përdor `getPhaseCostSummaryForUser(actorId, phaseId)` për kontrollin e vet | Kthehet `{planned, spent, remaining, status}`; të gjitha shumat janë cent euro. Të dhënat nuk ndryshohen. |
-| Merr përmbledhjen e buxhetit të projektit | `getProjectBudgetSummary(actorId, projectId): ProjectBudgetSummary` | `actorId` është pronari ose kompania e projektit | Kthehen totalet sipas fazës dhe kategorisë; të dhënat nuk ndryshohen. |
+| Merr përmbledhjen e buxhetit të projektit | `getProjectBudgetSummary(actorId, projectId): ProjectBudgetSummary` | `actorId` është pronari ose kompania e projektit | Kthehen totalet sipas fazës dhe kategorisë; fazat pa buxhet përfshihen me plan zero; të dhënat nuk ndryshohen. |
 
 **Shërbimet e kërkuara:**
 
@@ -722,7 +739,7 @@ kontrollojnë rolin përmes `ProjectsFacade.assertProjectRole()`.
 | Vetia | Çka garanton moduli |
 |---|---|
 | **Saktësia** | `spent` është shuma e shpenzimeve të regjistruara për fazën; shumat ruhen në cent euro. Diferenca `remaining` llogaritet si `planned - spent`. |
-| **Siguria** | Vetëm kompania regjistron shpenzime dhe vetëm pronari i konfirmon ose kundërshton. Kostot dhe faturat nuk u shfaqen punëtorëve. Çdo veprim kontrollon projektin dhe rolin përmes D. |
+| **Siguria** | Vetëm kompania regjistron ose korrigjon shpenzime dhe vetëm pronari i konfirmon ose kundërshton. Kërkesat e përdoruesit kontrollojnë projektin dhe rolin përmes D; përmbledhja e brendshme për A mbështetet në kontrollin e A-së para thirrjes, ndërsa mbyllja vjen nga ngjarja `PhaseApproved`. Kostot dhe faturat nuk u shfaqen punëtorëve. |
 | **Mbyllja e fazës** | Pas `PhaseApproved`, buxheti bëhet `CLOSED` dhe çdo përpjekje për shpenzim të ri refuzohet. |
 | **Performanca** | Pasqyra e buxhetit për projekt me deri në 1,000 shpenzime kthehet për më pak se 2 sekonda. |
 | **Modifikueshmëria** | Rregulli i paralajmërimit është pas ndërfaqes `BudgetAlertStrategy`; pragjet mund të ndryshohen me strategji tjetër pa ndryshuar logjikën e regjistrimit të shpenzimeve. |
@@ -805,12 +822,12 @@ ndryshimi i totalit mund ta ndryshojë treguesin pa ndryshuar gjendjen `OPEN`/`C
 
 | Shërbimi | Sintaksa | Para-kusht | Pas-kusht |
 |---|---|---|---|
-| Krijo detyrë | `createTask(phaseId, title, description, deadline, assigneeId?): Task` | Thirrësi ka rolin `COMPANY`; faza nuk është e mbyllur; punëtori i caktuar është anëtar aktiv `WORKER` i kompanisë thirrëse | Krijohet detyra `TODO` me lidhjen e kompanisë; publikohet `TaskAssigned` nëse caktohet punëtori |
+| Krijo detyrë | `createTask(phaseId, title, description, deadline, assigneeId?): Task` | Thirrësi (i vendosur në `TaskActorContext` nga kontrolluesi) ka rolin `COMPANY`; faza nuk është e mbyllur; punëtori i caktuar është anëtar aktiv `WORKER` i kompanisë thirrëse | Krijohet detyra `TODO` me lidhjen e kompanisë; publikohet `TaskAssigned` nëse caktohet punëtori |
 | Cakto punëtor | `assignTask(taskId, workerId): void` | Thirrësi është kompania që zotëron detyrën; faza nuk është e mbyllur; punëtori është anëtar aktiv `WORKER` i asaj kompanie në projekt | Detyra i caktohet; publikohet `TaskAssigned` |
-| Ndrysho gjendjen | `updateStatus(taskId, status, photoIds?): void` | Thirrësi është punëtori i caktuar dhe i lidhur me firmën e detyrës, ose kompania përgjegjëse; për `DONE` ka të paktën një fotografi | Përditësohet gjendja dhe lidhja me provat; për `DONE` publikohet `TaskCompleted` |
-| Listo detyrat e mia | `getMyTasks(workerId): Task[]` | Thirrësi është punëtori përkatës | Kthehen vetëm detyrat e tij, sipas afatit |
-| Përmbledh detyrat e fazës | `getPhaseTaskSummary(phaseId): { total, done, open, overdue }` | Faza ekziston | Kthehet numri total, të përfunduara, të hapura dhe të vonuara |
-| Listo detyrat e fazës | `getPhaseTasks(phaseId): Array<Task & { overdue: boolean }>` | Thirrësi është anëtar i projektit | Kthehen detyrat e fazës me `overdue` të llogaritur nga afati |
+| Ndrysho gjendjen | `updateStatus(taskId, status, photoIds?): void` | Thirrësi është punëtori i caktuar dhe i lidhur me firmën e detyrës, ose kompania përgjegjëse; për `DONE` kërkohet të paktën një foto në konfigurimin aktual të verifikuesit | Përditësohet gjendja dhe lidhja me provat; për `DONE` publikohet `TaskCompleted` |
+| Listo detyrat e mia | `getMyTasks(workerId): Task[]` | `workerId` përputhet me thirrësin në `TaskActorContext` | Kthehen vetëm detyrat e tij, sipas afatit |
+| Përmbledh detyrat e fazës | `getPhaseTaskSummary(phaseId): { total, done, open, overdue }` | Faza ekziston; kërkesat nga API verifikojnë anëtarësinë e thirrësit në `TaskActorContext`; thirrjet e brendshme nga A vijnë pas kontrollit të vet të rolit | Kthehet numri total, të përfunduara, të hapura dhe të vonuara |
+| Listo detyrat e fazës | `getPhaseTasks(phaseId): Array<Task & { overdue: boolean }>` | Thirrësi i vendosur në `TaskActorContext` është anëtar i projektit | Kthehen detyrat e fazës me `overdue` të llogaritur nga afati |
 
 **Shërbimet e kërkuara:** `ProjectsFacade.assertProjectRole`, `EventBus.publish`, dëgjuesit `CorrectionRequested` dhe `PhaseApproved`, si dhe shërbimi i përbashkët i ngarkimit të fotografive.
 
@@ -988,7 +1005,8 @@ brendshme të D-së.
 | **A · Fazat & Aprovimi** | `frontend/src/modules/phases/`; `presentation/phases` | `business/phases` (`PhasesFacade`, `PhaseService`) | `data/phases` |
 | **B · Buxheti & Shpenzimet** | `frontend/src/modules/budget/`; `presentation/budget` (`BudgetController`, `ExpenseController`) | `business/budget` (`BudgetFacade`, `BudgetService`, `BudgetAlertStrategy`, `PhaseApprovedHandler`) | `data/budget` (`BudgetRepository`, `ExpenseRepository`) |
 | **C · Detyrat & Afatet** | `frontend/src/modules/tasks/`; `presentation/tasks` | `business/tasks` (`TasksFacade`, `TaskService`, `TaskFactory`) | `data/tasks` |
-| **E përbashkët** | faqet e autentifikimit dhe rrugët e dokumenteve/njoftimeve | `business/shared` (`EventBus`, `NotificationService`, `AuthService`) | `data/shared` (`Database`, `UserRepository`, `FileStorage`) |
+| **Kalendari** *(faqe klienti, jo modul domeni)* | `frontend/src/modules/calendar/` | —; mbledh të dhëna përmes API-ve ekzistuese | Ngjarjet manuale ruhen në `localStorage` të shfletuesit; nuk ka ruajtje serveri |
+| **E përbashkët** | faqet e autentifikimit dhe rrugët e dokumenteve/njoftimeve | `business/shared` (`EventBus`, `NotificationService`, `AuthService`, ndërfaqja `FileStorage`) | `data/shared` (`Database`, `UserRepository`, `LocalFileStorage`, `DocumentRepository`, `NotificationRepository`) |
 
 Në të gjitha modulet, faqet React komunikojnë me kontrollerët Express përmes `/api/<moduli>`;
 kontrollerët thërrasin fasadën e modulit, shërbimi zbaton rregullat dhe repozitorët ruajnë të

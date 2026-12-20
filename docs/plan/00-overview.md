@@ -130,6 +130,13 @@ story in `04-schedule.md` needs.
   Albanian + English
 - **Patterns:** Facade, Observer, Singleton, State, Strategy, Factory
 
+**Implemented additions beyond the original demo scope.** The current implementation also includes a
+calendar with monthly, weekly, daily and agenda views; it combines phase dates, task deadlines and
+expenses, and stores manually created events in browser `localStorage`. The project dashboard also
+persists dashboard metadata, user preferences and recent projects, and stores monthly progress
+snapshots. These additions are described in the SAD and DDD; they are not prerequisites of the
+original demo story above.
+
 **Cut first.** Leave these out of the documents unless you decide on Tue 8 to keep them:
 
 - Architect features: inspection notes and plan uploads (the architect can only view)

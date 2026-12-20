@@ -83,8 +83,9 @@ PDF.
 - [ ] `TaskRepository` in `backend/src/data/tasks/`.
 - [ ] `TaskFactory` with `createNormalTask` and `createCorrectionTask`.
 - [ ] `TaskService` + `TasksFacade`. Overdue is computed from the deadline when tasks are read.
-- [ ] `CorrectionRequestedHandler` creates a correction task. `PhaseApprovedHandler` closes the phase
-      for new tasks.
+- [ ] Register `CorrectionRequestedHandler` to create a correction task and `PhaseApprovedHandler` to
+      close the phase for new tasks. Both are in-process handlers; `EventBus` logs handler failures
+      and does not retry them, so the originating phase request can still succeed if a handler fails.
 
 ## Tue 15 Dec: API + first pages
 - [ ] `TaskController` + routes: create, assign, update status, my tasks, phase summary.
