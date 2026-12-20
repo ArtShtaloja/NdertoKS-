@@ -12,7 +12,8 @@ by B. Draw diagrams as Mermaid blocks inside the Markdown.
 - [ ] Accept the GitHub invite, clone, and set your Git name and email (`CONTRIBUTING.md` §1).
 - [ ] Add your row to `README.md` and create `ME.local.md` with your Person D/module identity.
 - [ ] In `docs/1-conceptual-model/README.md`, describe **Project** and its User–Project membership
-      relationship: role, `INVITED` / `ACTIVE` / `REMOVED` status and multiplicity.
+      relationship: role, `ACTIVE` / `REMOVED` membership status and multiplicity; describe invitation
+      status separately as `INVITED` / `REVOKED`, with acceptance recorded in `acceptedAt`.
 - [ ] Keep the model within the course's 8–10-class limit; represent membership on the association,
       not as extra classes.
 - [ ] Confirm with the professor whether a four-person team may submit four modules.
@@ -59,8 +60,8 @@ by B. Draw diagrams as Mermaid blocks inside the Markdown.
 
 - [ ] Build `ProjectRepository`, `ProjectMemberRepository` and `InvitationRepository` in
       `backend/src/data/projects/`.
-- [ ] Implement invitation transitions `INVITED → ACTIVE`, `INVITED → REVOKED` and membership
-      removal to `REMOVED`.
+- [ ] Implement invitation status `INVITED → REVOKED` and membership removal `ACTIVE → REMOVED`;
+      accepting an invitation records `acceptedAt` and creates an `ACTIVE` membership.
 - [ ] Implement `ProjectService` and `ProjectsFacade` with owner-only invite/remove rules and active
       membership checks.
 - [ ] Publish `ProjectInvitationCreated` and `ProjectMemberAdded` using the shared EventBus.

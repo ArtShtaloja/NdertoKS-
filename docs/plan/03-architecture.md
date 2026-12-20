@@ -3,7 +3,7 @@
 ## Style: layered + event-driven
 
 The course accepts a combination of styles, and NdërtoKS uses two:
-- **Layered (strict)** is the main structure. Each layer calls only the layer directly below it.
+- **Layered** is the main structure. Controllers delegate business work to services/facades, which use repositories and shared adapters. The current route composition also constructs shared `NotificationRepository` and `LocalFileStorage` adapters directly in presentation route files; this is an implementation exception to the strict layer rule.
 - **Event-driven** is how modules react to each other. They publish and subscribe to events on a
   shared EventBus. In this style, the group shares the event catalog (`01-modules.md`) and the
   delivery mechanism (the EventBus).
@@ -28,10 +28,10 @@ Inside the business layer, modules talk in two ways:
 |---|---|---|
 | **Presentation** | React pages and components (client); Express routes, controllers, request validation (server) | Business |
 | **Business** | Facades, services, domain classes, state classes, strategies, factories, event handlers | Data (and other modules' facades) |
-| **Data** | Repositories (SQL through `mysql2`), `FileStorage` | Database / disk |
+| **Data** | Repositories (SQL through `mysql2`), `LocalFileStorage` | Database / disk |
 
 **Import rules:**
-- `presentation/*` imports only from `business/*`.
+- Controllers import business interfaces/services. Current route composition files may import shared data adapters (`NotificationRepository`, `LocalFileStorage`) to wire uploads and notifications; module business code does not import another module's data classes.
 - `business/<module>` imports from `data/<module>`, `business/shared`, and other modules'
   **facades** only. It never imports another module's services or repositories.
 
@@ -50,10 +50,11 @@ ndertoks/
 │       │   ├── projects/           # D: pages + components
 │       │   ├── phases/             # A: pages + components
 │       │   ├── budget/             # B
-│       │   └── tasks/              # C
+│       │   ├── tasks/              # C
+│       │   └── calendar/           # B: phase dates, task deadlines, expenses + browser-only events
 │       ├── shared/                 # layout, auth context, API client, common UI
 │       └── locales/
-│           ├── sq/                 # common.json, projects.json, phases.json, budget.json, tasks.json
+│           ├── sq/                 # common.json, projects.json, phases.json, budget.json, tasks.json, calendar.json
 │           └── en/                 # same files in English
 ├── backend/                        # Node.js + Express + TypeScript
 │   └── src/
@@ -62,19 +63,21 @@ ndertoks/
 │       │   ├── phases/             # A: PhaseController, routes, request DTOs
 │       │   ├── budget/             # B: ExpenseController, BudgetController
 │       │   ├── tasks/              # C: TaskController
+│       │   └── dashboard/          # C: project dashboard controller
 │       │   └── shared/             # auth, documents, notifications routes
 │       ├── business/
 │       │   ├── projects/           # D: ProjectsFacade, ProjectService, invitation states
 │       │   ├── phases/             # A: PhasesFacade, PhaseService, PhaseState + subclasses
 │       │   ├── budget/             # B: BudgetFacade, BudgetService, BudgetAlertStrategy + subclasses, event handler
 │       │   ├── tasks/              # C: TasksFacade, TaskService, TaskFactory, event handlers
-│       │   └── shared/             # EventBus, event types, NotificationService, AuthService
+│       │   └── dashboard/          # C: dashboard aggregation
+│       │   └── shared/             # EventBus, event types, NotificationService, AuthService, FileStorage interface
 │       └── data/
 │           ├── projects/           # D: ProjectRepository, ProjectMemberRepository, InvitationRepository
 │           ├── phases/             # A: PhaseRepository, ProgressReportRepository, PhaseReviewRepository
 │           ├── budget/             # B: ExpenseRepository, BudgetRepository
 │           ├── tasks/              # C: TaskRepository
-│           └── shared/             # Database (mysql2 pool, singleton), UserRepository, FileStorage
+│           └── shared/             # Database (mysql2 pool, singleton), UserRepository, LocalFileStorage
 ├── database/
 │   ├── migrations/                 # one SQL script per change, run in filename order (see database/README.md)
 │   └── seed/                       # demo data
