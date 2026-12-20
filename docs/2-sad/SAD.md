@@ -379,8 +379,8 @@ flowchart TB
 | Pjesa | Përgjegjësia | Kush e ndërton |
 |---|---|---|
 | Skeleti i `backend/` dhe `EventBus` | Shtresat e serverit, konfigurimi; shpërndarja e ngjarjeve dhe katalogu i tyre | A |
-| Databaza, ruajtja e skedarëve, njoftimet | Lidhja me MySQL dhe skriptet e migrimit; ngarkimi i fotove dhe faturave (`FileStorage`); `NotificationService` | B |
-| Skeleti i `frontend/`, autentifikimi, përkthimet | Faqet bazë, hyrja në sistem (JWT); gjuhët shqip dhe anglisht | C |
+| Databaza, ruajtja e skedarëve, njoftimet, autentifikimi | Lidhja me MySQL dhe skriptet e migrimit; ngarkimi i fotove dhe faturave (`FileStorage`); `NotificationService`; regjistrimi dhe hyrja në sistem (JWT: `AuthService`, `AuthController`, `AuthPage`) | B |
+| Skeleti i `frontend/`, përkthimet | Faqet bazë; gjuhët shqip dhe anglisht | C |
 | Integrimi i roleve të projektit | Kontrolli që çdo modul e përdor `assertProjectRole` njësoj; anëtarët e projektit për demonstrim | D |
 
 **Tabela 4.1-c: Pse secili është modul** (rregulla 3.2: çdo modul përdor ose ofron shërbim për një
